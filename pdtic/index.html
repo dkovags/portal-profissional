@@ -1360,7 +1360,7 @@ function vPlano() {
   return `${hdrPrep('plano')}${S.ptImp ? ptImpHTML() : `<div class="toolbar"><button class="btn p" data-a="ptImpAbrir"${d}>Importar Plano de Trabalho ou portaria (DOCX, PDF ou texto)</button></div>`}<section class="card"><h2>Plano de trabalho</h2>${ta('objetivo', 'Objetivo da elaboração')}${ta('premissas', 'Premissas')}${ta('restricoes', 'Restrições')}${ta('comunicacao', 'Comunicação com as unidades', 2)}${ta('produtos', 'Produtos esperados', 2)}${ta('riscosEl', 'Riscos da elaboração', 2)}${ta('sucesso', 'Critérios de sucesso', 2)}
 <div class="g2"><div><label class="f" for="pt-ie">Início da elaboração</label><input type="date" id="pt-ie" data-dk="pt" data-k="inicioEl" value="${esc(pt.inicioEl)}"${d}></div><div><label class="f" for="pt-fe">Fim da elaboração</label><input type="date" id="pt-fe" data-dk="pt" data-k="fimEl" value="${esc(pt.fimEl)}"${d}></div></div></section>
 <section class="card"><h2>Contagem em dias corridos</h2><p class="note">Quando o cronograma é contado a partir de um marco (por exemplo, a publicação da portaria que aprova o plano), informe o dia de cada etapa e a data do marco: as datas são calculadas, descontados os períodos de suspensão.</p><div class="g3"><div><label class="f" for="pt-m0">Data do marco inicial (dia 0)</label><input type="date" id="pt-m0" data-ch="ptMarco" data-k="marco0" value="${esc(pt.marco0)}"${d}></div><div><label class="f" for="pt-md">Marco inicial</label><input id="pt-md" data-dk="pt" data-k="marcoDesc" value="${esc(pt.marcoDesc)}" placeholder="Ex.: publicação da Portaria PGT que aprova o plano"${d}></div><div><label class="f" for="pt-pg">Prazo global (dias)</label><input type="number" min="0" id="pt-pg" data-dk="pt" data-k="prazoGlobal" value="${esc(pt.prazoGlobal)}"${d}></div></div><label class="f" for="pt-sus">Suspensão da contagem (DD/MM a DD/MM, uma por linha; vale todo ano)</label><textarea id="pt-sus" rows="2" data-ch="ptMarco" data-k="susp" placeholder="20/12 a 06/01"${d}>${esc(pt.susp)}</textarea>${pt.marco0 && pt.prazoGlobal ? `<p class="note">Dia ${esc(pt.prazoGlobal)}: ${esc(dt(diaData(+pt.prazoGlobal)))}.</p>` : ''}</section>
-<h2>Cronograma</h2>${C.length ? '' : `<div class="toolbar"><button class="btn p" data-a="cronoPad"${d}>Gerar cronograma padrão com os gates</button></div>`}
+<h2>Cronograma</h2>${S.gc ? gcHTML() : `<div class="toolbar"><button class="btn p" data-a="gcAbrir"${d}>Gerar proposta de cronograma</button></div>`}
 ${grid('crono', FC, C, {lock: lk, empty: 'Nenhuma etapa ainda.', cls: 'tcr wide', cols: ['', '9.5em', '6.5em', '6.5em', '10.5em', '10.5em', '9em', '44px']})}<button class="btn" data-a="add" data-col="crono"${d}>Adicionar etapa</button>${gantt(C)}
 <div class="toolbar">${S.dl ? '<button class="btn" data-a="ptDocx">Baixar o PT-PDTIC (DOCX)</button><button class="btn" data-a="ptDl">Baixar o PT-PDTIC (HTML)</button>' : '<button class="btn" data-a="ptCp">Copiar o PT-PDTIC (HTML)</button>'}</div>`;
 }
@@ -1383,12 +1383,17 @@ const cronoOrd = (x, y) => String(x.inicio || '9999').localeCompare(String(y.ini
 const MESES = {janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12};
 function suspensoes() { return String((S.d.pt || {}).susp || '').split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
 function suspenso(d, S2) { const md = (d.getMonth() + 1) * 100 + d.getDate(); return S2.some(([a, b]) => a <= b ? md >= a && md <= b : md >= a || md <= b); }
-function diaData(n) {
-  const m0 = (S.d.pt || {}).marco0; if (!m0 || n === '' || n == null || isNaN(+n)) return '';
-  const S2 = suspensoes(), d = new Date(m0 + 'T12:00:00'); let c = 0, guard = 0;
+function diaDataX(m0, n, S2) {
+  if (!m0 || n === '' || n == null || isNaN(+n)) return '';
+  const d = new Date(m0 + 'T12:00:00'); let c = 0, guard = 0;
   while (c < +n && guard++ < 5000) { d.setDate(d.getDate() + 1); if (!suspenso(d, S2)) c++; }
   return d.toISOString().slice(0, 10);
 }
+const diaData = n => diaDataX((S.d.pt || {}).marco0, n, suspensoes());
+// dias contados de m0 até a data (descontada a suspensão); negativo se a data for anterior
+function diasAte(m0, dt2, S2) { if (!m0 || !dt2) return null; const a = new Date(m0 + 'T12:00:00'), b = new Date(dt2 + 'T12:00:00'), sg = b < a ? -1 : 1; let c = 0, guard = 0; const d = new Date(a); while (d.toISOString().slice(0, 10) !== b.toISOString().slice(0, 10) && guard++ < 5000) { d.setDate(d.getDate() + sg); if (!suspenso(d, S2)) c++; } return sg * c; }
+// data do dia 0 para que o dia n caia na data-alvo
+function marcoPara(alvo, n, S2) { const d = new Date(alvo + 'T12:00:00'); let c = 0, guard = 0; while (c < n && guard++ < 5000) { if (!suspenso(d, S2)) c++; d.setDate(d.getDate() - 1); } return d.toISOString().slice(0, 10); }
 async function cronoCalc(id) {
   if (!(S.d.pt || {}).marco0) return 0; let n = 0;
   for (const x of id ? [S.c.crono.get(id) && {...S.c.crono.get(id), id}].filter(Boolean) : all('crono')) {
@@ -1398,6 +1403,88 @@ async function cronoCalc(id) {
     if (Object.keys(p).length && (p.inicio !== x.inicio || p.fim !== x.fim)) { await upd('crono', x.id, p); n++; }
   }
   return n;
+}
+// ===== Gerador de proposta de cronograma =====
+const RECESSO = '20/12 a 06/01';
+function gcPadrao() { const pt = S.d.pt || {}, p = P(); return {modo: 'inicio', dia0: today(), alvo: '', prazo: +pt.prazoGlobal || 120, recesso: false, prorrog: true, entrevistas: true, oficinas: false, g2: !p.tecnica, dataG2: '', dataG3: ''}; }
+function gcSusp(g) { return g.recesso ? suspensoesDe(String((S.d.pt || {}).susp || '').trim() || RECESSO) : []; }
+function suspensoesDe(t) { return String(t).split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
+function gcGerar(g) {
+  const p = P(), S2 = gcSusp(g), av = [], com = p.comiteSigla || p.comite, eq = 'EqEPDTIC', tec = p.tecnica ? 8 : 0, R = (+levCfg().prazo || 15) * (g.prorrog ? 2 : 1);
+  let dia0 = g.dia0 || today(), prazo = Math.max(20, Math.round(+g.prazo || 120));
+  if (g.modo === 'alvo') {
+    if (!g.alvo) return {av: ['Informe a data-alvo de envio ao comitê.'], rows: []};
+    const m = marcoPara(g.alvo, prazo, S2);
+    if (m < today()) { const n = diasAte(today(), g.alvo, S2); av.push(`Para cumprir ${prazo} dias, a elaboração teria de começar em ${dt(m)}. Começando hoje, há ${n} dias até ${dt(g.alvo)}: o cronograma foi comprimido para esse prazo.`); dia0 = today(); prazo = Math.max(1, n); }
+    else dia0 = m;
+  }
+  const dG2 = g.g2 && g.dataG2 ? diasAte(dia0, g.dataG2, S2) : null, dG3 = g.dataG3 ? diasAte(dia0, g.dataG3, S2) : null;
+  const fimEq = prazo - 2 - tec; // último dia da equipe antes da instância técnica e do envio
+  const rows = [], add = (etapa, a, b, resp, marco = '') => rows.push({etapa, diaIni: a, diaFim: b, resp, marco});
+  // bloco 1: até a priorização; bloco 2: planejamento até a minuta
+  const MIN = {kick: 2, consol: 3, prior: 3, planA: 5, planB: 4, minuta: 5}, lp = 3;
+  const fit = (ini, fim, itens) => { // itens: [chave, peso]; distribui fim-ini+1 dias pelos pesos com mínimos
+    const tot = fim - ini + 1, need = itens.reduce((s2, [k]) => s2 + (MIN[k] || 1), 0); let out = {}, cur = ini;
+    if (tot < need) av.push(`Prazo curto: ${tot} dias para ${itens.map(i => i[2]).join(', ')}, que precisam de pelo menos ${need}.`);
+    const W = itens.reduce((s2, x) => s2 + x[1], 0); let rest = Math.max(tot, need);
+    itens.forEach(([k, w], i) => { const n = i === itens.length - 1 ? Math.max(MIN[k] || 1, rest) : Math.max(MIN[k] || 1, Math.round(Math.max(tot, need) * w / W)); out[k] = [cur, cur + n - 1]; cur += n; rest -= n; });
+    return out;
+  };
+  const g2dia = dG2 !== null ? dG2 : null;
+  // diagnóstico em paralelo com o levantamento
+  const diagIni = 1 + 0; // após o dia 0
+  const total1Fim = g.g2 ? (g2dia !== null ? g2dia - 1 : null) : null;
+  // tamanho do bloco 1 por peso, se não houver data fixa do G2
+  const w1 = {kick: 0.06, diag: 0.18, consol: 0.08, prior: 0.08}, w2 = {planA: 0.2, planB: 0.14, minuta: 0.12};
+  const sumW = Object.values(w1).reduce((a, b) => a + b, 0) + Object.values(w2).reduce((a, b) => a + b, 0) + (g.g2 ? 0.01 : 0);
+  const b1Fim = total1Fim !== null ? total1Fim : Math.round(fimEq * (Object.values(w1).reduce((a, b) => a + b, 0)) / sumW);
+  // bloco 1
+  const kickN = Math.max(MIN.kick, Math.round((b1Fim) * w1.kick / 0.4)), kick = [1, kickN];
+  const diagMin = lp + R, diagW = Math.round(b1Fim * w1.diag / 0.4), diagN = Math.max(diagMin, diagW);
+  if (diagW < diagMin) av.push(`O levantamento precisa de ${diagMin} dias (envio do ofício e ${R} dias de resposta${g.prorrog ? ', com a prorrogação' : ''}); o restante do cronograma foi ajustado.`);
+  const diag = [kick[1] + 1, kick[1] + diagN];
+  const r1 = fit(diag[1] + 1, Math.max(diag[1] + MIN.consol + MIN.prior, b1Fim), [['consol', 1, 'consolidação'], ['prior', 1, 'priorização']]);
+  let fimB1 = r1.prior[1];
+  if (g2dia !== null && fimB1 >= g2dia) av.push(`A reunião do G2 em ${dt(g.dataG2)} (dia ${g2dia}) chega antes do fim da priorização (dia ${fimB1}).`);
+  const g2d = g.g2 ? (g2dia !== null && g2dia > fimB1 ? g2dia : fimB1 + 1) : null;
+  const ini2 = (g2d || fimB1) + 1;
+  if (ini2 > fimEq) av.push('Não sobrou prazo para o planejamento: aumente o prazo global ou reduza o levantamento.');
+  const r2 = fit(ini2, Math.max(ini2 + MIN.planA + MIN.planB + MIN.minuta - 1, fimEq), [['planA', w2.planA, 'metas, indicadores e riscos'], ['planB', w2.planB, 'orçamento e pessoas'], ['minuta', w2.minuta, 'minuta']]);
+  const fimMin = r2.minuta[1];
+  if (fimMin > fimEq) av.push(`A minuta só fica pronta no dia ${fimMin}, depois do previsto (dia ${fimEq}); o envio ao comitê passa para o dia ${fimMin + tec + 2}.`);
+  // linhas
+  add(`Publicação do ato que aprova o Plano de Trabalho (marco inicial)`, 0, 0, p.autoridade === PERFIL_DEF.autoridade ? com : p.autoridade, 'G1');
+  add('Reunião de alinhamento inicial da equipe', kick[0], kick[1], eq);
+  for (const t of ['Avaliar os resultados do PDTIC anterior (2.1)', 'Levantar o referencial estratégico de TIC (2.2)', 'Avaliar a organização da TIC (2.3)', 'Realizar a análise SWOT (2.4)', 'Estimar a capacidade de execução (2.5)']) add(t, diag[0], diag[1], eq);
+  add('Enviar o ofício-circular às unidades (2.6)', diag[0], diag[0] + lp - 1, eq);
+  add(`Prazo de resposta das unidades (${R} dias${g.prorrog ? ', com prorrogação' : ''})`, diag[0] + lp, diag[1], 'Unidades');
+  if (g.entrevistas) add('Realizar entrevistas com as unidades (2.7 a 2.11)', diag[0] + lp, diag[1], eq);
+  if (g.oficinas) add('Realizar oficinas com as áreas de negócio', diag[0] + lp, diag[1], eq);
+  add('Consolidar o inventário de necessidades e o alinhamento (2.12 e 2.13)', r1.consol[0], r1.consol[1], eq);
+  add(modoI() ? 'Agrupar em iniciativas e propor a priorização (3.0 a 3.2)' : 'Propor a priorização das necessidades (3.1 e 3.2)', r1.prior[0], r1.prior[1], eq);
+  if (g.g2) add(`Aprovação do inventário pelo ${com} (G2)`, g2d, g2d, com, 'G2');
+  for (const t of ['Elaborar o plano de metas e ações (3.3)', 'Definir os indicadores de TI', 'Elaborar o plano de gestão de riscos (3.7)']) add(t, r2.planA[0], r2.planA[1], eq);
+  for (const t of ['Elaborar o plano orçamentário e de contratações (3.5)', 'Elaborar o plano de gestão de pessoas (3.4)', 'Elaborar o plano de capacitação', 'Registrar os fatores críticos de sucesso (3.6)']) add(t, r2.planB[0], r2.planB[1], eq);
+  add('Consolidar a minuta do PDTIC (3.8)', r2.minuta[0], r2.minuta[1], eq);
+  let cur = fimMin + 1;
+  if (tec) { add(`Manifestação técnica do ${p.tecnicaSigla || p.tecnica}`, cur, cur + tec - 1, p.tecnicaSigla || p.tecnica); cur += tec; }
+  add(`Enviar a proposta para apreciação do ${com}`, cur, cur + 1, eq); const envio = cur + 1;
+  if (dG3 !== null && dG3 <= envio) av.push(`A reunião do ${com} em ${dt(g.dataG3)} (dia ${dG3}) é anterior ao envio da proposta (dia ${envio}).`);
+  add(`Apreciação e aprovação pelo ${com} (G3)`, dG3 !== null && dG3 > envio ? dG3 : envio + 1, dG3 !== null && dG3 > envio ? dG3 : '', com, 'G3');
+  add(`Aprovação e publicação do PDTIC (${p.ato})`, '', '', p.autoridade === PERFIL_DEF.autoridade ? 'Autoridade máxima' : p.autoridade, 'pub');
+  rows.forEach((r, i) => { r.ord = i; r.inicio = diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : diaDataX(dia0, r.diaFim, S2); });
+  return {av, rows, dia0, prazo: Math.max(prazo, envio), envio, S2};
+}
+function gcHTML() {
+  const g = S.gc, r = gcGerar(g), cb = (k, l) => `<label class="chkb"><input type="checkbox" data-ch="gc" data-k="${k}"${g[k] ? ' checked' : ''}> ${l}</label>`, inp = (k, l, t = 'date', ex = '') => `<div><label class="f" for="gc-${k}">${l}</label><input type="${t}" id="gc-${k}" data-ch="gc" data-k="${k}" value="${esc(g[k])}"${ex}></div>`;
+  const susp = String((S.d.pt || {}).susp || '').trim() || RECESSO;
+  return `<section class="card" id="gc"><h2>Proposta de cronograma</h2><div class="g3"><div><label class="f" for="gc-modo">Montar a partir de</label><select id="gc-modo" data-ch="gc" data-k="modo">${opt({inicio: 'Uma data de início (dia 0)', alvo: 'Uma data-alvo de envio ao comitê'}, g.modo)}</select></div>${g.modo === 'alvo' ? inp('alvo', 'Data-alvo de envio ao comitê') : inp('dia0', 'Dia 0 (início da contagem)')}${inp('prazo', 'Prazo global até o envio (dias)', 'number', ' min="20"')}</div>
+<div class="g3"><div>${cb('recesso', `Considerar o recesso (${esc(susp)})`)}${cb('prorrog', `Reservar a prorrogação do prazo das unidades (+${esc(levCfg().prazo)} dias)`)}</div><div>${cb('entrevistas', 'Entrevistas com as unidades')}${cb('oficinas', 'Oficinas com as áreas')}</div><div>${cb('g2', `Aprovação do inventário pelo comitê (G2)`)}</div></div>
+<div class="g3">${g.g2 ? inp('dataG2', 'Data fixa da reunião do G2 (opcional)') : '<div></div>'}${inp('dataG3', 'Data fixa da reunião que aprecia a minuta (opcional)')}<div></div></div>
+<p class="note">Dia 0: ${esc(dt(r.dia0 || ''))} · envio ao comitê no dia ${esc(r.envio || '')}${r.rows.length ? ` (${esc(dt(diaDataX(r.dia0, r.envio, r.S2)))})` : ''}. Atividades independentes correm em paralelo; o prazo de resposta das unidades (${esc(levCfg().prazo)} dias${g.prorrog ? ' mais a prorrogação' : ''}) e a análise da instância técnica não são comprimidos.</p>
+${r.av.length ? `<div class="banner wa"><ul class="tight">${r.av.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+${r.rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Etapa ou marco</th><th>Dia</th><th>Início</th><th>Término</th><th>Responsável</th></tr></thead><tbody>${r.rows.map(x => `<tr><td data-l="Etapa">${x.marco ? `<span class="tag">${esc(MARCO[x.marco])}</span> ` : ''}${esc(x.etapa)}</td><td data-l="Dia">${x.diaIni === '' ? 'a definir' : x.diaFim === '' ? `${esc(x.diaIni)} em diante` : x.diaIni === x.diaFim ? esc(x.diaIni) : `${esc(x.diaIni)} a ${esc(x.diaFim)}`}</td><td data-l="Início">${esc(dt(x.inicio))}</td><td data-l="Término">${x.fim ? esc(dt(x.fim)) : 'a definir'}</td><td data-l="Responsável">${esc(x.resp)}</td></tr>`).join('')}</tbody></table></div>${gantt(r.rows.filter(x => x.inicio).map(x => ({...x, fim: x.fim || x.inicio})))}` : ''}
+<div class="dfoot"><button class="btn p" data-a="gcGravar"${S.c.crono.size ? ` data-c="Substituir as ${S.c.crono.size} etapas atuais?"` : ''}${dis(!r.rows.length || lockPrep())}>${S.c.crono.size ? 'Substituir o cronograma por esta proposta' : 'Gravar esta proposta'}</button><button class="btn" data-a="gcFechar">Fechar</button></div></section>`;
 }
 // ===== Importação do Plano de Trabalho e da portaria =====
 async function unzipTxt(buf, name) {
@@ -2321,6 +2408,18 @@ PACT.levOficio = () => {
 <p>5. As necessidades levantadas comporão o inventário a ser consolidado e priorizado no ${esc(p.sigla)}, com deliberação do ${esc(p.comiteSigla ? `${p.comite} (${p.comiteSigla})` : p.comite)}.</p>
 <p>Cordialmente,</p><p>[assinatura]</p><p>${esc(lc.coord || '[Coordenador da Equipe de Elaboração]')}</p><h3>Anexo · Unidades consultadas</h3><ul>${all('camp').filter(x => x.unidade).sort((a, b) => String(a.unidade).localeCompare(String(b.unidade), 'pt-BR', {numeric: true})).map(x => `<li>${esc(x.unidade)}</li>`).join('')}</ul>`;
   return save(`${fnm('oficio circular levantamento ' + (c.ciclo || p.sigla))}.docx`, htmlDocx(h, docCab(`Ofício-circular · levantamento de necessidades`), false));
+};
+// --- gerador de cronograma
+PACT.gcAbrir = () => { S.gc = gcPadrao(); render(); setTimeout(() => $('#gc')?.scrollIntoView({block: 'start'})); };
+PACT.gcFechar = () => { S.gc = null; render(); };
+PCH.gc = (el, v) => { const k = el.dataset.k; S.gc[k] = k === 'prazo' ? Math.max(1, Math.round(+v) || 120) : v; render(); };
+PACT.gcGravar = async () => {
+  const g = S.gc, r = gcGerar(g); if (!r.rows.length) return; let n = 0;
+  for (const x of all('crono')) { await del('crono', x.id); if (++n % 15 === 0) await sleep(300); }
+  const pt = S.d.pt || {};
+  await updD('pt', {marco0: r.dia0, prazoGlobal: r.prazo, susp: g.recesso ? (String(pt.susp || '').trim() || RECESSO) : '', marcoDesc: pt.marcoDesc || 'publicação do ato que aprova o Plano de Trabalho', inicioEl: r.dia0, fimEl: diaDataX(r.dia0, r.envio, r.S2)});
+  for (const x of r.rows) { await put('crono', nid(), {etapa: x.etapa, marco: x.marco, diaIni: x.diaIni, diaFim: x.diaFim, inicio: x.inicio, fim: x.fim, resp: x.resp, ord: x.ord}); if (++n % 15 === 0) await sleep(300); }
+  S.gc = null; toast(`Cronograma com ${r.rows.length} etapas gravado; ajuste o que precisar`);
 };
 // --- importação do plano de trabalho e contagem em dias
 PCH.ptMarco = async (el, v) => { await updD('pt', {[el.dataset.k]: el.dataset.k === 'susp' ? cut(v, 400) : v}); const n = await cronoCalc(); if (n) toast(`${n} etapas recalculadas`); };
