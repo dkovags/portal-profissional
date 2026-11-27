@@ -184,6 +184,7 @@ tr.on td{background:var(--sf2)}details summary{cursor:pointer;color:var(--pri);f
 <script>
 // Versão do portal: o sistema conversa com o Neon (login Google, Data API e regras de acesso no banco).
 window.PDTIC_PORTAL = true;
+window.PDTIC_XLSX = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
 (function () {
   var done, ready = new Promise(function (r) { done = r; });
   window.__pdticReady = done;
@@ -1503,7 +1504,8 @@ PACT.rExp = () => { const Q = qAtivas(), t = csv([rHead(), ...all('resp').map(r 
 
 async function lerPlanilha(f) {
   if (/\.xlsx?$/i.test(f.name)) {
-    try { const X = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs'), wb = X.read(await f.arrayBuffer()); return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''}).map(r => r.map(x => String(x ?? ''))).filter(r => r.some(x => x.trim())); }
+    if (!window.PDTIC_XLSX) { toast('Nesta versão, salve a planilha como CSV (Arquivo > Salvar como > CSV) e importe de novo'); return null; }
+    try { const X = await import(window.PDTIC_XLSX), wb = X.read(await f.arrayBuffer()); return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''}).map(r => r.map(x => String(x ?? ''))).filter(r => r.some(x => x.trim())); }
     catch (e) { toast('Não foi possível ler o XLSX aqui: salve a planilha como CSV e importe de novo'); return null; }
   }
   return parseCSV(await f.text());
@@ -1521,8 +1523,8 @@ PCH.qIn = async el => {
   let n = 0, prox = Math.max(0, ...all('quest').map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)), ord = Math.max(0, ...all('quest').map(q => +q.ordem || 0));
   for (const r of rows.slice(1, 301)) {
     const texto = cut(g(r, iP), 500); if (!texto) continue;
-    const codigo = g(r, iC) || 'Q' + String(++prox).padStart(2, '0'), d = {codigo: cut(codigo, 20), bloco: cut(g(r, iB), 120), texto, ajuda: cut(g(r, iA), 300), tipo: tipoQ(g(r, iT)), opcoes: cut(g(r, iO), 500), obrig: simQ(g(r, iR)), gera: geraQ(g(r, iG)), ordem: +g(r, iN) || ++ord};
-    const ex = porCod.get(norm(codigo)); ex ? await upd('quest', ex, d) : await put('quest', nid(), d);
+    const codigo = g(r, iC) || 'Q' + String(++prox).padStart(2, '0'), d = {codigo: cut(codigo, 20), bloco: cut(g(r, iB), 120), texto, ajuda: cut(g(r, iA), 300), tipo: tipoQ(g(r, iT)), opcoes: cut(g(r, iO), 500), obrig: simQ(g(r, iR)), gera: geraQ(g(r, iG))};
+    const ex = porCod.get(norm(codigo)); d.ordem = +g(r, iN) || (ex ? +(S.c.quest.get(ex) || {}).ordem || ++ord : ++ord); ex ? await upd('quest', ex, d) : await put('quest', nid(), d);
     if (++n % 15 === 0) await sleep(300);
   }
   toast(`${n} perguntas importadas ou atualizadas`);
