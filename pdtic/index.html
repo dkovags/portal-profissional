@@ -293,7 +293,18 @@ function buildCaps(eu) {
     eu, sair,
     async list() { const r = await client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'); if (r.error) throw err(r.error); return r.data; },
     async upsert(u) { const r = await client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}); if (r.error) throw err(r.error); },
-    async remove(email) { const r = await client.from('usuarios').delete().eq('email', email); if (r.error) throw err(r.error); }
+    async remove(email) { const r = await client.from('usuarios').delete().eq('email', email); if (r.error) throw err(r.error); },
+    async audit(f = {}) {
+      let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
+      if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
+      if (f.ate) q = q.lte('em', new Date(f.ate + 'T23:59:59.999').toISOString());
+      if (f.email) q = q.ilike('email', '%' + f.email.trim() + '%');
+      if (f.col) q = q.eq('col', f.col);
+      if (f.acao) q = q.eq('acao', f.acao);
+      if (f.path) q = q.eq('path', f.path);
+      if (f.antesDe) q = q.lt('id', f.antesDe);
+      const r = await q; if (r.error) throw err(r.error); return r.data;
+    }
   };
   return {
     db,
@@ -515,7 +526,7 @@ function routeHTML() {
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
     h += `<a class="st${on ? ' on' : ''}" ${stHref(k)}><span class="dot ${s}${GATE(k) ? ' g' : ''}"></span><span><span class="num">${n}</span>${esc(t)}<small>${esc(info)}</small></span></a>`;
   }
-  return h + `<div class="grp">Apoio</div>` + [['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
+  return h + `<div class="grp">Apoio</div>` + [['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
   return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp && stOn(s)).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
@@ -687,7 +698,7 @@ ${L ? '<p class="banner">Somente leitura: inventário aprovado ou sem permissão
 ${d.status === 'descartada' ? `<label class="f" for="m-motivo">Motivo do descarte</label><input id="m-motivo" data-m="motivo" value="${esc(d.motivo)}"${dis(L)}>` : ''}
 <fieldset><legend>Objetivos estratégicos alinhados</legend>${objs().length ? `<div class="ochk">${objs().map(o => `<label><input type="checkbox" data-mo="${esc(o.id)}"${(d.alin || []).some(a => a.o === o.id) ? ' checked' : ''}${dis(L)}> <b>${esc(o.codigo)}</b> ${esc(o.descricao)}</label>`).join('')}</div>` : '<p class="note">Cadastre objetivos em 2.2.</p>'}<p class="note">As justificativas de cada alinhamento ficam em 2.13.</p></fieldset>
 ${S.ai && !L ? aiBox() : ''}
-<div class="dfoot">${L ? '' : '<button class="btn p" data-a="salvar">Salvar</button>'}<button class="btn" data-a="fechar">${L ? 'Fechar' : 'Cancelar'}</button>${S.m.id && !L ? '<button class="btn" data-a="desdobrar">Desdobrar em nova necessidade</button><button class="btn dn" data-a="excluirNec" data-c="Confirmar exclusão">Excluir</button>' : ''}</div></div>`;
+<div class="dfoot">${S.m.id && AUD() ? `<button class="btn" data-a="audVer" data-p="nec/${esc(S.m.id)}">Histórico</button>` : ''}${L ? '' : '<button class="btn p" data-a="salvar">Salvar</button>'}<button class="btn" data-a="fechar">${L ? 'Fechar' : 'Cancelar'}</button>${S.m.id && !L ? '<button class="btn" data-a="desdobrar">Desdobrar em nova necessidade</button><button class="btn dn" data-a="excluirNec" data-c="Confirmar exclusão">Excluir</button>' : ''}</div></div>`;
 }
 function aiBox() {
   const s = S.m.sug, om = objMap(), b = S.busy.ai;
@@ -1851,7 +1862,7 @@ PACT.impIA = async () => {
   } catch (e) { aiErr(e); } finally { S.busy.imp = false; render(); }
 };
 // ===== Somente na versão do portal (pdtic.kovags.com) =====
-const PAPEIS = {admin: 'Administrador', editor: 'Editor', leitura: 'Somente leitura', demandante: 'Demandante (só a unidade)'};
+const PAPEIS = {admin: 'Administrador', editor: 'Editor', leitura: 'Somente leitura', auditor: 'Auditor (leitura e trilha de auditoria)', demandante: 'Demandante (só a unidade)'};
 HD.usuarios = ['', 'Usuários e acesso', 'Quem pode entrar no sistema, com login pela conta Google. Administradores registram as deliberações dos gates e gerenciam os acessos.'];
 function portalHd() { const P = window.PDTIC_ADMIN; if (!P || !P.eu) return ''; return `<span class="ctx">${esc(P.eu.email)} · ${esc(PAPEIS[P.eu.papel] || '')}</span><button class="btn s" data-a="sair">Sair</button>`; }
 function vUsuarios() {
@@ -1863,6 +1874,41 @@ function vUsuarios() {
   return `${hdr('usuarios')}<section class="card"><h2>Autorizar e-mail</h2><form data-f="usrAdd"><div class="g3"><div><label class="f" for="u-email">E-mail da conta Google</label><input id="u-email" name="email" type="email" required placeholder="nome@exemplo.gov.br"></div><div><label class="f" for="u-nome">Nome</label><input id="u-nome" name="nome"></div><div><label class="f" for="u-papel">Papel</label><select id="u-papel" name="papel">${opt(PAPEIS, 'editor')}</select></div></div><label class="f" for="u-un">Unidade (obrigatória para demandante)</label><select id="u-un" name="unidade">${opt(unOpts('Nenhuma'), '')}</select><div class="dfoot"><button class="btn p">Autorizar</button></div></form><p class="note">A pessoa entra em pdtic.kovags.com com essa conta Google. Editores alteram os dados; só administradores registram deliberações dos gates, relatórios ao Comitê e acessos. O demandante vê apenas o questionário e as necessidades da própria unidade.</p></section>
 <h2>Usuários autorizados</h2><div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Unidade</th><th>Ativo</th><th><span class="sr">Remover</span></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`;
 }
+// ===== Trilha de auditoria (registrada no banco por gatilho; somente leitura) =====
+const AUD = () => !!(window.PDTIC_ADMIN && window.PDTIC_ADMIN.eu && ['admin', 'auditor'].includes(window.PDTIC_ADMIN.eu.papel));
+HD.auditoria = ['', 'Trilha de auditoria', 'Toda gravação fica registrada no banco: quem, quando, o que mudou e de qual registro. A trilha não pode ser alterada nem apagada pela aplicação.'];
+const COL_L = {inic: 'Iniciativas', pnac: 'Plano de contratações', pnacv: 'Versões do plano de contratações', obj: 'Objetivos estratégicos', ant: 'PDTIC anterior', pes: 'Pessoal de TIC', con: 'Contratos', ati: 'Sistemas e ativos', swot: 'SWOT', camp: 'Plano de levantamento', nec: 'Necessidades', base: 'Linhas de base do G2', pri: 'Priorização', meta: 'Metas', acao: 'Ações', pplan: 'Plano de pessoal', risco: 'Riscos', fcs: 'Fatores críticos', base3: 'Linhas de base do G3', equipe: 'Equipe de elaboração', docref: 'Documentos de referência', princ: 'Princípios e diretrizes', crono: 'Cronograma', base1: 'Linhas de base do G1', exec: 'Execução', medicao: 'Medições de metas', relat: 'Relatórios de acompanhamento', revisao: 'Revisões', quest: 'Questionário', resp: 'Respostas das unidades', cfg: 'Configuração e documentos do ciclo', gate: 'Gates e publicação', ref: 'Referencial de TIC', usuarios: 'Usuários e acesso'};
+const AUD_AC = {criar: 'Criação', alterar: 'Alteração', excluir: 'Exclusão', restaurar: 'Restauração', remover: 'Remoção definitiva'};
+const AUD_C = {criar: 'ok', alterar: '', excluir: 'er', restaurar: 'wa', remover: 'er'};
+const audV = v => v === undefined || v === null || v === '' ? '∅' : typeof v === 'object' ? cut(JSON.stringify(v), 160) : cut(String(v), 160);
+function audReg(r) {
+  const [col, id] = String(r.path).split('/'), d = r.depois || r.antes || {}, cur = (S.c[col] && S.c[col].get(id)) || {};
+  const lbl = [d.codigo || cur.codigo, d.titulo || d.descricao || d.nome || d.texto || d.fator || cur.titulo || cur.descricao || cur.nome || ''].filter(Boolean).join(' ');
+  const docl = Object.entries(DOCS).find(([, pth]) => pth === r.path), nome = col === 'usuarios' ? id : lbl;
+  return `${esc(COL_L[col] || col)}${docl ? ` · ${esc(docl[0])}` : nome ? ` · ${esc(cut(nome, 70))}` : ''}`;
+}
+function vAuditoria() {
+  if (!window.PDTIC_PORTAL) return `${hdr('auditoria')}<p class="banner">Disponível na versão do portal, com banco de dados.</p>`;
+  if (!AUD()) return `${hdr('auditoria')}<p class="banner">Somente administradores e auditores consultam a trilha.</p>`;
+  const A = S.aud || (S.aud = {f: {desde: new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)}, rows: null});
+  if (!A.rows && !S.busy.aud) PACT.audLoad();
+  const f = A.f, cols = {'': 'Todas', ...Object.fromEntries(Object.entries(COL_L).sort((a, b) => a[1].localeCompare(b[1])))};
+  const rows = A.rows || [];
+  const det = r => { const C = r.campos || []; if (!C.length) return ''; const li = C.map(k => `<li><b>${esc(k)}</b>: ${r.acao === 'criar' || r.acao === 'restaurar' ? esc(audV((r.depois || {})[k])) : r.acao === 'excluir' || r.acao === 'remover' ? esc(audV((r.antes || {})[k])) : `${esc(audV((r.antes || {})[k]))} → ${esc(audV((r.depois || {})[k]))}`}</li>`); return li.length > 4 ? `<ul class="tight">${li.slice(0, 3).join('')}</ul><details><summary>mais ${li.length - 3} campos</summary><ul class="tight">${li.slice(3).join('')}</ul></details>` : `<ul class="tight">${li.join('')}</ul>`; };
+  const tr = r => `<tr><td data-l="Quando">${esc(new Date(r.em).toLocaleString('pt-BR'))}</td><td data-l="Quem">${esc(r.email || '')}${r.papel ? `<br><span class="note">${esc(PAPEIS[r.papel] || r.papel)}</span>` : ''}</td><td data-l="Ação"><span class="tag ${AUD_C[r.acao] || ''}">${esc(AUD_AC[r.acao] || r.acao)}</span></td><td data-l="Registro">${audReg(r)}${f.path ? '' : `<br><a href="#auditoria" data-a="audVer" data-p="${esc(r.path)}">histórico do registro</a>`}</td><td data-l="O que mudou">${det(r)}</td></tr>`;
+  return `${hdr('auditoria')}<section class="card"><div class="g3"><div><label class="f" for="au-desde">De</label><input type="date" id="au-desde" value="${esc(f.desde)}"></div><div><label class="f" for="au-ate">Até</label><input type="date" id="au-ate" value="${esc(f.ate)}"></div><div><label class="f" for="au-email">Pessoa (e-mail)</label><input id="au-email" value="${esc(f.email)}"></div></div><div class="g3"><div><label class="f" for="au-col">Etapa ou cadastro</label><select id="au-col">${opt(cols, f.col || '')}</select></div><div><label class="f" for="au-acao">Ação</label><select id="au-acao">${opt({'': 'Todas', ...AUD_AC}, f.acao || '')}</select></div></div>${f.path ? `<p class="note">Histórico de um registro: <b>${esc(f.path)}</b> <button class="btn s" data-a="audSemPath">Ver todos</button></p>` : ''}<div class="toolbar"><button class="btn p" data-a="audFiltrar">Filtrar</button>${rows.length ? `<button class="btn" data-a="audCsv">${S.dl ? 'Baixar' : 'Copiar'} CSV (${rows.length})</button>` : ''}</div></section>
+${S.busy.aud && !rows.length ? '<p class="note">Carregando…</p>' : rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Registro</th><th>O que mudou</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>${A.fim ? '' : `<button class="btn" data-a="audMais"${S.busy.aud ? ' disabled' : ''}>Carregar mais</button>`}` : '<p class="empty">Nenhum registro no período.</p>'}`;
+}
+PACT.audLoad = async (mais) => {
+  const A = S.aud; S.busy.aud = true; render();
+  try { const L = await window.PDTIC_ADMIN.audit({...A.f, limite: 200, antesDe: mais && A.rows && A.rows.length ? A.rows[A.rows.length - 1].id : undefined}); A.rows = mais ? [...(A.rows || []), ...L] : L; A.fim = L.length < 200; }
+  catch (e) { fail(e); A.rows = A.rows || []; } finally { S.busy.aud = false; render(); }
+};
+PACT.audFiltrar = () => { const v = id => ($('#' + id) || {}).value || ''; S.aud.f = {desde: v('au-desde'), ate: v('au-ate'), email: v('au-email'), col: v('au-col'), acao: v('au-acao'), path: S.aud.f.path || ''}; S.aud.rows = null; return PACT.audLoad(); };
+PACT.audMais = () => PACT.audLoad(true);
+PACT.audSemPath = () => { S.aud.f.path = ''; S.aud.rows = null; return PACT.audLoad(); };
+PACT.audVer = b => { S.aud = {f: {path: b.dataset.p}, rows: null}; if (S.m) { S.m = null; renderModal(); } if (location.hash !== '#auditoria') location.hash = '#auditoria'; else PACT.audLoad(); };
+PACT.audCsv = () => { const t = csv([['Quando', 'E-mail', 'Papel', 'Ação', 'Etapa', 'Registro', 'Campos', 'Antes', 'Depois'], ...(S.aud.rows || []).map(r => [new Date(r.em).toLocaleString('pt-BR'), r.email || '', r.papel || '', AUD_AC[r.acao] || r.acao, COL_L[r.col] || r.col, r.path, (r.campos || []).join(', '), r.antes ? JSON.stringify(r.antes) : '', r.depois ? JSON.stringify(r.depois) : ''])]); return S.dl ? save('trilha-de-auditoria.csv', t) : copyText(t); };
 PACT.usrLoad = async () => { S.busy.usr = true; try { S.usr = await window.PDTIC_ADMIN.list(); } catch (e) { fail(e); S.usr = []; } finally { S.busy.usr = false; render(); } };
 PACT.usrDel = async b => { try { await window.PDTIC_ADMIN.remove(b.dataset.e); toast('Acesso removido'); } catch (e) { fail(e); } S.usr = null; render(); };
 PACT.sair = () => window.PDTIC_ADMIN && window.PDTIC_ADMIN.sair();
@@ -1876,7 +1922,7 @@ document.addEventListener('submit', async e => {
   S.usr = null; render();
 });
 PVIEWS.usuarios = vUsuarios;
-const VIEWS = {painel: vPainel, anterior: vAnterior, referencial: vReferencial, organizacao: vOrganizacao, swot: vSwot, capacidade: vCapacidade, levantamento: vLevantamento, necessidades: vNecessidades, portal: vPortal, consolidacao: vConsolidacao, alinhamento: vAlinhamento, aprovacao: vAprovacao, configuracao: vConfig, ...PVIEWS};
+const VIEWS = {auditoria: vAuditoria, painel: vPainel, anterior: vAnterior, referencial: vReferencial, organizacao: vOrganizacao, swot: vSwot, capacidade: vCapacidade, levantamento: vLevantamento, necessidades: vNecessidades, portal: vPortal, consolidacao: vConsolidacao, alinhamento: vAlinhamento, aprovacao: vAprovacao, configuracao: vConfig, ...PVIEWS};
 function modeTxt() { return {conectando: 'Conectando…', live: 'Compartilhado ao vivo', lento: 'Dados sem resposta; podem estar desatualizados', local: 'Modo local: dados só nesta aba', erro: 'Conexão encerrada; recarregue a página'}[S.mode] || ''; }
 function render() {
   S.k = null;
