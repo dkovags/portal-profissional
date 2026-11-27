@@ -285,13 +285,13 @@ function buildCaps(eu) {
   const papel = eu.papel;
   window.PDTIC_ADMIN = {
     eu, sair,
-    async list() { const r = await client.from('usuarios').select('email,nome,papel,ativo').order('email'); if (r.error) throw err(r.error); return r.data; },
+    async list() { const r = await client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'); if (r.error) throw err(r.error); return r.data; },
     async upsert(u) { const r = await client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}); if (r.error) throw err(r.error); },
     async remove(email) { const r = await client.from('usuarios').delete().eq('email', email); if (r.error) throw err(r.error); }
   };
   return {
     db,
-    user: {id: async () => eu.email, can: async p => p === 'data.write' ? papel === 'admin' || papel === 'editor' : false, canEdit: async () => papel === 'admin'},
+    user: {id: async () => eu.email, can: async p => p === 'data.write' ? papel === 'admin' || papel === 'editor' || papel === 'demandante' : false, canEdit: async () => papel === 'admin'},
     downloads: {async save({filename, data}) { const t = /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : 'text/html'; const u = URL.createObjectURL(new Blob([data], {type: t + ';charset=utf-8'})); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }},
     sample: null
   };
@@ -352,8 +352,8 @@ const F_CAMP = [['tecnica', 'Técnica', 'sel', {formulario: 'Formulário', entre
 const DEF = {ant: {status: 'parcial', execucao: 0, decisao: ''}, obj: {origem: 'PEI'}, pes: {vinculo: 'servidor', qtd: 1, horas: 1600, proj: 30}, con: {}, ati: {tipo: 'sistema', situacao: 'uso'}, camp: {tecnica: 'formulario', status: 'planejada'}};
 const FIRST = {ant: 'codigo', obj: 'codigo', pes: 'perfil', con: 'numero', ati: 'nome', camp: 'unidade'};
 
-const COLS = ['obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao'];
-const DOCS = {ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp'};
+const COLS = ['obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
+const DOCS = {ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario'};
 const S = {c: {}, d: {}, view: 'painel', f: {tipo: '', un: '', st: '', al: ''}, q: '', mode: 'conectando', canWrite: true, admin: true, uid: null, tab: nid(), ai: null, dl: null, m: null, p: {step: 1, d: {g: 3, u: 3, t: 3}}, pu: '', aiAl: {}, busy: {}, k: null, focus: null, undo: null, aiMeta: null, prev: false};
 COLS.forEach(c => S.c[c] = new Map());
 let db = null;
@@ -370,6 +370,8 @@ const unOpts = (first, cur) => { const o = {'': first}; unids().forEach(u => o[u
 const anos = () => { const a = +String(cfg().inicio || '').slice(0, 4) || new Date().getFullYear() + 1; const b = +String(cfg().fim || '').slice(0, 4) || a + 2; const r = []; for (let y = a; y <= Math.min(b, a + 5); y++) r.push(String(y)); return r; };
 const locked = () => ['aprovado', 'aprovado_ressalvas'].includes((S.d.g2 || {}).status);
 const ro = () => !S.canWrite;
+const DEM = () => !!(window.PDTIC_ADMIN && window.PDTIC_ADMIN.eu && window.PDTIC_ADMIN.eu.papel === 'demandante');
+const DEMU = () => DEM() ? String(window.PDTIC_ADMIN.eu.unidade || '') : '';
 const dis = x => (ro() || x) ? ' disabled' : '';
 const isEx = d => d && d.exemplo === true;
 const exCount = () => COLS.reduce((a, c) => a + [...S.c[c].values()].filter(isEx).length, 0) + Object.values(S.d).filter(isEx).length;
@@ -448,7 +450,7 @@ const ST = [
   ['abrangencia', '1.1', 'Abrangência e período', 'Definições'], ['equipe', '1.2', 'Equipe de elaboração', 'Definições'], ['metodologia', '1.3', 'Metodologia', 'Definições'], ['documentos', '1.4', 'Documentos de referência', 'Definições'], ['estrategias', '1.5', 'Estratégias da organização', 'Definições'], ['principios', '1.6', 'Princípios e diretrizes', 'Definições'],
   ['plano', '1.7', 'Plano de trabalho', 'Plano de trabalho'], ['aprovacao1', '1.8', 'Aprovação · G1', 'Plano de trabalho'],
   ['anterior', '2.1', 'PDTIC anterior', 'Análise'], ['referencial', '2.2', 'Referencial de TIC', 'Análise'], ['organizacao', '2.3', 'Organização da TIC', 'Análise'], ['swot', '2.4', 'SWOT', 'Análise'], ['capacidade', '2.5', 'Capacidade', 'Análise'],
-  ['levantamento', '2.6', 'Plano de levantamento', 'Levantamento'], ['t:informacao', '2.7', 'Informação', 'Levantamento'], ['t:servico', '2.8', 'Serviços', 'Levantamento'], ['t:infraestrutura', '2.9', 'Infraestrutura', 'Levantamento'], ['t:contratacao', '2.10', 'Contratação', 'Levantamento'], ['t:pessoal', '2.11', 'Pessoal', 'Levantamento'],
+  ['levantamento', '2.6', 'Plano de levantamento', 'Levantamento'], ['questionario', '2.6', 'Questionário', 'Levantamento'], ['respostas', '2.6', 'Respostas das unidades', 'Levantamento'], ['t:informacao', '2.7', 'Informação', 'Levantamento'], ['t:servico', '2.8', 'Serviços', 'Levantamento'], ['t:infraestrutura', '2.9', 'Infraestrutura', 'Levantamento'], ['t:contratacao', '2.10', 'Contratação', 'Levantamento'], ['t:pessoal', '2.11', 'Pessoal', 'Levantamento'],
   ['consolidacao', '2.12', 'Consolidação', 'Consolidação'], ['alinhamento', '2.13', 'Alinhamento', 'Consolidação'], ['aprovacao', '2.14', 'Aprovação · G2', 'Consolidação'],
   ['criterios', '3.1', 'Critérios de priorização', 'Priorização'], ['priorizacao', '3.2', 'Priorização', 'Priorização'],
   ['metas', '3.3', 'Metas e ações', 'Planos'], ['pessoal', '3.4', 'Pessoal', 'Planos'], ['orcamento', '3.5', 'Orçamento', 'Planos'], ['fatores', '3.6', 'Fatores críticos', 'Planos'], ['riscos', '3.7', 'Riscos', 'Planos'],
@@ -477,6 +479,7 @@ function stat(key) {
 }
 const stHref = k => k.startsWith('t:') ? `href="#necessidades" data-a="tipo" data-t="${k.slice(2)}"` : `href="#${k}"`;
 function routeHTML() {
+  if (DEM()) return `<div class="grp">${esc(DEMU() || 'Sua unidade')}</div>` + [['responder', 'Questionário da unidade'], ['portal', 'Necessidades da unidade']].map(([k, t]) => `<a class="st aux${S.view === k ? ' on' : ''}" href="#${k}"><span class="dot hm"></span><span>${t}</span></a>`).join('');
   let g = '', h = `<a class="st aux${S.view === 'painel' ? ' on' : ''}" href="#painel"><span class="dot hm"></span><span>Painel do PDTIC</span></a>`;
   for (const [k, n, t, grp] of ST) {
     if (grp !== g) { g = grp; if (PHASE[grp]) h += `<div class="grp ph">${PHASE[grp]}</div>`; h += `<div class="grp">${esc(grp)}</div>`; }
@@ -484,7 +487,7 @@ function routeHTML() {
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
     h += `<a class="st${on ? ' on' : ''}" ${stHref(k)}><span class="dot ${s}${GATE(k) ? ' g' : ''}"></span><span><span class="num">${n}</span>${esc(t)}<small>${esc(info)}</small></span></a>`;
   }
-  return h + `<div class="grp">Apoio</div>` + [['necessidades', 'Todas as necessidades'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
+  return h + `<div class="grp">Apoio</div>` + [['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
   return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
@@ -640,6 +643,7 @@ const d0 = x => !!x;
 
 // portal do demandante
 function vPortal() {
+  if (DEM()) return `${hdr('portal')}<h2>Necessidades da unidade ${esc(DEMU())}</h2>${portalList()}`;
   const p = S.p, d = p.d, steps = ['Unidade', 'Problema', 'Necessidade', 'Impacto', 'Revisão'];
   let body;
   if (p.done) body = `<h2>Necessidade ${esc(p.done)} registrada</h2><p>A equipe de elaboração vai consolidar a redação e devolvê-la para a sua confirmação nesta mesma página.</p><button class="btn p" data-a="pNova">Registrar outra</button>`;
@@ -652,8 +656,8 @@ function vPortal() {
   return `${hdr('portal')}<section id="portal" class="card">${p.done ? '' : `<ol class="steps">${steps.map((s, i) => `<li class="${i + 1 < p.step ? 'ok' : i + 1 === p.step ? 'on' : ''}">${i + 1}. ${s}</li>`).join('')}</ol>`}${body}${foot}</section><h2>Necessidades da unidade</h2>${portalList()}`;
 }
 function portalList() {
-  const u = S.pu || S.p.d.unidade || '', L = u ? necs().filter(n => n.unidade === u && n.status !== 'fundida') : [];
-  return `<div class="toolbar"><select data-ch="pu" aria-label="Unidade">${opt(unOpts('Escolha a unidade'), u)}</select></div>${!u ? '<p class="note">Escolha a unidade para ver o que ela já registrou e confirmar redações.</p>' : !L.length ? '<p class="empty">Nenhuma necessidade desta unidade ainda.</p>' : `<ul class="nl">${L.map(n => `<li class="pv"><div><span class="code">${esc(n.codigo)}</span> <b>${esc(n.titulo)}</b> ${stTag(n)}</div>${n.status === 'em_validacao' ? `<p class="note">A equipe consolidou a redação abaixo. Confira e confirme ou peça ajuste.</p><p>${esc(n.descricao || '')}</p><div class="toolbar"><button class="btn s p" data-a="pConf" data-id="${esc(n.id)}"${dis(locked())}>Confirmar redação</button><input id="aj-${esc(n.id)}" placeholder="O que precisa mudar?" aria-label="Ajuste pedido"${dis(locked())}><button class="btn s" data-a="pAjuste" data-id="${esc(n.id)}"${dis(locked())}>Pedir ajuste</button></div>` : ''}</li>`).join('')}</ul>`}`;
+  const u = DEM() ? DEMU() : S.pu || S.p.d.unidade || '', L = u ? necs().filter(n => n.unidade === u && n.status !== 'fundida') : [];
+  return `${DEM() ? '' : `<div class="toolbar"><select data-ch="pu" aria-label="Unidade">${opt(unOpts('Escolha a unidade'), u)}</select></div>`}${!u ? '<p class="note">Escolha a unidade para ver o que ela já registrou e confirmar redações.</p>' : !L.length ? '<p class="empty">Nenhuma necessidade desta unidade ainda.</p>' : `<ul class="nl">${L.map(n => `<li class="pv"><div><span class="code">${esc(n.codigo)}</span> <b>${esc(n.titulo)}</b> ${stTag(n)}</div>${n.status === 'em_validacao' ? `<p class="note">A equipe consolidou a redação abaixo. Confira e confirme ou peça ajuste.</p><p>${esc(n.descricao || '')}</p><div class="toolbar"><button class="btn s p" data-a="pConf" data-id="${esc(n.id)}"${dis(locked())}>Confirmar redação</button><input id="aj-${esc(n.id)}" placeholder="O que precisa mudar?" aria-label="Ajuste pedido"${dis(locked())}><button class="btn s" data-a="pAjuste" data-id="${esc(n.id)}"${dis(locked())}>Pedir ajuste</button></div>` : ''}</li>`).join('')}</ul>`}`;
 }
 
 function vConsolidacao() {
@@ -1395,8 +1399,175 @@ PACT.rrDl = () => save('rr-pdtic.html', wrapDoc('RR-PDTIC', rrBody()));
 PACT.rrCp = () => copyText(wrapDoc('RR-PDTIC', rrBody()));
 PACT.rrJson = () => save('pendencias-proximo-ciclo.json', rrJSON());
 Object.assign(PVIEWS, {acomp: vAcomp, execucao: vExecucao, medicao: vMedicao, relatorio: vRelatorio, revisao: vRevisao, resultados: vResultados});
+// ===== Questionário de levantamento (2.6) =====
+const QTIPO = {texto: 'Texto curto', longo: 'Texto longo', unica: 'Escolha única', multipla: 'Múltipla escolha', escala: 'Escala de 1 a 5', numero: 'Número', data: 'Data'};
+const GERA = {'': 'Não gera', qualquer: 'Gera (tipo a definir)', informacao: 'Gera: Informação', servico: 'Gera: Serviço de TIC', infraestrutura: 'Gera: Infraestrutura', contratacao: 'Gera: Contratação', pessoal: 'Gera: Pessoal de TIC'};
+const ESC = {1: '1 · muito insatisfeito', 2: '2 · insatisfeito', 3: '3 · regular', 4: '4 · satisfeito', 5: '5 · muito satisfeito'};
+const QPAD = [
+  ['Q01', 'Contexto da unidade', 'Quais são os principais processos de trabalho da unidade?', 'Liste as atividades que mais ocupam a equipe.', 'longo', '', 1, ''],
+  ['Q02', 'Contexto da unidade', 'Que sistemas e ferramentas de TIC a unidade usa no dia a dia?', '', 'longo', '', 0, ''],
+  ['Q03', 'Dificuldades e oportunidades', 'Que informações ou relatórios vocês montam à mão ou não conseguem obter?', 'Uma necessidade por linha.', 'longo', '', 0, 'informacao'],
+  ['Q04', 'Dificuldades e oportunidades', 'Que sistemas faltam, travam ou precisam evoluir?', 'Uma necessidade por linha.', 'longo', '', 0, 'servico'],
+  ['Q05', 'Dificuldades e oportunidades', 'Que equipamentos, rede ou ambientes atrapalham o trabalho?', 'Uma necessidade por linha.', 'longo', '', 0, 'infraestrutura'],
+  ['Q06', 'Dificuldades e oportunidades', 'Há produtos ou serviços de TIC a contratar, ou contratos a renovar no período?', 'Informe o contrato e o término, se souber.', 'longo', '', 0, 'contratacao'],
+  ['Q07', 'Dificuldades e oportunidades', 'Que capacitações ou perfis de TIC a unidade precisa?', '', 'longo', '', 0, 'pessoal'],
+  ['Q08', 'Dificuldades e oportunidades', 'Outras necessidades ou ideias de melhoria com uso de tecnologia', '', 'longo', '', 0, 'qualquer'],
+  ['Q09', 'Avaliação dos serviços de TIC', 'Atendimento e suporte ao usuário', '', 'escala', '', 0, ''],
+  ['Q10', 'Avaliação dos serviços de TIC', 'Sistemas que a unidade usa', '', 'escala', '', 0, ''],
+  ['Q11', 'Avaliação dos serviços de TIC', 'Equipamentos, rede e internet', '', 'escala', '', 0, ''],
+  ['Q12', 'Avaliação dos serviços de TIC', 'Comentários sobre os serviços de TIC', '', 'longo', '', 0, ''],
+  ['Q13', 'Prazos e obrigações', 'Há prazos legais, decisões, auditorias ou contratos que exigem solução de TIC no período?', 'Cite a norma, decisão ou contrato.', 'longo', '', 0, 'qualquer'],
+  ['Q14', 'Prioridades', 'Quais são as três prioridades de TIC da unidade?', 'Em ordem de importância.', 'longo', '', 1, '']
+];
+Object.assign(HD, {
+  questionario: ['2.6', 'Questionário de levantamento', 'Monte as perguntas que cada unidade responde. Respostas marcadas como "Gera" viram necessidades na consolidação. Perguntas e respostas podem vir de planilha.'],
+  respostas: ['2.6', 'Respostas das unidades', 'Acompanhe quem respondeu, importe respostas coletadas em planilha e transforme as dificuldades relatadas em necessidades.'],
+  responder: ['', 'Questionário da unidade', 'Responda pela sua unidade. As respostas são salvas enquanto você preenche; ao final, clique em Enviar.']
+});
+const qcfg = () => S.d.questionario || {};
+const quests = () => all('quest').sort((a, b) => (+a.ordem || 0) - (+b.ordem || 0) || byCode(a, b));
+const qAtivas = () => quests().filter(q => q.ativo !== false && String(q.texto || '').trim());
+const rid = u => (norm(u).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'unidade');
+const respOf = u => { const id = rid(u), r = S.c.resp.get(id); return r && {...r, id}; };
+const vazio = v => v === undefined || v === null || (Array.isArray(v) ? !v.length : !String(v).trim());
+const itensDe = v => String(v || '').split(/\n+/).map(x => x.replace(/^\s*[-*•\d.)]+\s*/, '').trim()).filter(x => x.length > 2);
+const fmtResp = (q, v) => vazio(v) ? '' : Array.isArray(v) ? v.join('; ') : q.tipo === 'escala' ? (ESC[v] || v) : q.tipo === 'data' ? dt(v) : String(v);
+Object.assign(DEF, {quest: {tipo: 'longo', gera: '', obrig: '', bloco: '', texto: ''}});
+Object.assign(FIRST, {quest: 'texto'});
+Object.assign(PST, {
+  questionario: () => { const n = qAtivas().length, c = qcfg(); return [!n ? '' : c.aberto ? 'ok' : 'pr', n ? n + ' perguntas' + (c.aberto ? ', aberto' : ', fechado') : 'sem perguntas']; },
+  respostas: () => { const U = unids(), e = U.filter(u => (respOf(u) || {}).status === 'enviada').length; return [!e ? (S.c.resp.size ? 'pr' : '') : e === U.length ? 'ok' : 'pr', e + ' de ' + U.length + ' unidades']; }
+});
+
+function vQuestionario() {
+  const c = qcfg(), d = dis(), Q = quests();
+  const FQ = [['codigo', 'Código', 'txt'], ['bloco', 'Bloco', 'txt'], ['texto', 'Pergunta', 'ta'], ['ajuda', 'Orientação', 'txt'], ['tipo', 'Tipo', 'sel', QTIPO], ['opcoes', 'Opções (separe por ;)', 'txt'], ['obrig', 'Obrigatória', 'sel', {'': 'Não', 1: 'Sim'}], ['gera', 'Vira necessidade?', 'sel', GERA], ['ordem', 'Ordem', 'num']];
+  return `${hdr('questionario')}<section class="card"><h2>Configuração</h2><div class="g2"><div><label class="f" for="qc-tit">Título</label><input id="qc-tit" data-dk="questionario" data-k="titulo" value="${esc(c.titulo || 'Levantamento de necessidades de TIC')}"${d}></div><div><label class="f" for="qc-pz">Prazo para responder</label><input type="date" id="qc-pz" data-dk="questionario" data-k="prazo" value="${esc(c.prazo)}"${d}></div></div><label class="f" for="qc-intro">Mensagem de abertura</label><textarea id="qc-intro" rows="3" data-dk="questionario" data-k="intro"${d}>${esc(c.intro || '')}</textarea><label class="chkb"><input type="checkbox" data-dk="questionario" data-k="aberto"${c.aberto ? ' checked' : ''}${d}> Questionário aberto para as unidades responderem</label></section>
+<section class="card"><h2>Planilhas</h2><p class="note">Importe perguntas de uma planilha (CSV, ou XLSX quando o navegador permitir) com as colunas Código, Bloco, Pergunta, Orientação, Tipo, Opções, Obrigatória, Gera necessidade e Ordem. Perguntas com o mesmo código são atualizadas.</p><div class="toolbar"><label class="btn">Importar perguntas<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="qIn" class="sr"${d}></label><button class="btn" data-a="qExp">${S.dl ? 'Baixar' : 'Copiar'} perguntas (CSV)</button>${Q.length ? '' : `<button class="btn p" data-a="qPadrao"${d}>Usar o roteiro padrão (14 perguntas)</button>`}${Q.length ? `<button class="btn dn" data-a="qLimpar" data-c="Excluir todas as perguntas?"${d}>Excluir todas</button>` : ''}<a class="btn" href="#responder">Ver como a unidade vê</a></div></section>
+<h2>Perguntas</h2>${grid('quest', FQ, Q, {empty: 'Nenhuma pergunta. Use o roteiro padrão ou importe uma planilha.'})}<button class="btn" data-a="qAdd"${d}>Adicionar pergunta</button>`;
+}
+function vRespostas() {
+  const U = unids(), Q = qAtivas(), d = dis(), nm = new Map(all('nec').map(n => [n.id, n]));
+  const R = U.map(u => ({u, r: respOf(u)})).concat(all('resp').filter(r => !U.includes(r.unidade)).map(r => ({u: r.unidade, r, fora: 1})));
+  const env = R.filter(x => x.r && x.r.status === 'enviada').length, ger = all('resp').reduce((s, r) => s + Object.keys(r.conv || {}).length, 0);
+  const item = (x, q, t, i) => { const key = q.id + '_' + i, nid_ = ((x.r.conv || {})[key]), n = nid_ && nm.get(nid_); return `<li>${esc(t)} ${n ? `<a class="tag ok" href="#necessidades" data-a="abrir" data-id="${esc(nid_)}">${esc(n.codigo)}</a>` : `<button class="btn s" data-a="rGera" data-r="${esc(x.r.id)}" data-q="${esc(q.id)}" data-i="${i}"${dis(locked())}>Gerar necessidade</button>`}</li>`; };
+  const bloco = x => { if (!x.r) return ''; const pend = Q.filter(q => q.gera).some(q => itensDe(x.r.respostas && x.r.respostas[q.id]).some((t, i) => !(x.r.conv || {})[q.id + '_' + i]));
+    return `<details${S.ropen === x.u ? ' open' : ''}><summary>Ver respostas</summary>${pend ? `<div class="toolbar"><button class="btn s p" data-a="rGeraTodas" data-r="${esc(x.r.id)}"${dis(locked())}>Gerar todas as necessidades desta unidade</button></div>` : ''}${Q.map(q => { const v = (x.r.respostas || {})[q.id]; if (vazio(v)) return ''; return `<div class="sec"><b>${esc(q.codigo)} · ${esc(q.texto)}</b>${q.gera ? `<ul class="tight">${itensDe(v).map((t, i) => item(x, q, t, i)).join('')}</ul>` : `<p>${esc(fmtResp(q, v))}</p>`}</div>`; }).join('')}</details>`; };
+  const st = r => !r ? '<span class="tag">Sem resposta</span>' : r.status === 'enviada' ? `<span class="tag ok">Enviada${r.data ? ' em ' + esc(dt(r.data)) : ''}</span>` : '<span class="tag wa">Rascunho</span>';
+  return `${hdr('respostas')}<div class="kpis">${kpi(env + '/' + U.length, 'unidades com resposta enviada')}${kpi(R.filter(x => x.r && x.r.status !== 'enviada').length, 'em rascunho')}${kpi(ger, 'necessidades geradas')}</div>
+<section class="card"><h2>Planilhas</h2><p class="note">Para respostas coletadas fora do sistema (Forms, Excel): uma linha por unidade, com as colunas Unidade, Respondente, E-mail e Data, e uma coluna por pergunta, identificada pelo código (Q03) ou pelo texto da pergunta. Em múltipla escolha, separe as opções por ponto e vírgula.</p><div class="toolbar"><label class="btn">Importar respostas<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="rIn" class="sr"${d}></label><button class="btn" data-a="rModelo">${S.dl ? 'Baixar' : 'Copiar'} modelo (CSV)</button><button class="btn" data-a="rExp">${S.dl ? 'Baixar' : 'Copiar'} respostas (CSV)</button></div></section>
+<ul class="nl">${R.map(x => `<li class="pv"><div><b>${esc(x.u)}</b> ${st(x.r)}${x.fora ? ' <span class="tag wa">Unidade fora da lista de 1.1</span>' : ''}${x.r && x.r.respondente ? ` <span class="note">${esc(x.r.respondente)}${x.r.origem === 'planilha' ? ' · importada de planilha' : ''}</span>` : ''}</div>${bloco(x)}</li>`).join('')}</ul>`;
+}
+function campo(q, v, d) {
+  const a = `data-ch="qa" data-q="${esc(q.id)}" id="qa-${esc(q.id)}"${d}`;
+  const ops = String(q.opcoes || '').split(';').map(x => x.trim()).filter(Boolean);
+  if (q.tipo === 'texto') return `<input ${a} value="${esc(v)}">`;
+  if (q.tipo === 'numero') return `<input type="number" ${a} value="${esc(v)}">`;
+  if (q.tipo === 'data') return `<input type="date" ${a} value="${esc(v)}">`;
+  if (q.tipo === 'escala') return `<select ${a}>${opt({'': 'Escolha', ...ESC}, v)}</select>`;
+  if (q.tipo === 'unica') return `<select ${a}><option value="">Escolha</option>${ops.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  if (q.tipo === 'multipla') { const s = new Set(Array.isArray(v) ? v : []); return `<div class="radios">${ops.map((o, i) => `<label class="chkb"><input type="checkbox" data-ch="qam" data-q="${esc(q.id)}" data-v="${esc(o)}"${s.has(o) ? ' checked' : ''}${d}> ${esc(o)}</label>`).join('')}</div>`; }
+  return `<textarea rows="4" ${a}>${esc(v)}</textarea>`;
+}
+function vResponder() {
+  const c = qcfg(), Q = qAtivas(), u = DEM() ? DEMU() : (S.ru || ''), r = u ? respOf(u) : null, R = (r && r.respostas) || {};
+  const fechado = !c.aberto && DEM(), d = dis(fechado || !u);
+  const pick = DEM() ? '' : `<div class="toolbar"><select data-ch="ru" aria-label="Unidade">${opt(unOpts('Escolha a unidade que vai responder'), u)}</select></div>`;
+  if (!Q.length) return `${hdr('responder')}<p class="empty">O questionário ainda não tem perguntas.</p>`;
+  let g = '';
+  const corpo = Q.map(q => { const h = q.bloco && q.bloco !== g ? `<h2>${esc(g = q.bloco)}</h2>` : ''; return `${h}<div class="sec"><label class="f" for="qa-${esc(q.id)}">${esc(q.codigo)} · ${esc(q.texto)}${q.obrig ? ' <span class="tag wa">obrigatória</span>' : ''}</label>${q.ajuda ? `<p class="note">${esc(q.ajuda)}</p>` : ''}${campo(q, R[q.id], d)}</div>`; }).join('');
+  return `${hdr('responder')}${pick}<section class="card"><h2>${esc(c.titulo || 'Levantamento de necessidades de TIC')}</h2>${para(c.intro)}${c.prazo ? `<p class="note">Prazo: ${esc(dt(c.prazo))}</p>` : ''}${!c.aberto ? `<p class="banner">${DEM() ? 'O questionário está fechado no momento.' : 'O questionário está fechado para as unidades; a equipe ainda pode preencher.'}</p>` : ''}${r ? `<p>${r.status === 'enviada' ? `<span class="tag ok">Enviado${r.data ? ' em ' + esc(dt(r.data)) : ''}</span> Você ainda pode ajustar e enviar de novo.` : '<span class="tag wa">Rascunho salvo</span>'}</p>` : ''}</section>
+${u ? `<section class="card"><label class="f" for="qa-resp">Quem está respondendo</label><input id="qa-resp" data-ch="qr" value="${esc((r && r.respondente) || (DEM() && window.PDTIC_ADMIN.eu.nome) || '')}"${d}>${corpo}<div class="dfoot"><button class="btn p" data-a="qEnviar"${d}>Enviar respostas</button></div></section>` : '<p class="note">Escolha a unidade para responder.</p>'}`;
+}
+
+// gravação das respostas: o documento leva sempre a unidade (a regra do banco confere a unidade do demandante)
+function salvaResp(u, patch) { const id = rid(u), base = {unidade: u, ...patch, por: S.uid || ''}; return S.c.resp.has(id) ? upd('resp', id, base) : put('resp', id, {status: 'rascunho', origem: 'formulario', respostas: {}, conv: {}, ...base}); }
+const uResp = () => DEM() ? DEMU() : S.ru;
+PCH.ru = (el, v) => { S.ru = v; render(); };
+PCH.qa = (el, v) => { const u = uResp(); if (!u) return; const q = S.c.quest.get(el.dataset.q) || {}; if (q.tipo === 'numero' && v !== '') v = +el.value; return salvaResp(u, {respostas: {[el.dataset.q]: typeof v === 'string' ? cut(v, 6000) : v}}); };
+PCH.qam = el => { const u = uResp(); if (!u) return; const cur = ((respOf(u) || {}).respostas || {})[el.dataset.q], s = new Set(Array.isArray(cur) ? cur : []); el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v); return salvaResp(u, {respostas: {[el.dataset.q]: [...s]}}); };
+PCH.qr = (el, v) => { const u = uResp(); if (u) return salvaResp(u, {respondente: cut(v, 120)}); };
+PACT.qEnviar = async () => {
+  const u = uResp(), R = ((respOf(u) || {}).respostas) || {}, falta = qAtivas().filter(q => q.obrig && vazio(R[q.id]));
+  if (falta.length) { toast('Responda as obrigatórias: ' + falta.map(q => q.codigo).join(', ')); $('#qa-' + falta[0].id)?.focus(); return; }
+  await salvaResp(u, {status: 'enviada', data: today()}); toast('Respostas enviadas à equipe de elaboração');
+};
+PACT.qAdd = async () => { const Q = all('quest'), n = Math.max(0, ...Q.map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)) + 1, id = nid(); S.focus = {id: `f-quest-${id}-texto`, t: Date.now()}; await put('quest', id, {...DEF.quest, codigo: 'Q' + String(n).padStart(2, '0'), ordem: Math.max(0, ...Q.map(q => +q.ordem || 0)) + 1}); };
+PACT.qPadrao = async () => { for (const [i, [codigo, bloco, texto, ajuda, tipo, opcoes, obrig, gera]] of QPAD.entries()) { await put('quest', nid(), {codigo, bloco, texto, ajuda, tipo, opcoes, obrig: obrig ? '1' : '', gera, ordem: i + 1}); if (i % 10 === 9) await sleep(300); } if (!S.d.questionario) await updD('questionario', {titulo: 'Levantamento de necessidades de TIC', intro: 'Este questionário apoia a elaboração do PDTIC. Descreva as dificuldades e oportunidades da sua unidade; a equipe de elaboração consolida as respostas e devolve a redação para a sua confirmação.', aberto: false}); toast('Roteiro padrão carregado; ajuste à vontade'); };
+PACT.qLimpar = async () => { let n = 0; for (const q of all('quest')) { await del('quest', q.id); if (++n % 15 === 0) await sleep(300); } toast(`${n} perguntas excluídas`); };
+const qRows = () => [['Código', 'Bloco', 'Pergunta', 'Orientação', 'Tipo', 'Opções', 'Obrigatória', 'Gera necessidade', 'Ordem'], ...quests().map(q => [q.codigo, q.bloco, q.texto, q.ajuda, QTIPO[q.tipo] || q.tipo, q.opcoes, q.obrig ? 'Sim' : 'Não', q.gera ? (TIPOS[q.gera] || 'Sim') : 'Não', q.ordem])];
+PACT.qExp = () => S.dl ? save('questionario-perguntas.csv', csv(qRows())) : copyText(csv(qRows()));
+const rHead = () => ['Unidade', 'Respondente', 'E-mail', 'Data', ...qAtivas().map(q => `${q.codigo} - ${q.texto}`)];
+PACT.rModelo = () => { const t = csv([rHead(), ...unids().map(u => [u])]); return S.dl ? save('questionario-modelo-respostas.csv', t) : copyText(t); };
+PACT.rExp = () => { const Q = qAtivas(), t = csv([rHead(), ...all('resp').map(r => [r.unidade, r.respondente || '', r.email || '', dt(r.data), ...Q.map(q => fmtResp(q, (r.respostas || {})[q.id]))])]); return S.dl ? save('questionario-respostas.csv', t) : copyText(t); };
+
+async function lerPlanilha(f) {
+  if (/\.xlsx?$/i.test(f.name)) {
+    try { const X = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs'), wb = X.read(await f.arrayBuffer()); return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''}).map(r => r.map(x => String(x ?? ''))).filter(r => r.some(x => x.trim())); }
+    catch (e) { toast('Não foi possível ler o XLSX aqui: salve a planilha como CSV e importe de novo'); return null; }
+  }
+  return parseCSV(await f.text());
+}
+const tipoQ = s => { const x = norm(s); return !x ? 'longo' : QTIPO[x] ? x : x.startsWith('texto c') || x === 'curto' ? 'texto' : x.includes('longo') || x.startsWith('paragr') ? 'longo' : x.includes('unica') ? 'unica' : x.includes('multipla') || x.includes('caixa') ? 'multipla' : x.startsWith('escala') ? 'escala' : x.startsWith('num') ? 'numero' : x.startsWith('data') ? 'data' : 'longo'; };
+const geraQ = s => { const x = norm(s); if (!x || x.startsWith('nao') || x === 'n') return ''; return tipoDe(x.replace(/^gera:?\s*/, '')) || 'qualquer'; };
+const simQ = s => /^(s|sim|x|1|true|verdadeiro|obrig)/.test(norm(s)) ? '1' : '';
+PCH.qIn = async el => {
+  const f = el.files && el.files[0]; el.value = ''; if (!f) return;
+  const rows = await lerPlanilha(f); if (!rows) return; if (rows.length < 2) { toast('A planilha não tem linhas de perguntas'); return; }
+  const h = rows[0].map(norm), col = ks => h.findIndex(x => ks.some(k => x.startsWith(k)));
+  const iC = col(['codigo', 'cod']), iB = col(['bloco', 'secao', 'grupo']), iP = col(['pergunta', 'texto', 'questao']), iA = col(['orienta', 'ajuda', 'dica']), iT = col(['tipo']), iO = col(['opc', 'alternativ']), iR = col(['obrig']), iG = col(['gera']), iN = col(['ordem']);
+  if (iP < 0) { toast('A planilha precisa de uma coluna Pergunta'); return; }
+  const porCod = new Map(all('quest').map(q => [norm(q.codigo), q.id])), g = (r, i) => i >= 0 ? String(r[i] || '').trim() : '';
+  let n = 0, prox = Math.max(0, ...all('quest').map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)), ord = Math.max(0, ...all('quest').map(q => +q.ordem || 0));
+  for (const r of rows.slice(1, 301)) {
+    const texto = cut(g(r, iP), 500); if (!texto) continue;
+    const codigo = g(r, iC) || 'Q' + String(++prox).padStart(2, '0'), d = {codigo: cut(codigo, 20), bloco: cut(g(r, iB), 120), texto, ajuda: cut(g(r, iA), 300), tipo: tipoQ(g(r, iT)), opcoes: cut(g(r, iO), 500), obrig: simQ(g(r, iR)), gera: geraQ(g(r, iG)), ordem: +g(r, iN) || ++ord};
+    const ex = porCod.get(norm(codigo)); ex ? await upd('quest', ex, d) : await put('quest', nid(), d);
+    if (++n % 15 === 0) await sleep(300);
+  }
+  toast(`${n} perguntas importadas ou atualizadas`);
+};
+PCH.rIn = async el => {
+  const f = el.files && el.files[0]; el.value = ''; if (!f) return;
+  const rows = await lerPlanilha(f); if (!rows) return; if (rows.length < 2) { toast('A planilha não tem linhas de respostas'); return; }
+  const H = rows[0], h = H.map(norm), Q = qAtivas(), find = ks => h.findIndex(x => ks.some(k => x === k || x.startsWith(k + ' ')));
+  const iU = h.findIndex(x => x.startsWith('unidade') || x.startsWith('area') || x.startsWith('setor')), iR = find(['respondente', 'nome', 'responsavel']), iE = h.findIndex(x => x.includes('mail')), iD = h.findIndex(x => x.startsWith('data') || x.startsWith('carimbo') || x.startsWith('timestamp'));
+  if (iU < 0) { toast('A planilha precisa de uma coluna Unidade'); return; }
+  const mapa = new Map(), sobra = [];
+  h.forEach((x, i) => { if ([iU, iR, iE, iD].includes(i) || !x) return; const q = Q.find(q => { const c = norm(q.codigo), t = norm(q.texto); return x === c || x.startsWith(c + ' ') || x.startsWith(c + '-') || x === t || (t.length > 12 && x.includes(t)); }); q ? mapa.set(i, q) : sobra.push(H[i]); });
+  if (!mapa.size) { toast('Nenhuma coluna corresponde às perguntas: use o código (Q03) ou o texto da pergunta no cabeçalho'); return; }
+  const dataISO = s => { s = String(s || '').trim(); const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : today(); };
+  let n = 0, fora = 0;
+  for (const r of rows.slice(1, 301)) {
+    const uRaw = String(r[iU] || '').trim(); if (!uRaw) continue;
+    const u = unMatch(uRaw); if (!unids().includes(u)) fora++;
+    const respostas = {};
+    for (const [i, q] of mapa) { let v = String(r[i] ?? '').trim(); if (!v) continue; respostas[q.id] = q.tipo === 'multipla' ? v.split(/\s*[;,]\s*/).filter(Boolean) : q.tipo === 'escala' ? String(Math.max(1, Math.min(5, parseInt(v) || 3))) : q.tipo === 'numero' ? +v.replace(',', '.') || 0 : q.tipo === 'data' ? dataISO(v) : cut(v, 6000); }
+    const id = rid(u), old = S.c.resp.get(id) || {};
+    await put('resp', id, {unidade: u, respondente: cut(iR >= 0 ? r[iR] : '', 120), email: cut(iE >= 0 ? r[iE] : '', 120), data: iD >= 0 ? dataISO(r[iD]) : today(), status: 'enviada', origem: 'planilha', respostas, conv: old.conv || {}, por: S.uid || ''});
+    if (++n % 15 === 0) await sleep(300);
+  }
+  toast(`${n} respostas importadas${fora ? `; ${fora} de unidades fora da lista de 1.1` : ''}${sobra.length ? `; colunas ignoradas: ${sobra.slice(0, 4).join(', ')}${sobra.length > 4 ? '…' : ''}` : ''}`);
+};
+const CONVc = {};
+async function geraDe(rId, qId, i) {
+  const r = S.c.resp.get(rId), q = S.c.quest.get(qId); if (!r || !q) return;
+  const t = itensDe((r.respostas || {})[qId])[i]; if (!t || {...(r.conv || {}), ...(CONVc[rId] || {})}[qId + '_' + i]) return;
+  const [codigo] = await nextCode(1), id = nid();
+  await put('nec', id, {codigo, titulo: cut(t.replace(/[.;:]+$/, ''), 160), descricao: t, problema: '', tipo: TIPOS[q.gera] ? q.gera : '', unidade: r.unidade, origem: 'levantamento', origemRef: `Questionário ${q.codigo}`, status: 'registrada', g: 3, u: 3, t: 3, alin: [], deps: [], criado: now(), por: S.uid || ''});
+  const cv = CONVc[rId] = {...(r.conv || {}), ...(CONVc[rId] || {}), [qId + '_' + i]: id};
+  await upd('resp', rId, {unidade: r.unidade, conv: cv});
+  return codigo;
+}
+PACT.rGera = async b => { S.ropen = (S.c.resp.get(b.dataset.r) || {}).unidade; const c = await geraDe(b.dataset.r, b.dataset.q, +b.dataset.i); if (c) toast(`${c} criada a partir da resposta`); };
+PACT.rGeraTodas = async b => {
+  const r = S.c.resp.get(b.dataset.r); if (!r) return; S.ropen = r.unidade; let n = 0;
+  for (const q of qAtivas().filter(q => q.gera)) for (const [i] of itensDe((r.respostas || {})[q.id]).entries()) { if (await geraDe(b.dataset.r, q.id, i)) n++; }
+  toast(`${n} necessidades criadas para ${r.unidade}; consolide em 2.12`);
+};
+Object.assign(PVIEWS, {questionario: vQuestionario, respostas: vRespostas, responder: vResponder});
 // ===== Somente na versão do portal (pdtic.kovags.com) =====
-const PAPEIS = {admin: 'Administrador', editor: 'Editor', leitura: 'Somente leitura'};
+const PAPEIS = {admin: 'Administrador', editor: 'Editor', leitura: 'Somente leitura', demandante: 'Demandante (só a unidade)'};
 HD.usuarios = ['', 'Usuários e acesso', 'Quem pode entrar no sistema, com login pela conta Google. Administradores registram as deliberações dos gates e gerenciam os acessos.'];
 function portalHd() { const P = window.PDTIC_ADMIN; if (!P || !P.eu) return ''; return `<span class="ctx">${esc(P.eu.email)} · ${esc(PAPEIS[P.eu.papel] || '')}</span><button class="btn s" data-a="sair">Sair</button>`; }
 function vUsuarios() {
@@ -1404,9 +1575,9 @@ function vUsuarios() {
   if (!P || !S.admin) return `${hdr('usuarios')}<p class="banner">Somente administradores gerenciam os acessos.</p>`;
   if (!S.usr) { if (!S.busy.usr) PACT.usrLoad(); return `${hdr('usuarios')}<p class="note">Carregando…</p>`; }
   const me = P.eu.email, L = S.usr.slice().sort((a, b) => a.email.localeCompare(b.email));
-  const row = u => `<tr><td data-l="E-mail"><b>${esc(u.email)}</b>${u.email === me ? ' <span class="tag">você</span>' : ''}</td><td data-l="Nome"><input data-ch="usr" data-e="${esc(u.email)}" data-k="nome" value="${esc(u.nome)}" aria-label="Nome"></td><td data-l="Papel"><select data-ch="usr" data-e="${esc(u.email)}" data-k="papel" aria-label="Papel"${u.email === me ? ' disabled' : ''}>${opt(PAPEIS, u.papel)}</select></td><td data-l="Ativo"><input type="checkbox" data-ch="usr" data-e="${esc(u.email)}" data-k="ativo"${u.ativo ? ' checked' : ''} aria-label="Ativo"${u.email === me ? ' disabled' : ''}></td><td>${u.email === me ? '' : `<button class="x" data-a="usrDel" data-e="${esc(u.email)}" data-c="Remover acesso?" aria-label="Remover">×</button>`}</td></tr>`;
-  return `${hdr('usuarios')}<section class="card"><h2>Autorizar e-mail</h2><form data-f="usrAdd"><div class="g3"><div><label class="f" for="u-email">E-mail da conta Google</label><input id="u-email" name="email" type="email" required placeholder="nome@exemplo.gov.br"></div><div><label class="f" for="u-nome">Nome</label><input id="u-nome" name="nome"></div><div><label class="f" for="u-papel">Papel</label><select id="u-papel" name="papel">${opt(PAPEIS, 'editor')}</select></div></div><div class="dfoot"><button class="btn p">Autorizar</button></div></form><p class="note">A pessoa entra em pdtic.kovags.com com essa conta Google. Editores alteram os dados; só administradores registram deliberações dos gates, relatórios ao Comitê e acessos.</p></section>
-<h2>Usuários autorizados</h2><div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Ativo</th><th><span class="sr">Remover</span></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`;
+  const row = u => `<tr><td data-l="E-mail"><b>${esc(u.email)}</b>${u.email === me ? ' <span class="tag">você</span>' : ''}</td><td data-l="Nome"><input data-ch="usr" data-e="${esc(u.email)}" data-k="nome" value="${esc(u.nome)}" aria-label="Nome"></td><td data-l="Papel"><select data-ch="usr" data-e="${esc(u.email)}" data-k="papel" aria-label="Papel"${u.email === me ? ' disabled' : ''}>${opt(PAPEIS, u.papel)}</select></td><td data-l="Unidade"><select data-ch="usr" data-e="${esc(u.email)}" data-k="unidade" aria-label="Unidade">${opt(unOpts(u.papel === 'demandante' ? 'Escolha a unidade' : 'Todas'), u.unidade || '')}</select></td><td data-l="Ativo"><input type="checkbox" data-ch="usr" data-e="${esc(u.email)}" data-k="ativo"${u.ativo ? ' checked' : ''} aria-label="Ativo"${u.email === me ? ' disabled' : ''}></td><td>${u.email === me ? '' : `<button class="x" data-a="usrDel" data-e="${esc(u.email)}" data-c="Remover acesso?" aria-label="Remover">×</button>`}</td></tr>`;
+  return `${hdr('usuarios')}<section class="card"><h2>Autorizar e-mail</h2><form data-f="usrAdd"><div class="g3"><div><label class="f" for="u-email">E-mail da conta Google</label><input id="u-email" name="email" type="email" required placeholder="nome@exemplo.gov.br"></div><div><label class="f" for="u-nome">Nome</label><input id="u-nome" name="nome"></div><div><label class="f" for="u-papel">Papel</label><select id="u-papel" name="papel">${opt(PAPEIS, 'editor')}</select></div></div><label class="f" for="u-un">Unidade (obrigatória para demandante)</label><select id="u-un" name="unidade">${opt(unOpts('Nenhuma'), '')}</select><div class="dfoot"><button class="btn p">Autorizar</button></div></form><p class="note">A pessoa entra em pdtic.kovags.com com essa conta Google. Editores alteram os dados; só administradores registram deliberações dos gates, relatórios ao Comitê e acessos. O demandante vê apenas o questionário e as necessidades da própria unidade.</p></section>
+<h2>Usuários autorizados</h2><div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Unidade</th><th>Ativo</th><th><span class="sr">Remover</span></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`;
 }
 PACT.usrLoad = async () => { S.busy.usr = true; try { S.usr = await window.PDTIC_ADMIN.list(); } catch (e) { fail(e); S.usr = []; } finally { S.busy.usr = false; render(); } };
 PACT.usrDel = async b => { try { await window.PDTIC_ADMIN.remove(b.dataset.e); toast('Acesso removido'); } catch (e) { fail(e); } S.usr = null; render(); };
@@ -1416,7 +1587,8 @@ document.addEventListener('submit', async e => {
   const f = e.target; if (f.dataset.f !== 'usrAdd') return;
   const E = f.elements, email = E.email.value.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('E-mail inválido'); return; }
-  try { await window.PDTIC_ADMIN.upsert({email, nome: cut(E.nome.value.trim(), 120), papel: E.papel.value, ativo: true}); toast(`${email} autorizado`); f.reset(); } catch (err) { fail(err); }
+  if (E.papel.value === 'demandante' && !E.unidade.value) { toast('Escolha a unidade do demandante'); return; }
+  try { await window.PDTIC_ADMIN.upsert({email, nome: cut(E.nome.value.trim(), 120), papel: E.papel.value, unidade: E.unidade.value, ativo: true}); toast(`${email} autorizado`); f.reset(); } catch (err) { fail(err); }
   S.usr = null; render();
 });
 PVIEWS.usuarios = vUsuarios;
@@ -1434,7 +1606,7 @@ function render() {
 let rq = 0, pend = false;
 const editing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(a.type)); };
 function schedule() { if (rq) return; const run = () => { if (!rq) return; rq = 0; if (editing()) { pend = true; return; } render(); }; rq = requestAnimationFrame(run) || 1; setTimeout(run, 150); }
-function route() { S.prev = false; const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'painel'; render(); window.scrollTo(0, 0); }
+function route() { S.prev = false; const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'painel'; if (DEM() && !['responder', 'portal'].includes(S.view)) S.view = 'responder'; render(); window.scrollTo(0, 0); }
 function toast(msg, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="btn s" data-a="undo">Desfazer</button>' : ''}`; t.style.display = 'flex'; S.undo = undo || null; clearTimeout(S.tt); S.tt = setTimeout(() => { t.style.display = 'none'; S.undo = null; }, 6500); }
 function arm(b) { if (Date.now() - (+b.dataset.armed || 0) < 4000) { delete b.dataset.armed; return true; } const o = b.innerHTML; b.dataset.armed = Date.now(); b.textContent = b.dataset.c || 'Confirmar?'; setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; b.innerHTML = o; } }, 4000); return false; }
 
@@ -1467,7 +1639,7 @@ async function save(filename, data) { if (!S.dl) return copyText(data); try { aw
 async function copyText(s) { try { await navigator.clipboard.writeText(s); toast('Copiado para a área de transferência'); } catch (e) { toast('Não foi possível copiar neste navegador'); } }
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-function parseCSV(text) { const first = text.split('\n')[0], sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ','; const rows = []; let row = [], f = '', q = false; for (let i = 0; i < text.length; i++) { const c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r' && c !== '﻿') f += c; } if (f || row.length) { row.push(f); rows.push(row); } return rows.filter(r => r.some(x => x.trim())); }
+function parseCSV(text) { const first = text.split('\n')[0], nT = (first.match(/\t/g) || []).length, nS = (first.match(/;/g) || []).length, nC = (first.match(/,/g) || []).length, sep = nT > nS && nT > nC ? '\t' : nS >= nC ? ';' : ','; const rows = []; let row = [], f = '', q = false; for (let i = 0; i < text.length; i++) { const c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r' && c !== '﻿') f += c; } if (f || row.length) { row.push(f); rows.push(row); } return rows.filter(r => r.some(x => x.trim())); }
 const tipoDe = s => { const x = norm(s); return x.startsWith('info') ? 'informacao' : x.startsWith('serv') ? 'servico' : x.startsWith('infra') ? 'infraestrutura' : x.startsWith('contrat') ? 'contratacao' : x.startsWith('pess') ? 'pessoal' : ''; };
 const origemDe = s => { const x = norm(s); return /pdtic|anterior/.test(x) ? 'anterior' : x.startsWith('organ') ? 'organizacao' : x.startsWith('swot') ? 'swot' : /doc|audit|refer/.test(x) ? 'referencia' : /levant|area/.test(x) || !x ? 'levantamento' : 'outra'; };
 const unMatch = s => unids().find(u => norm(u) === norm(s)) || cut(s, 120);
