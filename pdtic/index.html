@@ -552,7 +552,7 @@ function vAnterior() {
   const conc = it.filter(i => i.status === 'concluida').length, exe = it.length ? Math.round(it.reduce((s, i) => s + (+i.execucao || 0), 0) / it.length) : 0, sem = it.filter(i => i.status !== 'concluida' && !i.decisao).length;
   return `${hdr('anterior')}<label class="chkb"><input type="checkbox" data-dk="anterior" data-k="sem"${a.sem ? ' checked' : ''}${dis()}> Não há PDTIC anterior para avaliar</label>
 <div class="kpis">${kpi(it.length, 'metas e ações avaliadas')}${kpi(pct(conc, it.length) + '%', 'concluídas')}${kpi(exe + '%', 'execução média')}${kpi(sem, 'pendências sem destino')}</div>
-${grid('ant', F_ANT, it, {empty: 'Registre as metas e ações do PDTIC anterior.', acts: i => ['transportar', 'reformular'].includes(i.decisao) ? necLink(i, 'antNec') : ''})}${addBtn('ant', 'Adicionar meta ou ação')} <label class="btn">Importar resultados do ciclo anterior (JSON)<input type="file" accept=".json,application/json" data-ch="antIn" class="sr"${dis(locked())}></label>
+<div class="toolbar">${S.imp ? '' : `<button class="btn p" data-a="impAbrir"${dis()}>Importar o PDTIC anterior (planilha, tabela${S.ai ? ' ou texto' : ''})</button>`}</div>${impAntHTML()}${grid('ant', F_ANT, it, {empty: 'Registre as metas e ações do PDTIC anterior.', acts: i => ['transportar', 'reformular'].includes(i.decisao) ? necLink(i, 'antNec') : ''})}${addBtn('ant', 'Adicionar meta ou ação')} <label class="btn">Importar resultados do ciclo anterior (JSON)<input type="file" accept=".json,application/json" data-ch="antIn" class="sr"${dis(locked())}></label>
 <h2>Lições aprendidas</h2><textarea rows="4" data-dk="anterior" data-k="licoes" aria-label="Lições aprendidas"${dis()}>${esc(a.licoes)}</textarea>`;
 }
 function vReferencial() {
@@ -1573,6 +1573,102 @@ PACT.rGeraTodas = async b => {
   toast(`${n} necessidades criadas para ${r.unidade}; consolide em 2.12`);
 };
 Object.assign(PVIEWS, {questionario: vQuestionario, respostas: vRespostas, responder: vResponder});
+// ===== Importação flexível do PDTIC anterior (2.1) =====
+const IMP_F = [['codigo', 'Código'], ['descricao', 'Meta ou ação (obrigatório)'], ['tipo', 'Tipo (meta ou ação)'], ['meta', 'Meta a que a ação pertence'], ['status', 'Situação'], ['execucao', 'Execução (%)'], ['justificativa', 'Justificativa ou observação']];
+// sinônimos de cabeçalho, do mais específico ao mais geral
+const IMP_SIN = {
+  meta: ['meta vinculada', 'meta relacionada', 'meta associada', 'meta de origem', 'meta pai', 'meta (codigo)', 'cod meta', 'codigo da meta'],
+  codigo: ['codigo', 'cod', 'id', 'item', 'n', 'no', 'numero', 'ref', 'sigla'],
+  tipo: ['tipo', 'nivel', 'categoria do item'],
+  execucao: ['% exec', 'percentual', '% realiz', 'execucao', 'realizado', 'progresso', 'andamento (%)', '%', 'percent', 'grau de execucao', 'avanco'],
+  status: ['situacao', 'status', 'estado', 'andamento', 'resultado', 'avaliacao'],
+  justificativa: ['justificativa', 'observacao', 'observacoes', 'obs', 'comentario', 'motivo', 'analise', 'consideracoes'],
+  descricao: ['descricao', 'meta ou acao', 'acao', 'meta', 'iniciativa', 'entrega', 'projeto', 'objetivo', 'atividade', 'nome', 'titulo']
+};
+function impGuess(head) {
+  const h = head.map(norm), used = new Set(), map = {};
+  for (const k of ['meta', 'codigo', 'tipo', 'execucao', 'status', 'justificativa', 'descricao']) {
+    let best = -1;
+    for (const s of IMP_SIN[k]) { best = h.findIndex((x, i) => !used.has(i) && x && (x === s || (s.length > 2 && x.startsWith(s)) || (s.length > 4 && x.includes(s)))); if (best >= 0) break; }
+    if (best >= 0) { map[k] = best; used.add(best); }
+  }
+  if (map.descricao === undefined) { const i = h.findIndex((x, j) => !used.has(j) && x); if (i >= 0) map.descricao = i; }
+  return map;
+}
+function impStatus(v, ex) {
+  const x = norm(v);
+  if (x) {
+    if (/cancel|descart|suprim|exclu/.test(x)) return 'cancelada';
+    if (/nao inic|a inic|pendente|nao realiz|nao execut|nao atend|planejad/.test(x)) return 'nao_iniciada';
+    if (/parcial|andamento|em exec|atras|iniciad|em curso|suspens|paralis/.test(x)) return 'parcial';
+    if (/conclu|finaliz|realizad|atingid|entregue|cumprid|executad|implantad|ok/.test(x)) return 'concluida';
+  }
+  const n = impPct(ex !== undefined && ex !== '' ? ex : v);
+  if (n !== null) return n >= 100 ? 'concluida' : n <= 0 ? 'nao_iniciada' : 'parcial';
+  return '';
+}
+function impPct(v) { const raw = String(v ?? '').trim(); if (!raw) return null; const t = raw.replace('%', '').replace(',', '.').trim(); if (!t || isNaN(+t)) return null; let n = +t; if (!raw.includes('%') && n > 0 && n <= 1 && t.includes('.')) n *= 100; return Math.max(0, Math.min(100, Math.round(n))); }
+function impRows(rows) {
+  rows = (rows || []).map(r => r.map(x => String(x ?? '').trim())).filter(r => r.some(Boolean));
+  const hi = rows.findIndex(r => r.filter(Boolean).length >= 2);
+  if (hi < 0) return null;
+  const head = rows[hi], body = rows.slice(hi + 1, hi + 501);
+  return {head, body, map: impGuess(head), st: {}, modo: 'acrescentar'};
+}
+function impItens() {
+  const I = S.imp; if (!I) return [];
+  const g = (r, k) => I.map[k] !== undefined && I.map[k] !== '' ? String(r[+I.map[k]] ?? '').trim() : '';
+  return I.body.map(r => {
+    const desc = g(r, 'descricao'); if (!desc) return null;
+    const stRaw = g(r, 'status'), ex = g(r, 'execucao'), key = norm(stRaw) || (ex ? '%' + ex : '');
+    const status = (I.st[key] !== undefined ? I.st[key] : impStatus(stRaw, ex)) || 'parcial';
+    let execucao = impPct(ex); if (execucao === null) execucao = status === 'concluida' ? 100 : status === 'nao_iniciada' || status === 'cancelada' ? 0 : null;
+    const tipo = norm(g(r, 'tipo')), meta = g(r, 'meta');
+    return {codigo: cut(g(r, 'codigo'), 20), descricao: cut((meta ? `[Meta ${meta}] ` : '') + desc, 600), status, execucao: execucao ?? '', justificativa: cut(g(r, 'justificativa'), 600), tipo: tipo.startsWith('meta') ? 'meta' : tipo.startsWith('aca') || tipo.startsWith('acao') ? 'acao' : '', stRaw, key};
+  }).filter(Boolean);
+}
+function impAntHTML() {
+  const I = S.imp; if (!I) return '';
+  if (I.etapa === 'colar') return `<section class="card" id="imp"><h2>Importar o PDTIC anterior</h2><p class="note">Cole uma tabela copiada do Word, do Excel ou do PDF (com o cabeçalho na primeira linha). Também dá para escolher um arquivo CSV${window.PDTIC_XLSX ? ' ou XLSX' : ''}.</p><textarea id="imp-txt" rows="8" placeholder="Código	Meta ou ação	Situação	% executado	Observação"></textarea><div class="toolbar"><button class="btn p" data-a="impLer">Ler a tabela colada</button><label class="btn">Escolher arquivo<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="impArq" class="sr"></label>${S.ai ? `<button class="btn" data-a="impIA"${S.busy.imp ? ' disabled' : ''}>${S.busy.imp ? 'A IA está lendo…' : 'Extrair de texto corrido com IA'}</button>` : ''}<button class="btn" data-a="impModelo">${S.dl ? 'Baixar' : 'Copiar'} modelo (CSV)</button><button class="btn" data-a="impFechar">Cancelar</button></div></section>`;
+  const L = impItens(), cols = {'': 'Não usar', ...Object.fromEntries(I.head.map((h, i) => [String(i), (h || `Coluna ${i + 1}`).slice(0, 60)]))};
+  const vals = [...new Map(L.map(x => [x.key, x])).values()].filter(x => x.key);
+  const ok = I.map.descricao !== undefined && I.map.descricao !== '';
+  return `<section class="card" id="imp"><h2>Importar o PDTIC anterior · conferência</h2><p class="note">${I.body.length} linhas lidas. Confira a qual coluna corresponde cada informação. A sugestão vem dos nomes do cabeçalho.</p>
+<div class="g3">${IMP_F.map(([k, l]) => `<div><label class="f" for="imp-${k}">${l}</label><select id="imp-${k}" data-ch="impMap" data-k="${k}">${opt(cols, I.map[k] ?? '')}</select></div>`).join('')}</div>
+${vals.length ? `<h3>Como ler as situações</h3><div class="g3">${vals.slice(0, 30).map(x => `<div><label class="f">${esc(x.stRaw || x.key.replace(/^%/, '') + '%')}</label><select data-ch="impSt" data-v="${esc(x.key)}">${opt({'': 'Automático', ...ANT_ST}, I.st[x.key] ?? '')}</select></div>`).join('')}</div>` : ''}
+<h3>Prévia (${L.length} itens)</h3>${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Código</th><th>Meta ou ação</th><th>Situação</th><th>Execução</th><th>Justificativa</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td data-l="Código">${esc(x.codigo)}</td><td data-l="Meta ou ação">${x.tipo === 'meta' ? '<span class="tag">meta</span> ' : ''}${esc(cut(x.descricao, 140))}</td><td data-l="Situação">${esc(ANT_ST[x.status])}</td><td data-l="Execução">${x.execucao === '' ? '' : esc(x.execucao) + '%'}</td><td data-l="Justificativa">${esc(cut(x.justificativa, 80))}</td></tr>`).join('')}</tbody></table></div>${L.length > 8 ? `<p class="note">e mais ${L.length - 8} itens.</p>` : ''}` : '<p class="empty">Nenhum item: escolha a coluna de "Meta ou ação".</p>'}
+<div class="radios"><label class="chkb"><input type="radio" name="impmodo" data-ch="impModo" value="acrescentar"${I.modo !== 'substituir' ? ' checked' : ''}> Acrescentar aos itens atuais</label><label class="chkb"><input type="radio" name="impmodo" data-ch="impModo" value="substituir"${I.modo === 'substituir' ? ' checked' : ''}> Substituir os itens atuais (${S.c.ant.size})</label></div>
+<div class="dfoot"><button class="btn p" data-a="impGravar"${dis(!ok || !L.length)}${I.modo === 'substituir' ? ' data-c="Substituir os itens atuais?"' : ''}>Importar ${L.length} itens</button><button class="btn" data-a="impAbrir">Recomeçar</button><button class="btn" data-a="impFechar">Cancelar</button></div></section>`;
+}
+PACT.impAbrir = () => { S.imp = {etapa: 'colar'}; render(); setTimeout(() => $('#imp')?.scrollIntoView({block: 'start'})); };
+PACT.impFechar = () => { S.imp = null; render(); };
+PACT.impLer = () => { const t = ($('#imp-txt') || {}).value || ''; if (!t.trim()) { toast('Cole a tabela no campo'); return; } const I = impRows(parseCSV(t)); if (!I) { toast('Não encontrei uma tabela: confira se há cabeçalho e colunas'); return; } S.imp = I; render(); };
+PCH.impArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (!f) return; const rows = await lerPlanilha(f); if (!rows) return; const I = impRows(rows); if (!I) { toast('A planilha não tem uma tabela reconhecível'); return; } S.imp = I; render(); };
+PCH.impMap = (el, v) => { S.imp.map[el.dataset.k] = v === '' ? '' : +v; render(); };
+PCH.impSt = (el, v) => { S.imp.st[el.dataset.v] = v; render(); };
+PCH.impModo = (el, v) => { S.imp.modo = v; render(); };
+PACT.impModelo = () => { const t = csv([['Código', 'Meta ou ação', 'Tipo', 'Meta a que pertence', 'Situação', '% executado', 'Justificativa'], ['M1', 'Ampliar a oferta de serviços digitais', 'Meta', '', 'Parcial', '60%', ''], ['A1.1', 'Implantar o agendamento online', 'Ação', 'M1', 'Concluída', '100%', '']]); return S.dl ? save('modelo-pdtic-anterior.csv', t) : copyText(t); };
+PACT.impGravar = async () => {
+  const L = impItens(); if (!L.length) return;
+  let n = 0;
+  if (S.imp.modo === 'substituir') for (const a of all('ant')) { await del('ant', a.id); if (++n % 15 === 0) await sleep(300); }
+  const seq = Math.max(0, ...all('ant').map(a => parseInt(String(a.codigo).replace(/\D/g, '')) || 0));
+  n = 0;
+  for (const [i, x] of L.entries()) { await put('ant', nid(), {codigo: x.codigo || 'A-' + String(seq + i + 1).padStart(2, '0'), descricao: x.descricao, status: x.status, execucao: x.execucao, justificativa: x.justificativa, decisao: '', importado: true}); if (++n % 15 === 0) await sleep(300); }
+  S.imp = null; toast(`${n} metas e ações importadas; decida o destino das pendências`);
+};
+const P_IMP = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro. O texto abaixo é parte de um PDTIC anterior ou do relatório de resultados dele. Extraia as metas e as ações, com a situação de cada uma quando o texto informar. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"itens":[{"codigo":"código se houver","descricao":"meta ou ação, como está no texto","tipo":"meta|acao","meta":"código da meta a que a ação pertence, se houver","situacao":"concluída|parcial|não iniciada|cancelada|","execucao":"percentual se houver","justificativa":"observação do texto, se houver"}]}. Não invente itens nem situações: deixe vazio o que o texto não informar. Texto: ';
+PACT.impIA = async () => {
+  const t = (($('#imp-txt') || {}).value || '').trim(); if (t.length < 40) { toast('Cole o texto do PDTIC anterior no campo'); return; }
+  S.busy.imp = true; render();
+  try {
+    const v = await askJSON(P_IMP + cut(t, 60000)), it = (v.itens || []).filter(x => x && x.descricao).slice(0, 500);
+    if (!it.length) { toast('A IA não encontrou metas ou ações no texto'); return; }
+    const head = ['Código', 'Meta ou ação', 'Tipo', 'Meta a que pertence', 'Situação', 'Execução (%)', 'Justificativa'];
+    S.imp = {head, body: it.map(x => [x.codigo, x.descricao, x.tipo, x.meta, x.situacao, x.execucao, x.justificativa].map(y => cut(String(y ?? ''), 600))), map: {codigo: 0, descricao: 1, tipo: 2, meta: 3, status: 4, execucao: 5, justificativa: 6}, st: {}, modo: 'acrescentar'};
+    toast('Extração pronta: confira antes de importar');
+  } catch (e) { aiErr(e); } finally { S.busy.imp = false; render(); }
+};
 // ===== Somente na versão do portal (pdtic.kovags.com) =====
 const PAPEIS = {admin: 'Administrador', editor: 'Editor', leitura: 'Somente leitura', demandante: 'Demandante (só a unidade)'};
 HD.usuarios = ['', 'Usuários e acesso', 'Quem pode entrar no sistema, com login pela conta Google. Administradores registram as deliberações dos gates e gerenciam os acessos.'];
