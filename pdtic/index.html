@@ -168,7 +168,7 @@ code{font-size:13px;overflow-wrap:anywhere}
 .mcard{border:1px solid var(--ln);border-radius:8px;padding:16px;margin:16px 0;background:var(--bg)}.mcard .mh{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mcard .mh b{font-size:18px;color:var(--pri2)}
 .minprev{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:24px;max-height:70vh;overflow:auto}.minprev h1{font-size:26px}.minprev h2{font-size:20px;margin-top:24px}.minprev table{border-collapse:collapse;width:100%;font-size:13px}.minprev th,.minprev td{border:1px solid var(--ln);padding:4px 6px;text-align:left;vertical-align:top}
 .sec{border-top:1px solid var(--ln);padding:12px 0}.sec .sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-table.stack td textarea{min-width:220px}main:has(table.wide){max-width:1600px}table.tant{table-layout:fixed;min-width:960px}table.tant .nl{margin-top:6px}table.tant .nl a{display:inline-block;padding:4px 2px;font-weight:600}table.tant td textarea{min-width:0;field-sizing:content;min-height:64px;max-height:14em}table.tant td{vertical-align:top}table.tant td .btn.s{width:100%}table.tant .x{min-width:40px}table.tant td>select,table.tant td>input{font-size:14px;padding-left:8px;padding-right:4px}tr.det td{padding:0 6px 10px;border-bottom:1px solid var(--ln)}tr.det summary{font-size:14px;margin:0}tr.det summary .note{font-weight:400}table.tant tbody tr:not(.det) td{border-bottom:0}.avd{padding:10px 0 4px}.avd .g2,.avd .g3{margin:6px 0}fieldset.ck{border:1px solid var(--ln);border-radius:6px;padding:6px 12px 10px;margin:0}fieldset.ck legend{font-size:13px;color:var(--mut);font-weight:600;padding:0 4px}fieldset.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));column-gap:12px}fieldset.ck legend{grid-column:1/-1}fieldset.ck label{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}@media(max-width:600px){table.tant tr.det td{display:block}table.tant,table.tant tbody{display:block;min-width:0}table.tant colgroup{display:none}table.tant td textarea{field-sizing:fixed;width:100%;max-height:none}table.tant .nl{grid-column:2}}.mx i{min-height:34px;display:flex;align-items:center;justify-content:center}.toolbar .btn{max-width:100%;white-space:normal;text-align:center}
+table.stack td textarea{min-width:220px}main:has(table.wide){max-width:1600px}table.tant{table-layout:fixed;min-width:960px}table.tant .nl{margin-top:6px}table.tant .nl a{display:inline-block;padding:4px 2px;font-weight:600}table.tant td textarea{min-width:0;field-sizing:content;min-height:64px;max-height:14em}table.tant td{vertical-align:top}table.tant td .btn.s{width:100%}table.tant .x{min-width:40px}table.tpn{table-layout:fixed;min-width:1280px}table.tpn td input,table.tpn td select{font-size:14px;padding-left:6px;padding-right:2px}table.tpn td textarea{min-width:0;field-sizing:content;min-height:44px}@media(max-width:600px){table.tpn{min-width:0;table-layout:auto}}.g3 .span2{grid-column:span 2}@media(max-width:600px){.g3 .span2{grid-column:auto}}table.tant td>select,table.tant td>input{font-size:14px;padding-left:8px;padding-right:4px}tr.det td{padding:0 6px 10px;border-bottom:1px solid var(--ln)}tr.det summary{font-size:14px;margin:0}tr.det summary .note{font-weight:400}table.tant tbody tr:not(.det) td{border-bottom:0}.avd{padding:10px 0 4px}.avd .g2,.avd .g3{margin:6px 0}fieldset.ck{border:1px solid var(--ln);border-radius:6px;padding:6px 12px 10px;margin:0}fieldset.ck legend{font-size:13px;color:var(--mut);font-weight:600;padding:0 4px}fieldset.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));column-gap:12px}fieldset.ck legend{grid-column:1/-1}fieldset.ck label{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}@media(max-width:600px){table.tant tr.det td{display:block}table.tant,table.tant tbody{display:block;min-width:0}table.tant colgroup{display:none}table.tant td textarea{field-sizing:fixed;width:100%;max-height:none}table.tant .nl{grid-column:2}}.mx i{min-height:34px;display:flex;align-items:center;justify-content:center}.toolbar .btn{max-width:100%;white-space:normal;text-align:center}
 .gr{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:12px;align-items:center;margin:8px 0;font-size:14px}.gr small{display:block;color:var(--mut);font-size:12px}.gt{position:relative;height:16px;background:var(--sf2);border-radius:4px}.gt i{position:absolute;top:0;bottom:0;background:var(--pri);border-radius:4px;min-width:6px}.gt i.mk{background:var(--fo)}
 tr.on td{background:var(--sf2)}details summary{cursor:pointer;color:var(--pri);font-weight:600;margin-top:8px}
 @media(max-width:900px){.grp.ph{display:none}.gr{grid-template-columns:1fr}}
@@ -368,7 +368,7 @@ const F_CAMP = [['tecnica', 'Técnica', 'sel', {formulario: 'Formulário', entre
 const DEF = {ant: {status: '', execucao: '', decisao: ''}, obj: {origem: 'PEI'}, pes: {vinculo: 'servidor', qtd: 1, horas: 1600, proj: 30}, con: {}, ati: {tipo: 'sistema', situacao: 'uso'}, camp: {tecnica: 'formulario', status: 'planejada'}};
 const FIRST = {ant: 'codigo', obj: 'codigo', pes: 'perfil', con: 'numero', ati: 'nome', camp: 'unidade'};
 
-const COLS = ['obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
+const COLS = ['inic', 'pnac', 'pnacv', 'obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
 const DOCS = {ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario'};
 const S = {c: {}, d: {}, view: 'painel', f: {tipo: '', un: '', st: '', al: ''}, q: '', mode: 'conectando', canWrite: true, admin: true, uid: null, tab: nid(), ai: null, dl: null, m: null, p: {step: 1, d: {g: 3, u: 3, t: 3}}, pu: '', aiAl: {}, busy: {}, k: null, focus: null, undo: null, aiMeta: null, prev: false};
 COLS.forEach(c => S.c[c] = new Map());
@@ -468,7 +468,7 @@ const ST = [
   ['anterior', '2.1', 'PDTIC anterior', 'Análise'], ['referencial', '2.2', 'Referencial de TIC', 'Análise'], ['organizacao', '2.3', 'Organização da TIC', 'Análise'], ['swot', '2.4', 'SWOT', 'Análise'], ['capacidade', '2.5', 'Capacidade', 'Análise'],
   ['levantamento', '2.6', 'Plano de levantamento', 'Levantamento'], ['questionario', '2.6', 'Questionário', 'Levantamento'], ['respostas', '2.6', 'Respostas das unidades', 'Levantamento'], ['t:informacao', '2.7', 'Informação', 'Levantamento'], ['t:servico', '2.8', 'Serviços', 'Levantamento'], ['t:infraestrutura', '2.9', 'Infraestrutura', 'Levantamento'], ['t:contratacao', '2.10', 'Contratação', 'Levantamento'], ['t:pessoal', '2.11', 'Pessoal', 'Levantamento'],
   ['consolidacao', '2.12', 'Consolidação', 'Consolidação'], ['alinhamento', '2.13', 'Alinhamento', 'Consolidação'], ['aprovacao', '2.14', 'Aprovação · G2', 'Consolidação'],
-  ['criterios', '3.1', 'Critérios de priorização', 'Priorização'], ['priorizacao', '3.2', 'Priorização', 'Priorização'],
+  ['iniciativas', '3.0', 'Iniciativas', 'Priorização'], ['criterios', '3.1', 'Critérios de priorização', 'Priorização'], ['priorizacao', '3.2', 'Priorização', 'Priorização'],
   ['metas', '3.3', 'Metas e ações', 'Planos'], ['pessoal', '3.4', 'Pessoal', 'Planos'], ['orcamento', '3.5', 'Orçamento', 'Planos'], ['fatores', '3.6', 'Fatores críticos', 'Planos'], ['riscos', '3.7', 'Riscos', 'Planos'],
   ['minuta', '3.8', 'Minuta', 'Minuta e publicação'], ['aprovacao3', '3.9', 'Aprovação · G3', 'Minuta e publicação'], ['publicacao', '3.10', 'Publicação', 'Minuta e publicação'],
   ['acomp', '4.1', 'Plano de acompanhamento', 'Monitoramento'], ['execucao', '4.2', 'Execução das ações', 'Monitoramento'], ['medicao', '4.3', 'Medição das metas', 'Monitoramento'], ['relatorio', '4.4', 'Relatórios ao Comitê', 'Monitoramento'],
@@ -497,7 +497,7 @@ const stHref = k => k.startsWith('t:') ? `href="#necessidades" data-a="tipo" dat
 function routeHTML() {
   if (DEM()) return `<div class="grp">${esc(DEMU() || 'Sua unidade')}</div>` + [['responder', 'Questionário da unidade'], ['portal', 'Necessidades da unidade']].map(([k, t]) => `<a class="st aux${S.view === k ? ' on' : ''}" href="#${k}"><span class="dot hm"></span><span>${t}</span></a>`).join('');
   let g = '', h = `<a class="st aux${S.view === 'painel' ? ' on' : ''}" href="#painel"><span class="dot hm"></span><span>Painel do PDTIC</span></a>`;
-  for (const [k, n, t, grp] of ST) {
+  for (const [k, n, t, grp] of ST.filter(stOn)) {
     if (grp !== g) { g = grp; if (PHASE[grp]) h += `<div class="grp ph">${PHASE[grp]}</div>`; h += `<div class="grp">${esc(grp)}</div>`; }
     const [s, info] = stat(k);
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
@@ -506,7 +506,7 @@ function routeHTML() {
   return h + `<div class="grp">Apoio</div>` + [['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
-  return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
+  return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp && stOn(s)).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
 }
 function bars(rows, f = num) { if (!rows.length) return '<p class="note">Sem dados ainda.</p>'; const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, v, z]) => `<div class="hb"><span>${esc(l)}</span><i style="--w:${Math.round(100 * v / m)}%"${z ? ' class="z"' : ''}></i><em>${f(v)}</em></div>`).join(''); }
 function checkList(ch) { return `<ul class="chk">${ch.map(c => { const sv = c.n ? ({b: ['er', 'Bloqueante'], a: ['wa', 'Alerta'], i: ['', 'Informativo']})[c.sev] : ['ok', 'OK']; return `<li><span class="tag ${sv[0]}">${sv[1]}</span> <b>${c.c}</b> ${esc(c.t)}${c.n ? ` · <a href="#${c.go}">${c.n} ${c.n > 1 ? 'casos' : 'caso'}</a>` : ''}</li>`; }).join('')}</ul>`; }
@@ -589,7 +589,7 @@ function avalTbl(kind, rows, d) {
     return `<tr><td data-l="Código">${cod}</td><td data-l="Item">${desc}</td><td data-l="Situação final"><select ${at(r, 'status')} aria-label="Situação final">${opt(ANT_ST, r.status || '')}</select></td><td data-l="Recomendação"><select ${at(r, 'decisao')} aria-label="Recomendação para o próximo ciclo">${opt(ANT_DEC, r.decisao || '')}</select>${kind === 'ant' && ANT_GERA.has(r.decisao) ? `<div class="nl">${antNecHTML(x)}</div>` : ''}</td><td>${kind === 'ant' ? `<button class="x" data-a="del" data-col="ant" data-id="${esc(r.id)}" data-c="Excluir?" aria-label="Excluir"${d}>×</button>` : ''}</td></tr>
 <tr class="det"><td colspan="5"><details data-tg="${kind}" data-id="${esc(r.id)}"${op.has(key) ? ' open' : ''}><summary>Detalhes${resumo ? ` <span class="note">· ${esc(resumo)}</span>` : ''}</summary>${det}</details></td></tr>`;
   }).join('');
-  return `<div class="scroll"><table class="stack tant wide"><colgroup><col style="width:${kind === 'ant' ? '11em' : '6em'}"><col><col style="width:15.5em"><col style="width:16em"><col style="width:44px"></colgroup><thead><tr><th>Código</th><th>${kind === 'ant' ? 'Iniciativa, meta ou ação' : 'Ação'}</th><th>Situação final</th><th>Recomendação</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="scroll"><table class="stack tant wide"><colgroup><col style="width:${kind === 'ant' ? '11em' : '6em'}"><col><col style="width:15.5em"><col style="width:16em"><col style="width:44px"></colgroup><thead><tr><th>Código</th><th>${kind === 'ant' ? 'Iniciativa, meta ou ação' : modoI() ? 'Iniciativa' : 'Ação'}</th><th>Situação final</th><th>Recomendação</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 const antNecs = i => i.necs || {};
 const antFalta = i => { if (!ANT_GERA.has(antDec(i))) return 0; const L = itensDe(i.pendencias), m = antNecs(i); return L.length ? L.filter((_, k) => !(m[k] && S.c.nec.has(m[k]))).length : (i.necId && S.c.nec.has(i.necId) ? 0 : 1); };
@@ -758,7 +758,7 @@ ${(g2.hist || []).length ? `<h3>Histórico do gate</h3><ul class="tight">${g2.hi
 function vConfig() {
   const c = cfg(), ex = exCount();
   return `${hdr('configuracao')}${exBanner()}<form class="card" data-f="cfg"><div class="g2"><div><label class="f" for="c-orgao">Órgão</label><input id="c-orgao" name="orgao" value="${esc(c.orgao)}"${dis()}></div><div><label class="f" for="c-ciclo">Ciclo</label><input id="c-ciclo" name="ciclo" value="${esc(c.ciclo)}" placeholder="PDTIC 2027–2029"${dis()}></div></div><div class="g2"><div><label class="f" for="c-ini">Início da vigência</label><input type="date" id="c-ini" name="inicio" value="${esc(c.inicio)}"${dis()}></div><div><label class="f" for="c-fim">Fim da vigência</label><input type="date" id="c-fim" name="fim" value="${esc(c.fim)}"${dis()}></div></div><label class="f" for="c-un">Unidades abrangidas, uma por linha</label><textarea id="c-un" name="unidades" rows="7"${dis()}>${esc(unids().join('\n'))}</textarea><div class="dfoot"><button class="btn p"${dis()}>Salvar configuração</button></div></form>
-<section class="card"><h2>Perfil normativo</h2><label class="chkb"><input type="checkbox" data-dk="ciclo" data-k="decreto"${c.decreto ? ' checked' : ''}${dis()}> Exigir o conteúdo mínimo do Decreto nº 12.198/2024, art. 6º, II (regras V05 a V09 bloqueiam o gate G3)</label><p class="note">O decreto alcança a administração pública federal direta, autárquica e fundacional (órgãos do SISP). Ministério Público, Judiciário, Legislativo e estatais não estão sujeitos a ele: com a opção desmarcada, V05 a V09 aparecem como alertas, sem bloquear o G3. Marque se o órgão adotar esse conteúdo mínimo por norma própria ou decisão do comitê.</p></section>
+<section class="card"><h2>Perfil normativo</h2><div class="g2"><div><label class="f" for="c-modo">Unidade de priorização</label><select id="c-modo" data-dk="ciclo" data-k="modo"${dis()}>${opt({'': 'Por necessidade (Guia SISP)', iniciativa: 'Por iniciativa (agrupa necessidades)'}, c.modo || '')}</select></div></div><p class="note">Por iniciativa: as necessidades são agrupadas em iniciativas (3.0); a priorização, o acompanhamento e o relatório de resultados passam a ser por iniciativa; metas e ações ficam opcionais; o orçamento vem do plano de contratações (3.5).</p><label class="chkb"><input type="checkbox" data-dk="ciclo" data-k="decreto"${c.decreto ? ' checked' : ''}${dis()}> Exigir o conteúdo mínimo do Decreto nº 12.198/2024, art. 6º, II (regras V05 a V09 bloqueiam o gate G3)</label><p class="note">O decreto alcança a administração pública federal direta, autárquica e fundacional (órgãos do SISP). Ministério Público, Judiciário, Legislativo e estatais não estão sujeitos a ele: com a opção desmarcada, V05 a V09 aparecem como alertas, sem bloquear o G3. Marque se o órgão adotar esse conteúdo mínimo por norma própria ou decisão do comitê.</p></section>
 <section class="card"><h2>Dados de exemplo</h2>${ex ? `<p>${ex} registros de exemplo (Órgão Exemplo) estão carregados. Os seis princípios da EFGD 2024 a 2027 continuam, pois são referência real.</p><button class="btn dn" data-a="limparEx" data-c="Confirmar remoção"${dis()}>Remover dados de exemplo</button>` : '<p class="note">Nenhum dado de exemplo carregado.</p>'}</section>
 <section class="card"><h2>Cópia de segurança</h2><p class="note">Exporta todos os registros do diagnóstico em JSON.</p><button class="btn" data-a="${S.dl ? 'expJSON' : 'cpJSON'}">${S.dl ? 'Baixar backup (JSON)' : 'Copiar backup (JSON)'}</button></section>
 <section class="card"><h2>Sobre este MVP</h2><p>PDTICreator com a elaboração completa do Guia de PDTIC do SISP: Preparação (1.1 a 1.8), Diagnóstico (2.1 a 2.14) e Planejamento (3.1 a 3.10), mais o Acompanhamento do PDTIC publicado (4.1 a 4.6, numeração própria deste MVP). <a href="https://claude.ai/artifact/N8Xp5gDik2cTiFFAQsddXF">Projeto completo do sistema</a> · <a href="https://claude.ai/artifact/5UpeP2M4nwBGmqsxMWwKma">Mapa do projeto</a></p><p class="note">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''} · IA ${S.ai ? 'disponível' : 'indisponível nesta visualização'}</p></section>`;
@@ -786,8 +786,10 @@ const SECS = [
   ['anex', '19. Anexos', 'Inventário completo e necessidades não atendidas', 'auto']
 ];
 Object.assign(DEF, {pplan: {forma: 'capacitacao', qtd: 1, perfil: ''}, risco: {prob: '3', imp: '3', resposta: '', descricao: '', acao: ''}, fcs: {fator: ''}});
-Object.assign(FIRST, {pplan: 'perfil', risco: 'descricao', fcs: 'fator'});
+Object.assign(FIRST, {pplan: 'perfil', risco: 'descricao', fcs: 'fator', pnac: 'codigo', inic: 'titulo'});
+Object.assign(DEF, {pnac: {rgt: '', ano: ''}});
 Object.assign(HD, {
+  iniciativas: ['3.0', 'Iniciativas', 'Agrupe as necessidades do inventário em iniciativas. Neste perfil, a priorização (3.2), o acompanhamento e o relatório de resultados passam a ser por iniciativa.'],
   criterios: ['3.1', 'Critérios de priorização', 'Defina o peso de cada critério e registre a aprovação pelo Comitê. Os pesos geram a pontuação usada em 3.2.'],
   priorizacao: ['3.2', 'Priorização das necessidades', 'Ordene o inventário pela pontuação, compare com a capacidade de execução (2.5) e decida o que será atendido no ciclo.'],
   metas: ['3.3', 'Plano de metas e ações', 'Toda necessidade a atender ganha ao menos uma meta com indicador, valor-alvo e prazo, desdobrada em ações com unidade responsável.'],
@@ -801,6 +803,23 @@ Object.assign(HD, {
 });
 
 const lockP = () => ['aprovado', 'aprovado_ressalvas'].includes((S.d.g3 || {}).status);
+// ===== Perfil por iniciativa e plano de contratações =====
+const modoI = () => cfg().modo === 'iniciativa';
+const stOn = s => s[0] !== 'iniciativas' || modoI();
+const RGT = {'': 'Sem classificação', run: 'Run (manter)', grow: 'Grow (expandir)', transform: 'Transform (transformar)'};
+const RGT_S = {'': '–', run: 'Run', grow: 'Grow', transform: 'Transform'};
+const inics = () => all('inic').sort(byCode);
+const inicNecs = i => (i.necs || []).map(id => S.c.nec.get(id) && {...S.c.nec.get(id), id}).filter(n => n && ATIVA(n));
+const inicDe = id => inics().find(i => (i.necs || []).includes(id));
+const soltas = () => { const u = new Set(all('inic').flatMap(i => i.necs || [])); return ativas().filter(n => !u.has(n.id)); };
+function inicAgg(i) {
+  const N = inicNecs(i), g = N.reduce((b, n) => !b || gutOf(n) > gutOf(b) ? n : b, null) || {}, al = [...new Map(N.flatMap(n => n.alin || []).map(a => [a.o, a])).values()];
+  return {N, h: N.reduce((s2, n) => s2 + mid(ESF, n.esforco), 0), r: N.reduce((s2, n) => s2 + mid(CUSTO, n.custo), 0), g: g.g, u: g.u, t: g.t, alin: al};
+}
+const inicAt = () => modoI() ? ranking().L.filter(x => x.p.dec === 'atender').map(x => x.i) : [];
+const rrItems = () => modoI() ? inicAt().map(i => ({id: i.id, codigo: i.codigo, descricao: i.titulo || '', resp: i.resp || ''})).sort(byCode) : acoes();
+const ajOf = id => Math.max(-20, Math.min(20, +priOf(id).aj || 0));
+const scoreI = i => { const N = inicNecs(i); return (N.length ? Math.max(...N.map(scoreBase)) : 0) + ajOf(i.id); };
 const prior = () => ({wg: 40, wa: 30, wc: 15, we: 15, ...(S.d.prior || {})});
 const priOf = id => S.c.pri.get(id) || {};
 const metas = () => all('meta').sort(byCode);
@@ -813,22 +832,26 @@ const nivel = r => (+r.prob || 0) * (+r.imp || 0);
 const nivTag = v => v >= 15 ? ['er', 'Alto'] : v >= 8 ? ['wa', 'Médio'] : ['ok', 'Baixo'];
 const addBtnP = (col, t) => `<button class="btn" data-a="add" data-col="${col}"${dis(lockP())}>${t}</button>`;
 const ix = (L, k) => Math.max(0, L.findIndex(x => x[0] === k));
-function score(n) {
+function score(n) { return scoreBase(n) + ajOf(n.id); }
+function scoreBase(n) {
   const w = prior(), W = [+w.wg || 0, +w.wa || 0, +w.wc || 0, +w.we || 0], T = W.reduce((a, b) => a + b, 0) || 1, ci = ix(CUSTO, n.custo), ei = ix(ESF, n.esforco);
   const x = [gutOf(n) / 125, Math.min((n.alin || []).length, 3) / 3, ci ? 1 - (ci - 1) / 3 : 0.5, ei ? 1 - (ei - 1) / 3 : 0.5];
-  return Math.round(100 * x.reduce((a, v, i) => a + v * W[i], 0) / T) + Math.max(-20, Math.min(20, +priOf(n.id).aj || 0));
+  return Math.round(100 * x.reduce((a, v, i) => a + v * W[i], 0) / T);
 }
 function ranking() {
   if (K().rk) return K().rk;
   const k = capCalc(); let h = 0, r = 0, cutAt = -1;
-  const L = ativas().map(n => ({n, p: priOf(n.id), s: score(n)})).sort((a, b) => (!!b.p.obrig - !!a.p.obrig) || b.s - a.s || byCode(a.n, b.n));
-  L.forEach((x, i) => { h += mid(ESF, x.n.esforco); r += mid(CUSTO, x.n.custo); x.fit = (!k.hEf || h <= k.hEf) && (!k.tot.r || r <= k.tot.r); if (!x.fit && cutAt < 0) cutAt = i; x.sug = x.fit || x.p.obrig ? 'atender' : 'adiar'; });
+  const base = modoI() ? inics().map(i => { const a = inicAgg(i); return {n: {...i, titulo: i.titulo || '', tipo: '', g: a.g, u: a.u, t: a.t, alin: a.alin, unidade: i.resp || ''}, i, N: a.N, p: priOf(i.id), s: scoreI(i), h: a.h, r: a.r}; })
+    : ativas().map(n => ({n, p: priOf(n.id), s: score(n), h: mid(ESF, n.esforco), r: mid(CUSTO, n.custo)}));
+  const L = base.sort((a, b) => (!!b.p.obrig - !!a.p.obrig) || b.s - a.s || byCode(a.n, b.n));
+  L.forEach((x, i) => { h += x.h; r += x.r; x.fit = (!k.hEf || h <= k.hEf) && (!k.tot.r || r <= k.tot.r); if (!x.fit && cutAt < 0) cutAt = i; x.sug = x.fit || x.p.obrig ? 'atender' : 'adiar'; });
   return K().rk = {L, cutAt, k};
 }
-const atender = () => ranking().L.filter(x => x.p.dec === 'atender').map(x => x.n);
+const atender = () => modoI() ? ranking().L.filter(x => x.p.dec === 'atender').flatMap(x => x.N) : ranking().L.filter(x => x.p.dec === 'atender').map(x => x.n);
 function planBud() {
-  const k = capCalc(), A = acoes(), P = all('pplan');
-  return anos().map(y => { const row = k.row(y); return {y, c: A.reduce((s, a) => s + (+a['c_' + y] || 0), 0) + P.filter(p => String(p.ano) === y).reduce((s, p) => s + (+p.custo || 0), 0), i: A.reduce((s, a) => s + (+a['i_' + y] || 0), 0), cc: row.c, ci: row.i}; });
+  const k = capCalc(), A = acoes(), P = all('pplan'), PN = all('pnac'), mi = modoI();
+  return anos().map(y => { const row = k.row(y), pn = PN.filter(p => String(p.ano) === y), pc = P.filter(p => String(p.ano) === y).reduce((s, p) => s + (+p.custo || 0), 0);
+    return {y, c: pc + (mi ? pn.reduce((s, p) => s + (+p.custeio || 0), 0) : A.reduce((s, a) => s + (+a['c_' + y] || 0), 0)), i: mi ? pn.reduce((s, p) => s + (+p.invest || 0), 0) : A.reduce((s, a) => s + (+a['i_' + y] || 0), 0), cc: row.c, ci: row.i}; });
 }
 function checks3() {
   if (K().c3) return K().c3;
@@ -838,27 +861,33 @@ function checks3() {
   const at = A.filter(n => priOf(n.id).dec === 'atender'), dz = c.decreto ? 'b' : 'a';
   return K().c3 = [
     {c: 'G2', t: 'Inventário de necessidades aprovado no gate G2 (2.14)', sev: 'b', n: locked() ? 0 : 1, go: 'aprovacao'},
-    {c: 'V05', t: 'Critérios não aprovados, necessidade sem decisão ou decisão de não atender sem justificativa', sev: dz, n: A.filter(n => { const p = priOf(n.id); return !p.dec || (p.dec !== 'atender' && !String(p.just || '').trim()); }).length + (w.aprovado ? 0 : 1), go: w.aprovado ? 'priorizacao' : 'criterios'},
+    {c: 'V05', t: 'Critérios não aprovados, necessidade sem decisão ou decisão de não atender sem justificativa', sev: dz, n: (modoI() ? ranking().L.map(x => x.p) : A.map(n => priOf(n.id))).filter(p => !p.dec || (p.dec !== 'atender' && !String(p.just || '').trim())).length + (w.aprovado ? 0 : 1), go: w.aprovado ? 'priorizacao' : 'criterios'},
     {c: 'V06', t: 'Necessidade a atender sem meta', sev: dz, n: at.filter(n => !metasDe(n.id).length).length, go: 'metas'},
     {c: 'V07', t: 'Meta sem indicador, valor-alvo ou prazo', sev: dz, n: M.filter(m => !String(m.indicador || '').trim() || !String(m.alvo || '').trim() || !m.prazo).length, go: 'metas'},
     {c: 'V20', t: 'Meta sem nenhuma ação', sev: 'b', n: M.filter(m => !AC.some(a => a.meta === m.id)).length, go: 'metas'},
     {c: 'V08', t: 'Ação sem unidade responsável ou com prazo fora da vigência', sev: dz, n: AC.filter(a => !a.resp || fora(a)).length, go: 'metas'},
-    {c: 'V09', t: 'Plano de gestão de pessoas, orçamentário ou de riscos ausente', sev: dz, n: [S.c.pplan.size || w.semPessoal, AC.some(a => ys.some(y => +a['c_' + y] || +a['i_' + y])), R.length].filter(x => !x).length, go: 'orcamento'},
+    {c: 'V09', t: 'Plano de gestão de pessoas, orçamentário ou de riscos ausente', sev: dz, n: [S.c.pplan.size || w.semPessoal, (modoI() ? S.c.pnac.size : AC.some(a => ys.some(y => +a['c_' + y] || +a['i_' + y]))), R.length].filter(x => !x).length, go: 'orcamento'},
     {c: 'V10', t: 'Orçamento planejado acima do teto de algum exercício', sev: 'a', n: B.filter(b => (b.cc && b.c > b.cc) || (b.ci && b.i > b.ci)).length, go: 'orcamento'},
     {c: 'V11', t: 'Horas das ações acima da capacidade efetiva da TIC', sev: 'a', n: k.hEf && hrs > k.hEf ? 1 : 0, go: 'pessoal'},
     {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
-    {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim()).length, go: 'orcamento'},
+    {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim() && !all('pnac').some(p => p.acao === a.id)).length, go: 'orcamento'},
     {c: 'V15', t: 'Seção obrigatória da minuta sem texto', sev: 'b', n: SECS.filter(s => s[4] && !secOk(s[0])).length, go: 'minuta'},
     {c: 'V16', t: 'Texto gerado por IA ainda não revisado', sev: 'b', n: SECS.filter(s => mn['ia_' + s[0]]).length, go: 'minuta'},
-    {c: 'V21', t: 'Nenhum fator crítico de sucesso registrado', sev: 'a', n: S.c.fcs.size ? 0 : 1, go: 'fatores'}
-  ];
+    {c: 'V21', t: 'Nenhum fator crítico de sucesso registrado', sev: 'a', n: S.c.fcs.size ? 0 : 1, go: 'fatores'},
+    ...(modoI() ? [
+      {c: 'V26', t: 'Iniciativa priorizada sem área responsável', sev: 'b', n: inicAt().filter(i => !String(i.resp || '').trim()).length, go: 'iniciativas'},
+      {c: 'V27', t: 'Necessidade fora de iniciativa sem justificativa', sev: 'b', n: soltas().filter(n => !String(priOf(n.id).just || '').trim()).length, go: 'iniciativas'},
+      {c: 'V28', t: 'Iniciativa sem necessidade vinculada', sev: 'a', n: inics().filter(i => !inicNecs(i).length).length, go: 'iniciativas'}
+    ] : [])
+  ].filter(x => !(modoI() && x.c === 'V06'));
 }
 const PST = {
   criterios: () => { const w = S.d.prior; return w && w.aprovado ? ['ok', 'aprovados' + (w.apData ? ' em ' + dt(w.apData) : '')] : [w ? 'pr' : '', w ? 'aguardando aprovação' : 'pesos padrão']; },
-  priorizacao: () => { const A = ativas(); if (!A.length) return ['', 'sem necessidades']; const s = A.filter(n => !priOf(n.id).dec).length, a = A.filter(n => priOf(n.id).dec === 'atender').length; return [s ? (s < A.length ? 'pr' : '') : 'ok', s ? s + ' sem decisão' : a + ' a atender']; },
-  metas: () => { const at = atender(), M = metas(); if (!at.length) return ['', 'nada a atender ainda']; const s = at.filter(n => !metasDe(n.id).length).length; return [M.length ? (s ? 'pr' : 'ok') : '', s ? s + ' sem meta' : M.length + ' metas']; },
+  iniciativas: () => { const I = S.c.inic.size, so = soltas().length; return [!I ? '' : so ? 'pr' : 'ok', I + ' iniciativas' + (so ? ', ' + so + ' soltas' : '')]; },
+  priorizacao: () => { if (modoI()) { const L = ranking().L; if (!L.length) return ['', 'sem iniciativas']; const s0 = L.filter(x => !x.p.dec).length, a0 = L.filter(x => x.p.dec === 'atender').length; return [s0 ? (s0 < L.length ? 'pr' : '') : 'ok', s0 ? s0 + ' sem decisão' : a0 + ' priorizadas']; } const A = ativas(); if (!A.length) return ['', 'sem necessidades']; const s = A.filter(n => !priOf(n.id).dec).length, a = A.filter(n => priOf(n.id).dec === 'atender').length; return [s ? (s < A.length ? 'pr' : '') : 'ok', s ? s + ' sem decisão' : a + ' a atender']; },
+  metas: () => { if (modoI()) { const M0 = metas(); return [M0.length ? 'ok' : '', M0.length ? M0.length + ' metas' : 'opcional neste perfil']; } const at = atender(), M = metas(); if (!at.length) return ['', 'nada a atender ainda']; const s = at.filter(n => !metasDe(n.id).length).length; return [M.length ? (s ? 'pr' : 'ok') : '', s ? s + ' sem meta' : M.length + ' metas']; },
   pessoal: () => { const n = S.c.pplan.size; return n || (S.d.prior || {}).semPessoal ? ['ok', n + (n === 1 ? ' ação de pessoal' : ' ações de pessoal')] : ['', 'não iniciado']; },
-  orcamento: () => { const AC = acoes(), y = anos(), c = AC.filter(a => y.some(x => +a['c_' + x] || +a['i_' + x])).length; return [!AC.length ? '' : c === AC.length ? 'ok' : (c ? 'pr' : ''), c + ' de ' + AC.length + ' ações orçadas']; },
+  orcamento: () => { if (modoI()) { const n0 = S.c.pnac.size; return [n0 ? 'ok' : '', n0 + ' itens de contratação']; } const AC = acoes(), y = anos(), c = AC.filter(a => y.some(x => +a['c_' + x] || +a['i_' + x])).length; return [!AC.length ? '' : c === AC.length ? 'ok' : (c ? 'pr' : ''), c + ' de ' + AC.length + ' ações orçadas']; },
   fatores: () => { const n = S.c.fcs.size; return [n ? 'ok' : '', n + ' fatores']; },
   riscos: () => { const R = all('risco'), b = checks3().find(x => x.c === 'V12').n; return [!R.length ? '' : b ? 'pr' : 'ok', R.length + ' riscos' + (b ? ', ' + b + ' alto sem plano' : '')]; },
   minuta: () => { const req = SECS.filter(s => s[4]).length, p = SECS.filter(s => s[4] && !secOk(s[0])).length; return [p === req ? '' : p ? 'pr' : 'ok', p ? p + ' seções a redigir' : 'pronta para revisão']; },
@@ -873,7 +902,7 @@ function hdrP(k) {
 function painelPlan() {
   const ch = checks3(), at = atender(), tot = planBud().reduce((s, b) => s + b.c + b.i, 0), R = all('risco');
   return `<h2>Planejamento</h2><div class="metro">${metroHTML(['Priorização', 'Planos', 'Minuta e publicação'])}</div>
-<div class="kpis">${kpi(at.length, 'necessidades a atender')}${kpi(S.c.meta.size, 'metas')}${kpi(S.c.acao.size, 'ações')}${kpi(brl(tot), 'orçamento planejado')}${kpi(R.filter(r => nivel(r) >= 15).length, 'riscos altos')}</div>
+<div class="kpis">${modoI() ? kpi(inicAt().length, 'iniciativas priorizadas') : kpi(at.length, 'necessidades a atender')}${kpi(S.c.meta.size, 'metas')}${kpi(S.c.acao.size, 'ações')}${kpi(brl(tot), 'orçamento planejado')}${kpi(R.filter(r => nivel(r) >= 15).length, 'riscos altos')}</div>
 <section class="card"><h2>O que falta para o G3</h2>${checkList(ch)}</section>`;
 }
 
@@ -890,30 +919,30 @@ function vCriterios() {
 function vPriorizacao() {
   const {L, cutAt, k} = ranking(), d = dis(lockP());
   const cnt = x => L.filter(y => y.p.dec === x).length, sd = L.filter(y => !y.p.dec).length;
-  const at = L.filter(y => y.p.dec === 'atender'), hA = at.reduce((s, y) => s + mid(ESF, y.n.esforco), 0), rA = at.reduce((s, y) => s + mid(CUSTO, y.n.custo), 0);
+  const at = L.filter(y => y.p.dec === 'atender'), hA = at.reduce((s, y) => s + y.h, 0), rA = at.reduce((s, y) => s + y.r, 0);
   const a = (x, k2) => `data-ch="pri" data-id="${esc(x.n.id)}" data-k="${k2}"`;
-  const row = (x, i) => `<tr${i === cutAt ? ' class="cutl"' : ''}><td data-l="Posição">${i + 1}º</td><td data-l="Necessidade"><div><a href="#priorizacao" data-a="abrir" data-id="${esc(x.n.id)}"><b>${esc(x.n.codigo)}</b></a> ${esc(x.n.titulo)}<br><span class="tag">${esc(TIPOS[x.n.tipo] || 'Sem tipo')}</span><span class="tag">GUT ${gutOf(x.n)}</span><span class="tag">${(x.n.alin || []).length} obj.</span>${x.n.custo ? `<span class="tag">${esc(lbl(CUSTO, x.n.custo))}</span>` : ''}</div></td><td data-l="Pontos"><b>${x.s}</b></td><td data-l="Obrigatória"><input type="checkbox" ${a(x, 'obrig')}${x.p.obrig ? ' checked' : ''} aria-label="Obrigatória"${d}></td><td data-l="Ajuste"><input type="number" min="-20" max="20" ${a(x, 'aj')} value="${esc(x.p.aj ?? '')}" aria-label="Ajuste" style="max-width:80px"${d}></td><td data-l="Capacidade"><span class="tag ${x.fit ? 'ok' : 'wa'}">${x.fit ? 'Cabe' : 'Não cabe'}</span></td><td data-l="Decisão"><select ${a(x, 'dec')} aria-label="Decisão"${d}>${opt({'': 'Sem decisão', ...DECP}, x.p.dec)}</select></td><td data-l="Justificativa"><input ${a(x, 'just')} value="${esc(x.p.just)}" aria-label="Justificativa"${x.p.dec && x.p.dec !== 'atender' && !x.p.just ? ' placeholder="Obrigatória"' : ''}${d}></td></tr>`;
+  const row = (x, i) => `<tr${i === cutAt ? ' class="cutl"' : ''}><td data-l="Posição">${i + 1}º</td>${x.i ? `<td data-l="Iniciativa"><div><a href="#iniciativas"><b>${esc(x.n.codigo)}</b></a> ${esc(x.n.titulo)}<br><span class="tag">${x.N.length} ${x.N.length === 1 ? 'necessidade' : 'necessidades'}</span><span class="tag">GUT máx. ${gutOf(x.n)}</span><span class="tag">${x.n.alin.length} obj.</span>${x.i.rgt ? `<span class="tag">${esc(RGT_S[x.i.rgt])}</span>` : ''}${x.i.resp ? `<span class="tag">${esc(x.i.resp)}</span>` : ''}</div></td>` : `<td data-l="Necessidade"><div><a href="#priorizacao" data-a="abrir" data-id="${esc(x.n.id)}"><b>${esc(x.n.codigo)}</b></a> ${esc(x.n.titulo)}<br><span class="tag">${esc(TIPOS[x.n.tipo] || 'Sem tipo')}</span><span class="tag">GUT ${gutOf(x.n)}</span><span class="tag">${(x.n.alin || []).length} obj.</span>${x.n.custo ? `<span class="tag">${esc(lbl(CUSTO, x.n.custo))}</span>` : ''}</div></td>`}<td data-l="Pontos"><b>${x.s}</b></td><td data-l="Obrigatória"><input type="checkbox" ${a(x, 'obrig')}${x.p.obrig ? ' checked' : ''} aria-label="Obrigatória"${d}></td><td data-l="Ajuste"><input type="number" min="-20" max="20" ${a(x, 'aj')} value="${esc(x.p.aj ?? '')}" aria-label="Ajuste" style="max-width:80px"${d}></td><td data-l="Capacidade"><span class="tag ${x.fit ? 'ok' : 'wa'}">${x.fit ? 'Cabe' : 'Não cabe'}</span></td><td data-l="Decisão"><select ${a(x, 'dec')} aria-label="Decisão"${d}>${opt({'': 'Sem decisão', ...DECP}, x.p.dec)}</select></td><td data-l="Justificativa"><input ${a(x, 'just')} value="${esc(x.p.just)}" aria-label="Justificativa"${x.p.dec && x.p.dec !== 'atender' && !x.p.just ? ' placeholder="Obrigatória"' : ''}${d}></td></tr>`;
   return `${hdrP('priorizacao')}<div class="kpis">${kpi(cnt('atender'), 'a atender no ciclo')}${kpi(cnt('adiar'), 'adiadas para a revisão')}${kpi(cnt('nao'), 'não atendidas')}${kpi(sd, 'sem decisão')}</div>
 <section class="card"><h2>Necessidades a atender x capacidade (2.5)</h2>${cmp('Esforço estimado', hA, k.hEf, x => num(x) + ' h')}${cmp('Custo estimado', rA, k.tot.r, brl)}<p class="note">Estimativas pelo ponto médio das faixas de 2.12. A linha de corte marca onde o acumulado, na ordem da pontuação, passa da capacidade.</p></section>
-<div class="toolbar"><button class="btn" data-a="priSug"${d}>Aplicar a sugestão às necessidades sem decisão</button><a class="btn" href="#criterios">Ajustar pesos (3.1)</a></div>
-${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Necessidade</th><th>Pontos</th><th>Obrigatória</th><th>Ajuste</th><th>Capacidade</th><th>Decisão</th><th>Justificativa</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>` : '<p class="empty">O inventário está vazio.</p>'}`;
+${modoI() ? `<p class="note">Perfil por iniciativa: a pontuação de cada iniciativa é a maior entre as suas necessidades, mais o ajuste; esforço e custo somam os das necessidades.${soltas().length ? ` ${soltas().length} necessidades estão fora de iniciativas: agrupe ou justifique em <a href="#iniciativas">3.0</a>.` : ''}</p>` : ''}<div class="toolbar"><button class="btn" data-a="priSug"${d}>Aplicar a sugestão ${modoI() ? 'às iniciativas' : 'às necessidades'} sem decisão</button><a class="btn" href="#criterios">Ajustar pesos (3.1)</a></div>
+${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>${modoI() ? 'Iniciativa' : 'Necessidade'}</th><th>Pontos</th><th>Obrigatória</th><th>Ajuste</th><th>Capacidade</th><th>Decisão</th><th>Justificativa</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>` : '<p class="empty">O inventário está vazio.</p>'}`;
 }
 function vMetas() {
-  const at = atender(), M = metas(), AC = acoes(), lk = lockP(), d = dis(lk), sem = at.filter(n => !metasDe(n.id).length), nm = new Map(all('nec').map(n => [n.id, n]));
+  const at = atender(), M = metas(), AC = acoes(), lk = lockP(), d = dis(lk), sem = modoI() ? [] : at.filter(n => !metasDe(n.id).length), nm = new Map(all('nec').map(n => [n.id, n]));
   const FA = [['descricao', 'Ação', 'txt'], ['tipo', 'Tipo', 'sel', TIPO_ACAO], ['resp', 'Unidade responsável', 'sel', unOpts('Escolha')], ['inicio', 'Início', 'date'], ['fim', 'Término', 'date'], ['horas', 'Horas', 'num']];
   const ai = S.aiMeta ? `<section class="card ai"><h2>Propostas da IA</h2><p class="note">Revise antes de aceitar. Nada é gravado sem o seu clique.</p>${S.aiMeta.length ? S.aiMeta.map((p, i) => { const n = nm.get(p.id); return `<div class="mcard"><div class="mh"><b>${esc(n ? n.codigo : '')} · ${esc(p.meta.descricao)}</b>${p.ok ? '<span class="tag ok">Aceita</span>' : `<button class="btn s p" data-a="aiMetaOk" data-i="${i}"${d}>Aceitar meta e ações</button>`}</div><p class="note">Indicador: ${esc(p.meta.indicador)} · alvo: ${esc(p.meta.alvo)} · prazo: ${esc(dt(p.meta.prazo)) || 'a definir'}</p><ul class="tight">${p.acoes.map(x => `<li>${esc(x.descricao)} <span class="tag">${esc(TIPO_ACAO[x.tipo])}</span>${x.horas ? ` <span class="tag">${num(x.horas)} h</span>` : ''}</li>`).join('')}</ul></div>`; }).join('') : '<p>A IA não trouxe propostas.</p>'}<button class="btn s" data-a="aiMetaX">Fechar propostas</button></section>` : '';
   const fid = (m, k) => `f-meta-${esc(m.id)}-${k}`, fa = (m, k) => `id="${fid(m, k)}" data-col="meta" data-id="${esc(m.id)}" data-k="${k}"`;
   const card = m => {
     const A = AC.filter(a => a.meta === m.id), ns = (m.necs || []).map(id => nm.get(id)).filter(Boolean), add = at.filter(n => !(m.necs || []).includes(n.id));
     return `<div class="mcard"><div class="mh"><b>${esc(m.codigo)}</b><button class="btn s dn" data-a="delMeta" data-id="${esc(m.id)}" data-c="Excluir meta e ações?"${d}>Excluir meta</button></div>
-<label class="f" for="${fid(m, 'descricao')}">Meta</label><textarea rows="2" ${fa(m, 'descricao')}${d}>${esc(m.descricao)}</textarea>
+<label class="f" for="${fid(m, 'descricao')}">Meta</label><textarea rows="2" ${fa(m, 'descricao')}${d}>${esc(m.descricao)}</textarea>${modoI() ? `<label class="f" for="${fid(m, 'inic')}">Iniciativa</label><select ${fa(m, 'inic')}${d}>${opt({'': 'Nenhuma', ...Object.fromEntries(inics().map(i => [i.id, cut(i.codigo + ' ' + (i.titulo || ''), 70)]))}, m.inic || '')}</select>` : ''}
 <div class="g3"><div><label class="f" for="${fid(m, 'indicador')}">Indicador</label><input ${fa(m, 'indicador')} value="${esc(m.indicador)}"${d}></div><div><label class="f" for="${fid(m, 'alvo')}">Valor-alvo</label><input ${fa(m, 'alvo')} value="${esc(m.alvo)}"${d}></div><div><label class="f" for="${fid(m, 'prazo')}">Prazo</label><input type="date" ${fa(m, 'prazo')} value="${esc(m.prazo)}"${d}></div></div>
 <p class="note">Necessidades atendidas: ${ns.map(n => `<span class="chip">${esc(n.codigo)} ${esc(cut(n.titulo, 40))} <button class="x" data-a="metaNecDel" data-id="${esc(m.id)}" data-n="${esc(n.id)}" aria-label="Desvincular ${esc(n.codigo)}"${d}>×</button></span>`).join(' ') || 'nenhuma'}</p>${add.length && !lk && !ro() ? `<select data-ch="metaNec" data-id="${esc(m.id)}" aria-label="Vincular necessidade"><option value="">Vincular outra necessidade…</option>${add.map(n => `<option value="${esc(n.id)}">${esc(n.codigo)} ${esc(cut(n.titulo, 50))}</option>`).join('')}</select>` : ''}
 <h3>Ações</h3>${grid('acao', FA, A, {lock: lk, empty: 'Nenhuma ação ainda.'})}<button class="btn s" data-a="addAcao" data-meta="${esc(m.id)}"${d}>Adicionar ação</button></div>`;
   };
   return `${hdrP('metas')}<div class="kpis">${kpi(at.length, 'necessidades a atender')}${kpi(sem.length, 'sem meta')}${kpi(M.length, 'metas')}${kpi(AC.length, 'ações')}</div>
-${sem.length ? `<section class="card"><h2>Necessidades a atender sem meta</h2><ul class="tight">${sem.map(n => `<li><b>${esc(n.codigo)}</b> ${esc(n.titulo)} <button class="btn s" data-a="addMeta" data-nec="${esc(n.id)}"${d}>Criar meta</button></li>`).join('')}</ul>${S.ai ? `<button class="btn" data-a="aiMeta"${dis(lk || S.busy.meta)}>${S.busy.meta ? 'A IA está propondo…' : 'Propor metas e ações com IA'}</button>` : ''}</section>` : at.length ? '' : '<p class="banner">Nenhuma necessidade marcada para atender. Decida em <a href="#priorizacao">3.2</a>.</p>'}
-${ai}${M.map(card).join('') || '<p class="empty">Nenhuma meta ainda.</p>'}<button class="btn" data-a="addMeta"${d}>Nova meta</button>`;
+${sem.length ? `<section class="card"><h2>Necessidades a atender sem meta</h2><ul class="tight">${sem.map(n => `<li><b>${esc(n.codigo)}</b> ${esc(n.titulo)} <button class="btn s" data-a="addMeta" data-nec="${esc(n.id)}"${d}>Criar meta</button></li>`).join('')}</ul>${S.ai ? `<button class="btn" data-a="aiMeta"${dis(lk || S.busy.meta)}>${S.busy.meta ? 'A IA está propondo…' : 'Propor metas e ações com IA'}</button>` : ''}</section>` : at.length || modoI() ? '' : '<p class="banner">Nenhuma necessidade marcada para atender. Decida em <a href="#priorizacao">3.2</a>.</p>'}
+${modoI() ? metasIHTML(d) : ''}${ai}${M.map(card).join('') || '<p class="empty">Nenhuma meta ainda.</p>'}<button class="btn" data-a="addMeta"${d}>Nova meta</button>`;
 }
 function vPessoal() {
   const k = capCalc(), AC = acoes(), hrs = AC.reduce((s, a) => s + (+a.horas || 0), 0), semH = AC.filter(a => !+a.horas).length, lk = lockP(), pn = atender().filter(n => n.tipo === 'pessoal');
@@ -927,12 +956,12 @@ function vOrcamento() {
   const ys = anos(), AC = acoes(), B = planBud(), lk = lockP(), d = dis(lk), mm = new Map(metas().map(m => [m.id, m])), P = all('pplan');
   const tot = B.reduce((s, b) => ({c: s.c + b.c, i: s.i + b.i}), {c: 0, i: 0});
   const inp = (a, k) => `<input type="number" min="0" step="1000" data-col="acao" data-id="${esc(a.id)}" data-k="${k}" value="${esc(a[k] ?? '')}" aria-label="${esc(a.codigo + ' ' + k)}" style="max-width:130px"${d}>`;
-  const rows = AC.map(a => `<tr><td data-l="Ação"><div><b>${esc(a.codigo)}</b> ${esc(cut(a.descricao, 70))}<br><span class="tag">${esc(TIPO_ACAO[a.tipo] || 'Sem tipo')}</span></div></td>${ys.map(y => `<td data-l="Custeio ${y}">${inp(a, 'c_' + y)}</td><td data-l="Investimento ${y}">${inp(a, 'i_' + y)}</td>`).join('')}<td data-l="Item do PCA">${a.tipo === 'contratacao' ? `<input data-col="acao" data-id="${esc(a.id)}" data-k="pca" value="${esc(a.pca)}" aria-label="Item do PCA de ${esc(a.codigo)}" placeholder="Ex.: PCA ${ys[0]}, item 12"${d}>` : '<span class="note">não se aplica</span>'}</td></tr>`).join('');
+  const rows = AC.map(a => `<tr><td data-l="Ação"><div><b>${esc(a.codigo)}</b> ${esc(cut(a.descricao, 70))}<br><span class="tag">${esc(TIPO_ACAO[a.tipo] || 'Sem tipo')}</span></div></td>${ys.map(y => `<td data-l="Custeio ${y}">${inp(a, 'c_' + y)}</td><td data-l="Investimento ${y}">${inp(a, 'i_' + y)}</td>`).join('')}<td data-l="Item do PCA">${a.tipo === 'contratacao' ? `${pnLinks(a.id)}<input data-col="acao" data-id="${esc(a.id)}" data-k="pca" value="${esc(a.pca)}" aria-label="Item do PCA de ${esc(a.codigo)}" placeholder="Ex.: PCA ${ys[0]}, item 12"${d}>` : '<span class="note">não se aplica</span>'}</td></tr>`).join('');
   const pp = P.length ? `<tr><td data-l="Ação"><i>Ações de pessoal (3.4)</i></td>${ys.map(y => `<td data-l="Custeio ${y}">${brl(P.filter(p => String(p.ano) === y).reduce((s, p) => s + (+p.custo || 0), 0))}</td><td data-l="Investimento ${y}">–</td>`).join('')}<td></td></tr>` : '';
   return `${hdrP('orcamento')}<div class="kpis">${kpi(brl(tot.c + tot.i), 'planejado na vigência')}${kpi(brl(tot.c), 'custeio')}${kpi(brl(tot.i), 'investimento')}</div>
-<div class="grid2">${B.map(b => `<section class="card"><h2>${b.y}</h2>${cmp('Custeio', b.c, b.cc, brl)}${cmp('Investimento', b.i, b.ci, brl)}</section>`).join('')}</div><p class="note">Tetos informados na capacidade (2.5).</p>
-<h2>Orçamento por ação e exercício</h2>${AC.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ação</th>${ys.map(y => `<th>Custeio ${y}</th><th>Invest. ${y}</th>`).join('')}<th>Item do PCA</th></tr></thead><tbody>${rows}${pp}<tr><th>Total</th>${B.map(b => `<th data-l="Custeio ${b.y}">${brl(b.c)}</th><th data-l="Investimento ${b.y}">${brl(b.i)}</th>`).join('')}<th></th></tr></tbody></table></div>` : '<p class="empty">Cadastre ações em 3.3 para orçá-las.</p>'}
-${AC.length ? `<p class="note">Metas: ${esc([...mm.values()].map(m => m.codigo + ' ' + cut(m.descricao, 40)).join(' · '))}</p>` : ''}`;
+<div class="grid2">${B.map(b => `<section class="card"><h2>${b.y}</h2>${cmp('Custeio', b.c, b.cc, brl)}${cmp('Investimento', b.i, b.ci, brl)}</section>`).join('')}</div><p class="note">Tetos informados na capacidade (2.5).${modoI() ? ' Neste perfil, os totais vêm do plano de contratações abaixo e das ações de pessoal (3.4).' : ''}</p>
+${pnacHTML(lk)}${modoI() ? '' : `<h2>Orçamento por ação e exercício</h2>${AC.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ação</th>${ys.map(y => `<th>Custeio ${y}</th><th>Invest. ${y}</th>`).join('')}<th>Item do PCA</th></tr></thead><tbody>${rows}${pp}<tr><th>Total</th>${B.map(b => `<th data-l="Custeio ${b.y}">${brl(b.c)}</th><th data-l="Investimento ${b.y}">${brl(b.i)}</th>`).join('')}<th></th></tr></tbody></table></div>` : '<p class="empty">Cadastre ações em 3.3 para orçá-las.</p>'}
+${AC.length ? `<p class="note">Metas: ${esc([...mm.values()].map(m => m.codigo + ' ' + cut(m.descricao, 40)).join(' · '))}</p>` : ''}`}`;
 }
 function vFatores() {
   const F = all('fcs'), lk = lockP(), have = new Set(F.map(f => norm(f.fator)));
@@ -982,16 +1011,17 @@ function minutaBody() {
   s += h('7. Resultado do PDTIC anterior') + tbl(['Código', 'Iniciativa, meta ou ação', 'Situação final', 'Motivos', 'Recomendação'], all('ant').sort(byCode).map(i => [i.codigo, i.descricao, ANT_ST[antSt(i)] || '', lbls(ANT_MOT, i.motivos), ANT_DEC[antDec(i)] || ''])) + ((S.d.anterior || {}).licoes ? `<p><b>Lições aprendidas:</b> ${esc(S.d.anterior.licoes)}</p>` : '');
   s += h('8. Referencial estratégico de TIC') + `<p><b>Missão:</b> ${esc(t.missao || '')}</p><p><b>Visão:</b> ${esc(t.visao || '')}</p><p><b>Valores:</b> ${esc(t.valores || '')}</p>` + tbl(['Código', 'Objetivo', 'Origem'], objs().map(o => [o.codigo, o.descricao, OBJ_ORIG[o.origem] || o.origem])) + '<h3>Análise SWOT</h3>' + tbl(['Quadrante', 'Fator'], all('swot').map(x => [QN[x.q], x.texto]));
   s += h('9. Alinhamento com a estratégia') + tbl(['Necessidade', 'Objetivos', 'Justificativa'], ativas().map(n => [`${n.codigo} ${n.titulo}`, (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', '), (n.alin || []).map(a => a.j).filter(Boolean).join('; ')]));
-  s += h('10. Inventário de necessidades') + `<p>Critérios de priorização: GUT (peso ${esc(w.wg)}), alinhamento estratégico (${esc(w.wa)}), menor custo (${esc(w.wc)}) e menor esforço (${esc(w.we)})${w.aprovado ? `, aprovados pelo Comitê${w.apData ? ' em ' + esc(dt(w.apData)) : ''}` : ''}.${w.obs ? ' ' + esc(w.obs) : ''}</p>` + tbl(['Posição', 'Código', 'Necessidade', 'Tipo', 'Unidade', 'Pontos', 'Decisão'], L.map((x, i) => [(i + 1) + 'º', x.n.codigo, x.n.titulo, TIPOS[x.n.tipo] || '', x.n.unidade || '', x.s, DECP[x.p.dec] || 'Sem decisão']));
+  s += h('10. Inventário de necessidades') + `<p>Critérios de priorização: GUT (peso ${esc(w.wg)}), alinhamento estratégico (${esc(w.wa)}), menor custo (${esc(w.wc)}) e menor esforço (${esc(w.we)})${w.aprovado ? `, aprovados pelo Comitê${w.apData ? ' em ' + esc(dt(w.apData)) : ''}` : ''}.${w.obs ? ' ' + esc(w.obs) : ''}</p>` + (modoI() ? `<p>As ${ativas().length} necessidades foram agrupadas em ${S.c.inic.size} iniciativas, priorizadas pelo Comitê.</p>` + tbl(['Posição', 'Código', 'Iniciativa', 'Necessidades', 'Responsável', 'RGT', 'Pontos', 'Decisão'], L.map((x, i) => [(i + 1) + 'º', x.n.codigo, x.n.titulo, x.N.map(n => n.codigo).join(', '), x.i.resp || '', RGT_S[x.i.rgt || ''], x.s, DECP[x.p.dec] || 'Sem decisão'])) + '<h3>Necessidades e iniciativas</h3>' + tbl(['Código', 'Necessidade', 'Tipo', 'Unidade', 'Iniciativa'], ativas().map(n => [n.codigo, n.titulo, TIPOS[n.tipo] || '', n.unidade || '', (inicDe(n.id) || {}).codigo || 'Fora de iniciativa']))
+    : tbl(['Posição', 'Código', 'Necessidade', 'Tipo', 'Unidade', 'Pontos', 'Decisão'], L.map((x, i) => [(i + 1) + 'º', x.n.codigo, x.n.titulo, TIPOS[x.n.tipo] || '', x.n.unidade || '', x.s, DECP[x.p.dec] || 'Sem decisão'])));
   s += h('11. Capacidade estimada de execução') + `<p>${esc(num(k.hEf))} horas efetivas na vigência (fator histórico de ${esc(k.fh)}%) e ${esc(brl(k.tot.r))} de orçamento previsto.</p>` + tbl(['Exercício', 'Custeio', 'Investimento'], ys.map(y => { const r = k.row(y); return [y, brl(r.c), brl(r.i)]; }));
-  s += h('12. Plano de metas e ações') + (M.map(m => `<h3>${esc(m.codigo)} · ${esc(m.descricao || '')}</h3><p>Indicador: ${esc(m.indicador || '')} · valor-alvo: ${esc(m.alvo || '')} · prazo: ${esc(dt(m.prazo))} · necessidades: ${esc((m.necs || []).map(id => (nm.get(id) || {}).codigo).filter(Boolean).join(', '))}.</p>` + tbl(['Código', 'Ação', 'Tipo', 'Responsável', 'Início', 'Término', 'Horas'], AC.filter(a => a.meta === m.id).map(a => [a.codigo, a.descricao, TIPO_ACAO[a.tipo] || '', a.resp || '', dt(a.inicio), dt(a.fim), a.horas || '']))).join('') || '<p><i>Sem metas.</i></p>');
+  s += h(modoI() ? '12. Plano de iniciativas, metas e ações' : '12. Plano de metas e ações') + (modoI() ? '<h3>Iniciativas priorizadas</h3>' + tbl(['Código', 'Iniciativa', 'Escopo', 'Responsável', 'Gerente', 'RGT'], inicAt().sort(byCode).map(i => [i.codigo, i.titulo || '', i.escopo || '', i.resp || '', i.gerente || '', RGT_S[i.rgt || '']])) + (M.length ? '<h3>Metas e ações</h3>' : '') : '') + (M.map(m => `<h3>${esc(m.codigo)} · ${esc(m.descricao || '')}</h3><p>Indicador: ${esc(m.indicador || '')} · valor-alvo: ${esc(m.alvo || '')} · prazo: ${esc(dt(m.prazo))} · necessidades: ${esc((m.necs || []).map(id => (nm.get(id) || {}).codigo).filter(Boolean).join(', '))}.</p>` + tbl(['Código', 'Ação', 'Tipo', 'Responsável', 'Início', 'Término', 'Horas'], AC.filter(a => a.meta === m.id).map(a => [a.codigo, a.descricao, TIPO_ACAO[a.tipo] || '', a.resp || '', dt(a.inicio), dt(a.fim), a.horas || '']))).join('') || (modoI() ? '' : '<p><i>Sem metas.</i></p>'));
   s += h('13. Plano de gestão de pessoas') + ((S.d.prior || {}).semPessoal && !S.c.pplan.size ? '<p>Não há ações de pessoal previstas neste ciclo.</p>' : tbl(['Perfil ou competência', 'Pessoas', 'Forma', 'Ação apoiada', 'Exercício', 'Custo'], all('pplan').map(p => [p.perfil, p.qtd, FORMA[p.forma] || '', ac(p.acao), p.ano || '', p.custo ? brl(p.custo) : ''])));
-  s += h('14. Plano orçamentário') + tbl(['Ação', ...ys.flatMap(y => ['Custeio ' + y, 'Invest. ' + y]), 'Item do PCA'], AC.map(a => [`${a.codigo} ${a.descricao || ''}`, ...ys.flatMap(y => [brl(a['c_' + y]), brl(a['i_' + y])]), a.pca || ''])) + '<h3>Totais por exercício</h3>' + tbl(['Exercício', 'Custeio planejado', 'Investimento planejado', 'Teto de custeio', 'Teto de investimento'], B.map(b => [b.y, brl(b.c), brl(b.i), brl(b.cc), brl(b.ci)]));
+  s += h('14. Plano orçamentário') + (modoI() ? '' : tbl(['Ação', ...ys.flatMap(y => ['Custeio ' + y, 'Invest. ' + y]), 'Item do PCA'], AC.map(a => [`${a.codigo} ${a.descricao || ''}`, ...ys.flatMap(y => [brl(a['c_' + y]), brl(a['i_' + y])]), a.pca || ''])) ) + (S.c.pnac.size ? '<h3>Plano de contratações de TIC</h3>' + pnacTbl() : '') + '<h3>Totais por exercício</h3>' + tbl(['Exercício', 'Custeio planejado', 'Investimento planejado', 'Teto de custeio', 'Teto de investimento'], B.map(b => [b.y, brl(b.c), brl(b.i), brl(b.cc), brl(b.ci)]));
   s += h('15. Plano de gestão de riscos') + tbl(['Risco', 'Ação', 'Nível', 'Resposta', 'Plano', 'Responsável'], all('risco').sort((a, b) => nivel(b) - nivel(a)).map(r => [r.descricao, ac(r.acao), `${nivTag(nivel(r))[1]} (${nivel(r)})`, RESP[r.resposta] || '', r.plano || '', r.resp || '']));
   s += h('16. Processo de revisão do PDTIC') + sx('rev', 1);
   s += h('17. Fatores críticos de sucesso') + tbl(['Fator', 'Como garantir', 'Responsável'], all('fcs').map(f => [f.fator, f.garantia || '', f.resp || '']));
   s += h('18. Conclusão') + sx('conc');
-  s += h('19. Anexos') + '<h3>Anexo I · Inventário completo de necessidades</h3>' + tbl(['Código', 'Necessidade', 'Descrição', 'Unidade', 'Origem'], ativas().map(n => [n.codigo, n.titulo, n.descricao || '', n.unidade || '', ORIGENS[n.origem] || ''])) + '<h3>Anexo II · Necessidades não atendidas no ciclo</h3>' + tbl(['Código', 'Necessidade', 'Decisão', 'Justificativa'], fora.map(x => [x.n.codigo, x.n.titulo, DECP[x.p.dec], x.p.just || '']));
+  s += h('19. Anexos') + '<h3>Anexo I · Inventário completo de necessidades</h3>' + tbl(['Código', 'Necessidade', 'Descrição', 'Unidade', 'Origem'], ativas().map(n => [n.codigo, n.titulo, n.descricao || '', n.unidade || '', ORIGENS[n.origem] || ''])) + '<h3>Anexo II · Necessidades não atendidas no ciclo</h3>' + tbl(['Código', modoI() ? 'Iniciativa ou necessidade' : 'Necessidade', 'Decisão', 'Justificativa'], [...fora.map(x => [x.n.codigo, x.n.titulo, DECP[x.p.dec], x.p.just || '']), ...(modoI() ? soltas().map(n => [n.codigo, n.titulo, 'Fora de iniciativa', priOf(n.id).just || '']) : [])]);
   return s;
 }
 function minutaHTML() { const c = cfg(); return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>PDTIC ${esc(c.ciclo || '')}</title><style>body{font:15px/1.55 Arial,sans-serif;max-width:920px;margin:32px auto;padding:0 16px;color:#1b1b1b}h1{color:#0c326f}h2{color:#1351b4;border-bottom:2px solid #1351b4;padding-bottom:4px;margin-top:32px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}th{background:#eef3fb}</style></head><body>${minutaBody()}<\/body><\/html>`; }
@@ -1095,6 +1125,8 @@ PACT.deliberar3 = async b => {
     pessoal: all('pplan').map(p => ({perfil: p.perfil || '', qtd: +p.qtd || 0, forma: p.forma || '', ano: p.ano || '', custo: +p.custo || 0})),
     riscos: all('risco').map(r => ({descricao: r.descricao || '', prob: +r.prob || 0, imp: +r.imp || 0, resposta: r.resposta || '', plano: r.plano || '', resp: r.resp || ''})),
     fatores: all('fcs').map(f => ({fator: f.fator || '', garantia: f.garantia || '', resp: f.resp || ''})),
+    iniciativas: modoI() ? inics().map(i => ({codigo: i.codigo, titulo: i.titulo || '', responsavel: i.resp || '', gerente: i.gerente || '', rgt: i.rgt || '', necessidades: inicNecs(i).map(n => n.codigo)})) : [],
+    contratacoes: all('pnac').sort(byCode).map(p => ({codigo: p.codigo || '', contrato: p.contrato || '', descricao: p.descricao || '', rgt: p.rgt || '', segmento: p.segmento || '', ano: p.ano || '', custeio: +p.custeio || 0, investimento: +p.invest || 0, vinculo: ((S.c.inic.get(p.inic) || S.c.acao.get(p.acao) || {}).codigo) || ''})),
     textos: Object.fromEntries(SECS.filter(s => s[3] === 'txt').map(s => [s[0], mn['s_' + s[0]] || '']))};
   const json = canon(snap), hash = await sha(json), versao = Math.max(0, ...all('base3').map(x => +x.versao || 0)) + 1;
   await put('base3', nid(), {versao, data, decisao: dec, sei, ressalvas: res, metas: snap.metas.length, acoes: snap.acoes.length, hash, snapshot: json.length > 200000 ? null : snap});
@@ -1110,7 +1142,51 @@ PACT.publicar = async () => {
   await putD('pub', {revisao: old.data ? (+old.revisao || 0) + 1 : 0, hist, emRevisao: false, ato: cut(v('pb-ato'), 60) || 'Portaria', numero: cut(v('pb-num'), 40), data: v('pb-data') || today(), autoridade: cut(v('pb-aut'), 120), sei: cut(v('pb-sei'), 40), link: cut(link, 500), versao: g3.versao || '', hash: g3.hash || '', em: now()});
   toast('Publicação registrada');
 };
-const PVIEWS = {criterios: vCriterios, priorizacao: vPriorizacao, metas: vMetas, pessoal: vPessoal, orcamento: vOrcamento, fatores: vFatores, riscos: vRiscos, minuta: vMinuta, aprovacao3: vAprovacao3, publicacao: vPublicacao};
+function metasIHTML(d) {
+  const IA = inicAt(), M = metas();
+  if (!IA.length) return '<p class="banner">Nenhuma iniciativa priorizada ainda. Decida em <a href="#priorizacao">3.2</a>.</p>';
+  return `<section class="card"><h2>Iniciativas priorizadas</h2><p class="note">Neste perfil, metas e ações são opcionais: use-as quando a iniciativa precisar de indicador ou de desdobramento em ações.</p><ul class="tight">${IA.sort(byCode).map(i => { const n = M.filter(m => m.inic === i.id).length; return `<li><b>${esc(i.codigo)}</b> ${esc(i.titulo || '')}${n ? ` <span class="tag ok">${n} ${n > 1 ? 'metas' : 'meta'}</span>` : ''} <button class="btn s" data-a="addMetaI" data-i="${esc(i.id)}"${d}>Criar meta</button></li>`; }).join('')}</ul></section>`;
+}
+function inicExecHTML(d) {
+  const IA = inicAt().sort(byCode); if (!IA.length) return '<p class="empty">Nenhuma iniciativa priorizada.</p>';
+  const a2 = (i, k) => `data-ch="exec" data-id="${esc(i.id)}" data-k="${k}"`;
+  return `<h2>Iniciativas priorizadas</h2><div class="scroll"><table class="stack"><thead><tr><th>Iniciativa</th><th>Situação</th><th>%</th><th>Observação</th></tr></thead><tbody>${IA.map(i => { const e = exOf(i.id); return `<tr><td data-l="Iniciativa"><b>${esc(i.codigo)}</b> ${esc(cut(i.titulo, 90))}${i.resp ? `<br><span class="tag">${esc(i.resp)}</span>` : ''}</td><td data-l="Situação"><select ${a2(i, 'status')} aria-label="Situação de ${esc(i.codigo)}" style="min-width:150px"${d}>${opt(EXST, e.status || 'nao_iniciada')}</select></td><td data-l="%"><input type="number" min="0" max="100" ${a2(i, 'pct')} value="${esc(e.pct ?? '')}" aria-label="Percentual de ${esc(i.codigo)}" style="max-width:90px"${d}></td><td data-l="Observação"><input ${a2(i, 'obs')} value="${esc(e.obs)}" aria-label="Observação de ${esc(i.codigo)}"${d}></td></tr>`; }).join('')}</tbody></table></div>${acoes().length ? '<h2>Ações</h2>' : ''}`;
+}
+function vIniciativas() {
+  if (!modoI()) return `${hdrP('iniciativas')}<p class="banner">Este passo vale para o perfil "por iniciativa". Ative em <a href="#configuracao">Configuração</a>.</p>`;
+  const I = inics(), lk = lockP(), d = dis(lk), so = soltas(), A = ativas();
+  const fid = (i, k) => `f-inic-${esc(i.id)}-${k}`, fa = (i, k) => `id="${fid(i, k)}" data-col="inic" data-id="${esc(i.id)}" data-k="${k}"${d}`;
+  const card = i => {
+    const a = inicAgg(i);
+    return `<div class="mcard"><div class="mh"><b>${esc(i.codigo)}</b><span class="note">${a.N.length} ${a.N.length === 1 ? 'necessidade' : 'necessidades'} · GUT máx. ${gutOf(a)} · ${num(a.h)} h · ${esc(brl(a.r))}</span><button class="btn s dn" data-a="del" data-col="inic" data-id="${esc(i.id)}" data-c="Excluir iniciativa?"${d}>Excluir</button></div>
+<div class="g3"><div><label class="f" for="${fid(i, 'codigo')}">Código</label><input ${fa(i, 'codigo')} value="${esc(i.codigo)}"></div><div class="span2"><label class="f" for="${fid(i, 'titulo')}">Título</label><input ${fa(i, 'titulo')} value="${esc(i.titulo)}"></div></div>
+<label class="f" for="${fid(i, 'escopo')}">Escopo</label><textarea rows="2" ${fa(i, 'escopo')}>${esc(i.escopo)}</textarea>
+<div class="g3"><div><label class="f" for="${fid(i, 'resp')}">Área responsável</label><input ${fa(i, 'resp')} value="${esc(i.resp)}"></div><div><label class="f" for="${fid(i, 'gerente')}">Gerente</label><input ${fa(i, 'gerente')} value="${esc(i.gerente)}"></div><div><label class="f" for="${fid(i, 'rgt')}">Classificação RGT</label><select ${fa(i, 'rgt')}>${opt(RGT, i.rgt || '')}</select></div></div>
+<p class="note">Necessidades: ${a.N.map(n => `<span class="chip"><a href="#iniciativas" data-a="abrir" data-id="${esc(n.id)}">${esc(n.codigo)}</a> ${esc(cut(n.titulo, 40))} <button class="x" data-a="inicNecDel" data-id="${esc(i.id)}" data-n="${esc(n.id)}" aria-label="Retirar ${esc(n.codigo)}"${d}>×</button></span>`).join(' ') || 'nenhuma'}</p>${so.length && !lk && !ro() ? `<select data-ch="inicNec" data-id="${esc(i.id)}" aria-label="Agrupar necessidade em ${esc(i.codigo)}"><option value="">Agrupar necessidade…</option>${so.map(n => `<option value="${esc(n.id)}">${esc(n.codigo)} ${esc(cut(n.titulo, 50))}</option>`).join('')}</select>` : ''}</div>`;
+  };
+  const sol = so.length ? `<section class="card"><h2>Necessidades fora de iniciativas (${so.length})</h2><p class="note">Agrupe cada necessidade numa iniciativa ou registre por que ela não vira iniciativa. O verificador do G3 exige uma das duas.</p><div class="scroll"><table class="stack"><thead><tr><th>Necessidade</th><th>Agrupar em</th><th>Justificativa para não incluir</th></tr></thead><tbody>${so.map(n => `<tr><td data-l="Necessidade"><a href="#iniciativas" data-a="abrir" data-id="${esc(n.id)}"><b>${esc(n.codigo)}</b></a> ${esc(n.titulo)}${n.unidade ? `<br><span class="tag">${esc(n.unidade)}</span>` : ''}</td><td data-l="Agrupar em"><select data-ch="necInic" data-n="${esc(n.id)}" aria-label="Agrupar ${esc(n.codigo)}"${d}><option value="">Escolha…</option><option value="+">Nova iniciativa com esta necessidade</option>${I.map(i => `<option value="${esc(i.id)}">${esc(i.codigo)} ${esc(cut(i.titulo, 40))}</option>`).join('')}</select></td><td data-l="Justificativa"><input data-ch="soltaJ" data-id="${esc(n.id)}" value="${esc(priOf(n.id).just)}" aria-label="Justificativa de ${esc(n.codigo)}"${d}></td></tr>`).join('')}</tbody></table></div></section>` : '';
+  return `${hdrP('iniciativas')}<div class="kpis">${kpi(I.length, 'iniciativas')}${kpi((A.length - so.length) + '/' + A.length, 'necessidades agrupadas')}${kpi(so.length, 'fora de iniciativas')}${['run', 'grow', 'transform'].map(k => kpi(I.filter(i => i.rgt === k).length, RGT_S[k])).join('')}</div>
+<div class="toolbar"><button class="btn p" data-a="inicNova"${d}>Nova iniciativa</button><label class="btn">Importar iniciativas (planilha)<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="inicArq" class="sr"${d}></label><button class="btn" data-a="inicModelo">${S.dl ? 'Baixar' : 'Copiar'} modelo (CSV)</button></div>
+${sol}${I.map(card).join('') || '<p class="empty">Nenhuma iniciativa ainda. Crie a partir das necessidades acima ou importe uma planilha.</p>'}`;
+}
+const pnLinks = id => all('pnac').filter(p => p.acao === id).map(p => `<span class="tag">${esc(p.codigo || p.descricao || 'item')}</span>`).join('');
+function pnacTbl() {
+  const PN = all('pnac').sort(byCode), tot = PN.reduce((s, p) => s + (+p.custeio || 0) + (+p.invest || 0), 0);
+  const vin = p => ((S.c.inic.get(p.inic) || S.c.acao.get(p.acao) || {}).codigo) || '';
+  return tbl(['Código', 'Contrato', 'Descrição', 'RGT', 'Segmento', 'Exercício', 'Investimento', 'Custeio', 'Vínculo'], PN.map(p => [p.codigo || '', p.contrato || '', p.descricao || '', RGT_S[p.rgt || ''], p.segmento || '', p.ano || '', brl(p.invest), brl(p.custeio), vin(p)])) + tbl(['Classificação RGT', 'Valor', 'Participação'], ['run', 'grow', 'transform', ''].map(k => { const v = PN.filter(p => (p.rgt || '') === k).reduce((s, p) => s + (+p.custeio || 0) + (+p.invest || 0), 0); return [k ? RGT_S[k] : 'Sem classificação', brl(v), pct(v, tot) + '%']; }).filter(r => r[1] !== brl(0)));
+}
+function pnacHTML(lk) {
+  const PN = all('pnac').sort(byCode), d = dis(lk), V = all('pnacv').sort((a, b) => (b.versao || 0) - (a.versao || 0)), tot = PN.reduce((s, p) => s + (+p.custeio || 0) + (+p.invest || 0), 0);
+  const ops = modoI() ? {'': 'Nenhuma', ...Object.fromEntries(inics().map(i => [i.id, cut(`${i.codigo} ${i.titulo || ''}`, 60)]))} : acaoOpts();
+  const F = [['codigo', 'Código', 'txt'], ['contrato', 'Contrato', 'txt'], ['descricao', 'Descrição', 'ta'], ['rgt', 'RGT', 'sel', RGT_S], ['segmento', 'Segmento', 'txt'], ['ano', 'Exercício', 'sel', {'': 'A definir', ...Object.fromEntries(anos().map(y => [y, y]))}], ['invest', 'Investimento (R$)', 'num'], ['custeio', 'Custeio (R$)', 'num'], [modoI() ? 'inic' : 'acao', modoI() ? 'Iniciativa' : 'Ação', 'sel', ops]];
+  const rg = ['run', 'grow', 'transform'].map(k => [RGT_S[k], PN.filter(p => p.rgt === k).reduce((s, p) => s + (+p.custeio || 0) + (+p.invest || 0), 0)]);
+  return `<h2>Plano de contratações de TIC</h2><p class="note">${modoI() ? 'Neste perfil, o orçamento do PDTIC vem destes itens.' : 'Opcional: itens do plano de contratações (PCA), vinculados às ações de contratação. Não entram nos totais acima, que vêm das ações.'} Importe a planilha do sistema de contratações ou cadastre os itens. A cada revisão, registre uma versão antes de reimportar.</p>
+<div class="kpis">${kpi(PN.length, 'itens')}${kpi(brl(tot), 'total')}${rg.map(([l, v]) => kpi(pct(v, tot) + '%', l)).join('')}</div>
+<div class="toolbar"><label class="btn">Importar planilha<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="pnacArq" class="sr"${d}></label><button class="btn" data-a="pnacModelo">${S.dl ? 'Baixar' : 'Copiar'} modelo (CSV)</button>${PN.length ? `<button class="btn" data-a="pnacVersao"${d}>Registrar versão</button><button class="btn dn" data-a="pnacLimpar" data-c="Confirmar: excluir ${PN.length}"${d}>Excluir todos (${PN.length})</button>` : ''}</div>
+${grid('pnac', F, PN, {lock: lk, empty: 'Nenhum item cadastrado.', cls: 'tpn wide', cols: ['6.5em', '7em', '', '7em', '8em', '6.5em', '8.5em', '8.5em', '10em', '44px']})}${addBtnP('pnac', 'Adicionar item')}
+${V.length ? `<details><summary>Versões registradas (${V.length})</summary><ul class="tight">${V.map(v => `<li>v${esc(v.versao)} · ${esc(dt(v.data))} · ${esc(v.itens)} itens · ${esc(brl(v.total))}</li>`).join('')}</ul></details>` : ''}`;
+}
+const PVIEWS = {iniciativas: vIniciativas, criterios: vCriterios, priorizacao: vPriorizacao, metas: vMetas, pessoal: vPessoal, orcamento: vOrcamento, fatores: vFatores, riscos: vRiscos, minuta: vMinuta, aprovacao3: vAprovacao3, publicacao: vPublicacao};
 // ===== Preparação (1.1 a 1.8) =====
 const PAPEL = {coord: 'Coordenação', tic: 'Integrante da TIC', area: 'Representante de unidade', apoio: 'Apoio técnico', patrocinador: 'Patrocínio'};
 const TIPO_DOC = {lei: 'Lei', decreto: 'Decreto', portaria: 'Portaria ou instrução normativa', plano: 'Plano ou estratégia', guia: 'Guia ou manual', outro: 'Outro'};
@@ -1319,7 +1395,8 @@ const ultMed = (id, ate) => medicoes(id).find(x => !ate || String(x.data || '') 
 function acompKpi() {
   const AC = acoes().filter(a => exOf(a.id).status !== 'cancelada'), M = metas();
   const pctM = AC.length ? Math.round(AC.reduce((s, a) => s + (+exOf(a.id).pct || 0), 0) / AC.length) : 0;
-  return {AC, M, pctM, conc: AC.filter(a => exOf(a.id).status === 'concluida').length, atr: AC.filter(a => sitAcao(a)[1].includes('trasad')).length, exe: AC.reduce((s, a) => s + (+exOf(a.id).executado || 0), 0), pla: AC.reduce((s, a) => s + plan$(a), 0), semMed: M.filter(m => !medicoes(m.id).length).length, ating: M.filter(m => (ultMed(m.id) || {}).sit === 'atingida').length};
+  const IN = inicAt().filter(i => exOf(i.id).status !== 'cancelada');
+  return {IN, iConc: IN.filter(i => exOf(i.id).status === 'concluida').length, AC, M, pctM, conc: AC.filter(a => exOf(a.id).status === 'concluida').length, atr: AC.filter(a => sitAcao(a)[1].includes('trasad')).length, exe: AC.reduce((s, a) => s + (+exOf(a.id).executado || 0), 0), pla: AC.reduce((s, a) => s + plan$(a), 0), semMed: M.filter(m => !medicoes(m.id).length).length, ating: M.filter(m => (ultMed(m.id) || {}).sit === 'atingida').length};
 }
 function hdrA(k) {
   const [n, t, l] = HD[k], p = S.d.pub || {};
@@ -1328,7 +1405,7 @@ function hdrA(k) {
 }
 Object.assign(PST, {
   acomp: () => S.d.acomp ? ['ok', (PERIOD[acomp().per] || '').toLowerCase() + ', ' + periodos().length + ' períodos'] : ['', 'não definido'],
-  execucao: () => { const k = acompKpi(); if (!k.AC.length) return ['', 'sem ações']; return [k.atr ? 'pr' : (k.conc === k.AC.length ? 'ok' : 'pr'), k.atr ? k.atr + ' atrasadas' : k.pctM + '% executado']; },
+  execucao: () => { const k = acompKpi(); if (!k.AC.length) return modoI() && k.IN.length ? [k.iConc === k.IN.length ? 'ok' : 'pr', k.iConc + '/' + k.IN.length + ' iniciativas concluídas'] : ['', 'sem ações']; return [k.atr ? 'pr' : (k.conc === k.AC.length ? 'ok' : 'pr'), k.atr ? k.atr + ' atrasadas' : k.pctM + '% executado']; },
   medicao: () => { const k = acompKpi(); if (!k.M.length) return ['', 'sem metas']; return [k.semMed ? (k.semMed < k.M.length ? 'pr' : '') : 'ok', k.semMed ? k.semMed + ' sem medição' : k.ating + ' atingidas']; },
   relatorio: () => { const t = today(), d = +acomp().prazo || 15, venc = periodos().filter(p => new Date(new Date(p.fim + 'T12:00:00').getTime() + d * 864e5).toISOString().slice(0, 10) < t), f = venc.filter(p => !S.c.relat.has(p.id)).length; return [!S.c.relat.size && !venc.length ? '' : f ? 'pr' : 'ok', S.c.relat.size + ' enviados' + (f ? ', ' + f + ' pendentes' : '')]; },
   revisao: () => { const R = all('revisao'), p = R.filter(r => r.status === 'proposta').length; return [!R.length ? '' : p ? 'pr' : 'ok', (S.d.pub || {}).emRevisao ? 'revisão em andamento' : p ? p + ' propostas' : R.length + ' registradas']; },
@@ -1337,7 +1414,7 @@ Object.assign(PST, {
 function painelAcomp() {
   const k = acompKpi();
   return `<h2>Acompanhamento</h2><div class="metro">${metroHTML(['Monitoramento', 'Revisão e resultados'])}</div>
-<div class="kpis">${kpi(k.pctM + '%', 'execução média das ações')}${kpi(k.conc + '/' + k.AC.length, 'ações concluídas')}${kpi(k.atr, 'ações atrasadas')}${kpi(k.ating + '/' + k.M.length, 'metas atingidas')}${kpi(brl(k.exe), 'executado')}</div>`;
+<div class="kpis">${modoI() ? kpi(k.iConc + '/' + k.IN.length, 'iniciativas concluídas') : ''}${kpi(k.pctM + '%', 'execução média das ações')}${kpi(k.conc + '/' + k.AC.length, 'ações concluídas')}${kpi(k.atr, 'ações atrasadas')}${kpi(k.ating + '/' + k.M.length, 'metas atingidas')}${kpi(brl(k.exe), 'executado')}</div>`;
 }
 
 function vAcomp() {
@@ -1353,7 +1430,7 @@ function vExecucao() {
   const a2 = (a, key) => `data-ch="exec" data-id="${esc(a.id)}" data-k="${key}"`;
   const row = a => { const e = exOf(a.id), [c, t] = sitAcao(a); return `<tr><td data-l="Ação"><div><b>${esc(a.codigo)}</b> ${esc(cut(a.descricao, 70))}<br><span class="tag">${esc((mm.get(a.meta) || {}).codigo || '')}</span><span class="tag">até ${esc(dt(a.fim))}</span><span class="tag ${c}">${t}</span></div></td><td data-l="Situação"><select ${a2(a, 'status')} aria-label="Situação de ${esc(a.codigo)}" style="min-width:150px"${d}>${opt(EXST, e.status || 'nao_iniciada')}</select></td><td data-l="% executado"><input type="number" min="0" max="100" ${a2(a, 'pct')} value="${esc(e.pct ?? '')}" aria-label="Percentual" style="width:80px"${d}></td><td data-l="Início real"><input type="date" ${a2(a, 'iniReal')} value="${esc(e.iniReal)}" aria-label="Início real"${d}></td><td data-l="Término real"><input type="date" ${a2(a, 'fimReal')} value="${esc(e.fimReal)}" aria-label="Término real"${d}></td><td data-l="Executado (R$)"><input type="number" min="0" step="1000" ${a2(a, 'executado')} value="${esc(e.executado ?? '')}" aria-label="Valor executado" style="max-width:130px"${d}><br><span class="note">de ${brl(plan$(a))}</span></td><td data-l="Observação"><input ${a2(a, 'obs')} value="${esc(e.obs)}" aria-label="Observação"${d}></td></tr>`; };
   return `${hdrA('execucao')}<div class="kpis">${kpi(k.pctM + '%', 'execução média')}${kpi(k.conc + '/' + k.AC.length, 'concluídas')}${kpi(k.atr, 'atrasadas')}${kpi(brl(k.exe), 'executado de ' + brl(k.pla))}</div>
-${k.AC.length || acoes().length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ação</th><th>Situação</th><th>%</th><th>Início real</th><th>Término real</th><th>Executado</th><th>Observação</th></tr></thead><tbody>${acoes().map(row).join('')}</tbody></table></div>` : '<p class="empty">Sem ações no planejamento (3.3).</p>'}`;
+${modoI() ? inicExecHTML(d) : ''}${k.AC.length || acoes().length ? `<div class="scroll"><table class="stack"><thead><tr><th>Ação</th><th>Situação</th><th>%</th><th>Início real</th><th>Término real</th><th>Executado</th><th>Observação</th></tr></thead><tbody>${acoes().map(row).join('')}</tbody></table></div>` : '<p class="empty">Sem ações no planejamento (3.3).</p>'}`;
 }
 function vMedicao() {
   const M = metas(), AC = acoes(), d = dis(ro());
@@ -1372,7 +1449,7 @@ function acBody(p) {
   const R = all('risco').filter(x => nivel(x) >= 15);
   return `<h1>Relatório de acompanhamento do PDTIC</h1><p><b>${esc(c.orgao || '')}</b> · ${esc(c.ciclo || '')} · período ${esc(p.label)} (${esc(dt(p.ini))} a ${esc(dt(p.fim))})</p>
 <h2>1. Visão geral</h2><p>Execução média das ações: ${k.pctM}%. Ações concluídas: ${k.conc} de ${k.AC.length}. Ações atrasadas: ${k.atr}. Valor executado: ${esc(brl(k.exe))} de ${esc(brl(k.pla))} planejados. Metas atingidas: ${k.ating} de ${k.M.length}.</p>
-<h2>2. Metas</h2>${tbl(['Meta', 'Indicador', 'Alvo', 'Medição até o período', 'Situação'], metas().map(m => { const u = ultMed(m.id, p.fim) || {}; return [`${m.codigo} ${m.descricao || ''}`, m.indicador || '', m.alvo || '', u.valor ? `${u.valor} (${dt(u.data)})` : 'Sem medição', MSIT[u.sit] || '']; }))}
+${modoI() ? '<h3>Iniciativas priorizadas</h3>' + tbl(['Iniciativa', 'Responsável', 'Situação', '%', 'Observação'], inicAt().sort(byCode).map(i => { const e = exOf(i.id); return [`${i.codigo} ${i.titulo || ''}`, i.resp || '', EXST[e.status || 'nao_iniciada'], (+e.pct || 0) + '%', e.obs || '']; })) : ''}<h2>2. Metas</h2>${tbl(['Meta', 'Indicador', 'Alvo', 'Medição até o período', 'Situação'], metas().map(m => { const u = ultMed(m.id, p.fim) || {}; return [`${m.codigo} ${m.descricao || ''}`, m.indicador || '', m.alvo || '', u.valor ? `${u.valor} (${dt(u.data)})` : 'Sem medição', MSIT[u.sit] || '']; }))}
 <h2>3. Ações</h2>${tbl(['Ação', 'Meta', 'Prazo', 'Situação', '%', 'Executado', 'Observação'], acoes().map(a => { const e = exOf(a.id); return [`${a.codigo} ${a.descricao || ''}`, (mm.get(a.meta) || {}).codigo || '', dt(a.fim), sitAcao(a)[1], (+e.pct || 0) + '%', brl(e.executado), e.obs || '']; }))}
 <h2>4. Riscos altos</h2>${tbl(['Risco', 'Nível', 'Resposta', 'Plano'], R.map(x => [x.descricao, nivel(x), RESP[x.resposta] || '', x.plano || '']))}
 <h2>5. Encaminhamentos</h2>${para(r.encaminhamentos) || '<p><i>A registrar após a reunião do Comitê.</i></p>'}`;
@@ -1396,13 +1473,13 @@ ${(p.hist || []).length ? `<h2>Versões publicadas</h2><ul class="tight">${[...p
 }
 function rrBody() {
   const c = cfg(), k = acompKpi(), a = S.d.acomp || {}, nm = new Map(all('nec').map(n => [n.id, n]));
-  const AV = acoes().map(x => avalRec('rr', x)), pend = AV.filter(r => r.status !== 'concluida' || ANT_GERA.has(r.decisao));
+  const AV = rrItems().map(x => avalRec('rr', x)), pend = AV.filter(r => r.status !== 'concluida' || ANT_GERA.has(r.decisao));
   const cnt = (M, k) => Object.entries(M).map(([v, t]) => [t, AV.filter(r => (r[k] || []).includes(v)).length]).filter(x => x[1]);
   return `<h1>Relatório de resultados do PDTIC</h1><p><b>${esc(c.orgao || '')}</b> · ${esc(c.ciclo || '')} · vigência ${esc(dt(c.inicio))} a ${esc(dt(c.fim))}${a.rrData ? ' · emitido em ' + esc(dt(a.rrData)) : ''}</p>
-<h2>1. Síntese</h2><p>Metas atingidas: ${k.ating} de ${k.M.length}. Ações concluídas: ${k.conc} de ${k.AC.length}, com execução média de ${k.pctM}%. Valor executado: ${esc(brl(k.exe))} de ${esc(brl(k.pla))} planejados.</p>
+<h2>1. Síntese</h2><p>${modoI() ? `Iniciativas priorizadas concluídas: ${k.iConc} de ${k.IN.length}. ` : ''}Metas atingidas: ${k.ating} de ${k.M.length}. Ações concluídas: ${k.conc} de ${k.AC.length}, com execução média de ${k.pctM}%. Valor executado: ${esc(brl(k.exe))} de ${esc(brl(k.pla))} planejados.</p>
 <h2>2. Resultado das metas</h2>${tbl(['Meta', 'Necessidades', 'Alvo', 'Resultado final', 'Situação'], metas().map(m => { const u = ultMed(m.id) || {}; return [`${m.codigo} ${m.descricao || ''}`, (m.necs || []).map(i => (nm.get(i) || {}).codigo).filter(Boolean).join(', '), m.alvo || '', u.valor || '', MSIT[u.sit] || 'Sem medição']; }))}
 <h2>3. Resultado das ações</h2>${tbl(['Ação', 'Situação', '%', 'Executado', 'Planejado'], acoes().map(x => { const e = exOf(x.id); return [`${x.codigo} ${x.descricao || ''}`, EXST[e.status || 'nao_iniciada'], (+e.pct || 0) + '%', brl(e.executado), brl(plan$(x))]; }))}
-<h2>4. Avaliação final e pendências para o próximo ciclo</h2>${tbl(['Ação', 'Situação final', 'Motivos', 'Recomendação', 'Demandas pendentes'], pend.map(r => [`${r.codigo} ${r.descricao || ''}`, ANT_ST[r.status] || '', lbls(ANT_MOT, r.motivos), ANT_DEC[r.decisao] || '', itensDe(r.pendencias).join('; ')]))}${cnt(ANT_RES, 'resultados').length ? '<h3>Resultados e benefícios</h3>' + tbl(['Resultado', 'Ações'], cnt(ANT_RES, 'resultados')) : ''}${cnt(ANT_MOT, 'motivos').length ? '<h3>Motivos de não conclusão</h3>' + tbl(['Motivo', 'Ações'], cnt(ANT_MOT, 'motivos')) : ''}
+<h2>4. Avaliação final e pendências para o próximo ciclo</h2>${tbl([modoI() ? 'Iniciativa' : 'Ação', 'Situação final', 'Motivos', 'Recomendação', 'Demandas pendentes'], pend.map(r => [`${r.codigo} ${r.descricao || ''}`, ANT_ST[r.status] || '', lbls(ANT_MOT, r.motivos), ANT_DEC[r.decisao] || '', itensDe(r.pendencias).join('; ')]))}${cnt(ANT_RES, 'resultados').length ? '<h3>Resultados e benefícios</h3>' + tbl(['Resultado', 'Ações'], cnt(ANT_RES, 'resultados')) : ''}${cnt(ANT_MOT, 'motivos').length ? '<h3>Motivos de não conclusão</h3>' + tbl(['Motivo', 'Ações'], cnt(ANT_MOT, 'motivos')) : ''}
 <h2>5. Lições aprendidas</h2>${para(a.licoes) || '<p><i>A registrar.</i></p>'}`;
 }
 function vResultados() {
@@ -1410,10 +1487,10 @@ function vResultados() {
   return `${hdrA('resultados')}${fim && today() < fim ? `<p class="note">A vigência termina em ${esc(dt(fim))}. Até lá, este relatório é uma prévia.</p>` : ''}<div class="kpis">${kpi(k.ating + '/' + k.M.length, 'metas atingidas')}${kpi(k.conc + '/' + k.AC.length, 'ações concluídas')}${kpi(k.pctM + '%', 'execução média')}${kpi(brl(k.exe), 'executado')}</div>
 <section class="card"><h2>Lições aprendidas</h2><textarea rows="4" data-dk="acomp" data-k="licoes" aria-label="Lições aprendidas"${d}>${esc(a.licoes)}</textarea><div class="g2"><div><label class="f" for="rr-data">Data de emissão do RR-PDTIC</label><input type="date" id="rr-data" data-dk="acomp" data-k="rrData" value="${esc(a.rrData)}"${dis(ro() || !S.admin)}></div></div></section>
 <div class="toolbar"><button class="btn p" data-a="rrPrev">${S.prev ? 'Fechar a visualização' : 'Visualizar o relatório'}</button>${S.dl ? '<button class="btn" data-a="rrDl">Baixar RR-PDTIC (HTML)</button><button class="btn" data-a="rrJson">Baixar pendências para o próximo ciclo (JSON)</button>' : '<button class="btn" data-a="rrCp">Copiar RR-PDTIC (HTML)</button>'}</div>
-${S.prev ? `<article class="minprev">${rrBody()}</article>` : ''}<h2>Avaliação final das ações</h2><p class="note">A mesma classificação da atividade 2.1: o próximo ciclo importa este resultado sem retrabalho. A situação final parte da execução registrada em 4.2 e pode ser ajustada.</p>${acoes().length ? avalTbl('rr', acoes().sort(byCode), d) : '<p class="empty">Sem ações no plano.</p>'}<p class="note">No próximo ciclo, importe o arquivo de pendências na atividade 2.1 (PDTIC anterior).</p>`;
+${S.prev ? `<article class="minprev">${rrBody()}</article>` : ''}<h2>Avaliação final ${modoI() ? 'das iniciativas' : 'das ações'}</h2><p class="note">A mesma classificação da atividade 2.1: o próximo ciclo importa este resultado sem retrabalho. A situação final parte da execução registrada em 4.2 e pode ser ajustada.</p>${rrItems().length ? avalTbl('rr', rrItems(), d) : `<p class="empty">Sem ${modoI() ? 'iniciativas priorizadas' : 'ações'} no plano.</p>`}<p class="note">No próximo ciclo, importe o arquivo de pendências na atividade 2.1 (PDTIC anterior).</p>`;
 }
 function rrJSON() {
-  return JSON.stringify({formato: 'pdticreator-rr', versao: 2, orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', gerado: now(), licoes: (S.d.acomp || {}).licoes || '', itens: acoes().map(a => { const r = avalRec('rr', a), e = exOf(a.id); return {codigo: a.codigo, descricao: a.descricao || '', responsavel: a.resp || '', status: r.status, execucao: Math.max(0, Math.min(100, +e.pct || 0)), justificativa: r.justificativa, pendencias: r.pendencias, motivos: r.motivos, resultados: r.resultados, decisao: r.decisao}; })}, null, 1);
+  return JSON.stringify({formato: 'pdticreator-rr', versao: 2, orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', gerado: now(), licoes: (S.d.acomp || {}).licoes || '', itens: rrItems().map(a => { const r = avalRec('rr', a), e = exOf(a.id); return {codigo: a.codigo, descricao: a.descricao || '', responsavel: a.resp || '', status: r.status, execucao: Math.max(0, Math.min(100, +e.pct || 0)), justificativa: r.justificativa, pendencias: r.pendencias, motivos: r.motivos, resultados: r.resultados, decisao: r.decisao}; })}, null, 1);
 }
 
 const setExec = (id, patch) => S.c.exec.has(id) ? upd('exec', id, patch) : put('exec', id, patch);
@@ -1846,6 +1923,56 @@ async function askJSON(prompt) { const r = await S.ai(prompt, {modelTier: 'defau
 function aiErr(e) { const c = e && e.code; if (c === 'not_granted') { S.ai = null; toast('IA não autorizada nesta visualização'); } else if (c === 'rate_limited') toast('A IA está ocupada; tente de novo em instantes'); else toast('A IA não respondeu como esperado' + (c ? ` (${c})` : '')); }
 
 const ACT = {}, CH = {};
+// --- iniciativas e plano de contratações
+function guessCols(head, spec) { const h = head.map(norm), used = new Set(), m = {}; for (const [k, syn] of spec) { const i = h.findIndex((x, j) => !used.has(j) && x && syn.some(s2 => x === s2 || (s2.length > 2 && x.includes(s2)))); if (i >= 0) { m[k] = i; used.add(i); } } return m; }
+function tabela(rows) { rows = (rows || []).map(r => r.map(x => String(x ?? '').trim())).filter(r => r.some(Boolean)); const hi = rows.findIndex(r => r.filter(Boolean).length >= 2); return hi < 0 ? null : {head: rows[hi], body: rows.slice(hi + 1, hi + 1001)}; }
+const brNum = v => { let t = String(v ?? '').replace(/[R$\s]/g, ''); if (!t || /^-+$/.test(t)) return ''; if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (t.split('.').length > 2) t = t.replace(/\./g, ''); const n = +t; return isNaN(n) ? '' : Math.round(n * 100) / 100; };
+const rgtDe = v => { const x = norm(v); return /transf/.test(x) ? 'transform' : /grow/.test(x) ? 'grow' : /run/.test(x) ? 'run' : ''; };
+const nextInic = () => 'I-' + String(Math.max(0, ...all('inic').map(i => /^I-\d+$/.test(i.codigo || '') ? +i.codigo.slice(2) : 0)) + 1).padStart(2, '0');
+async function inicAdd(base) { const id = nid(); S.focus = {id: `f-inic-${id}-titulo`, t: Date.now()}; await put('inic', id, {codigo: nextInic(), titulo: '', escopo: '', resp: '', gerente: '', rgt: '', necs: [], ...base}); return id; }
+async function inicSet(nec, iid) {
+  for (const i of all('inic')) if (i.id !== iid && (i.necs || []).includes(nec)) await upd('inic', i.id, {necs: i.necs.filter(x => x !== nec)});
+  const i = S.c.inic.get(iid); if (i && !(i.necs || []).includes(nec)) await upd('inic', iid, {necs: [...(i.necs || []), nec]});
+}
+PACT.inicNova = () => inicAdd({});
+PACT.inicNecDel = b => { const i = S.c.inic.get(b.dataset.id); if (i) return upd('inic', b.dataset.id, {necs: (i.necs || []).filter(x => x !== b.dataset.n)}); };
+PCH.inicNec = (el, v) => v ? inicSet(v, el.dataset.id) : null;
+PCH.necInic = async (el, v) => { if (!v) return; const n = S.c.nec.get(el.dataset.n); if (v === '+') { await inicAdd({titulo: n ? cut(n.titulo, 200) : '', necs: [el.dataset.n]}); return; } return inicSet(el.dataset.n, v); };
+PCH.soltaJ = (el, v) => setPri(el.dataset.id, {dec: String(v).trim() ? 'nao' : '', just: cut(v, 400)});
+PACT.addMetaI = b => { const i = S.c.inic.get(b.dataset.i); if (i) return criarMeta({inic: b.dataset.i, necs: inicNecs(i).map(n => n.id), descricao: i.titulo || ''}); };
+PACT.inicModelo = () => { const t = csv([['Código', 'Título', 'Escopo', 'Área responsável', 'Gerente', 'RGT', 'Necessidades'], ['TI-PTM.Nuvem', 'Descontinuar salas técnicas de TIC das unidades', 'Migrar file servers e controladores de domínio para a nuvem', 'Infraestrutura', '', 'Transform', 'N-012, N-031']]); return S.dl ? save('modelo-iniciativas.csv', t) : copyText(t); };
+PCH.inicArq = async el => {
+  const f = el.files && el.files[0]; el.value = ''; if (!f) return; const T = tabela(await lerPlanilha(f)); if (!T) { toast('A planilha não tem uma tabela reconhecível'); return; }
+  const m = guessCols(T.head, [['escopo', ['escopo', 'descricao']], ['resp', ['area responsavel', 'responsavel']], ['gerente', ['gerente']], ['rgt', ['rgt']], ['necs', ['necessidades', 'necessidade']], ['titulo', ['titulo', 'iniciativa', 'nome']], ['codigo', ['codigo', 'id', 'cod']]]);
+  if (m.titulo === undefined) { toast('Não encontrei a coluna com o título da iniciativa'); return; }
+  const g = (r, k) => m[k] !== undefined ? String(r[m[k]] ?? '').trim() : '', byCod = new Map(all('nec').map(n => [norm(n.codigo), n.id])), ex = new Map(all('inic').map(i => [norm(i.codigo), i]));
+  let n = 0, v = 0;
+  for (const r of T.body) {
+    const t = g(r, 'titulo'); if (!t) continue;
+    const cod = cut(g(r, 'codigo'), 40), data = {titulo: cut(t, 200), escopo: cut(g(r, 'escopo'), 2000), resp: cut(g(r, 'resp'), 120), gerente: cut(g(r, 'gerente'), 120), rgt: rgtDe(g(r, 'rgt'))}, old = cod && ex.get(norm(cod));
+    let id; if (old) { id = old.id; await upd('inic', id, data); } else id = await inicAdd(cod ? {...data, codigo: cod} : data);
+    for (const nc of g(r, 'necs').split(/[\s,;]+/).map(x => byCod.get(norm(x))).filter(Boolean)) { await inicSet(nc, id); v++; }
+    if (++n % 15 === 0) await sleep(300);
+  }
+  S.focus = null; toast(`${n} iniciativas importadas${v ? `, ${v} necessidades agrupadas` : ''}`);
+};
+PACT.pnacModelo = () => { const t = csv([['Código', 'Contrato', 'Descrição', 'RGT', 'Segmento beneficiado', 'Exercício', 'Investimento', 'Custeio', modoI() ? 'Iniciativa' : 'Ação'], ['PC.83', 'CT 74/2023', 'Datacenter primário', 'Run', 'Toda a organização', anos()[0], '', '2.018.583,00', ''], ['DP.120', '', 'Gerenciador de API', 'Transform', 'TIC', anos()[0], '', '198.000,00', '']]); return S.dl ? save('modelo-plano-contratacoes.csv', t) : copyText(t); };
+PCH.pnacArq = async el => {
+  const f = el.files && el.files[0]; el.value = ''; if (!f) return; const T = tabela(await lerPlanilha(f)); if (!T) { toast('A planilha não tem uma tabela reconhecível'); return; }
+  const m = guessCols(T.head, [['contrato', ['contrato', 'instrumento']], ['rgt', ['rgt', 'run grow']], ['segmento', ['segmento', 'beneficiad', 'demandante']], ['invest', ['investimento', 'invest', 'capital']], ['custeio', ['custeio', 'corrente']], ['ano', ['exercicio', 'ano']], ['vinc', ['iniciativa', 'acao', 'vinculo']], ['descricao', ['descricao', 'objeto', 'solucao', 'titulo']], ['codigo', ['codigo', 'cod', 'item', 'id']]]);
+  if (m.descricao === undefined && m.codigo === undefined) { toast('Não encontrei as colunas de código ou descrição'); return; }
+  const g = (r, k) => m[k] !== undefined ? String(r[m[k]] ?? '').trim() : '', ys = anos(), vin = new Map((modoI() ? all('inic') : all('acao')).map(x => [norm(x.codigo), x.id]));
+  let n = 0;
+  for (const r of T.body) {
+    const cod = g(r, 'codigo'), ds = g(r, 'descricao'); if (!cod && !ds) continue;
+    const y = (g(r, 'ano').match(/\d{4}/) || [])[0] || ys[0], vi = vin.get(norm(g(r, 'vinc'))) || '';
+    await put('pnac', nid(), {codigo: cut(cod, 40), contrato: cut(g(r, 'contrato'), 60), descricao: cut(ds, 400), rgt: rgtDe(g(r, 'rgt')), segmento: cut(g(r, 'segmento'), 120), ano: y, invest: brNum(g(r, 'invest')), custeio: brNum(g(r, 'custeio')), [modoI() ? 'inic' : 'acao']: vi});
+    if (++n % 15 === 0) await sleep(300);
+  }
+  toast(`${n} itens importados no plano de contratações`);
+};
+PACT.pnacVersao = async () => { const PN = all('pnac').sort(byCode), versao = Math.max(0, ...all('pnacv').map(x => +x.versao || 0)) + 1; await put('pnacv', nid(), {versao, data: today(), itens: PN.length, total: PN.reduce((s, p) => s + (+p.custeio || 0) + (+p.invest || 0), 0), snapshot: PN.map(({id, ...x}) => x)}); toast(`Versão ${versao} do plano de contratações registrada`); };
+PACT.pnacLimpar = async () => { const old = all('pnac'); let n = 0; for (const r of old) { await del('pnac', r.id); if (++n % 15 === 0) await sleep(300); } toast(`${n} itens excluídos`, async () => { let k = 0; for (const {id, ...x} of old) { await put('pnac', id, x); if (++k % 15 === 0) await sleep(300); } }); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };
