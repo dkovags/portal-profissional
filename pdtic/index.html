@@ -168,7 +168,7 @@ code{font-size:13px;overflow-wrap:anywhere}
 .mcard{border:1px solid var(--ln);border-radius:8px;padding:16px;margin:16px 0;background:var(--bg)}.mcard .mh{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mcard .mh b{font-size:18px;color:var(--pri2)}
 .minprev{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:24px;max-height:70vh;overflow:auto}.minprev h1{font-size:26px}.minprev h2{font-size:20px;margin-top:24px}.minprev table{border-collapse:collapse;width:100%;font-size:13px}.minprev th,.minprev td{border:1px solid var(--ln);padding:4px 6px;text-align:left;vertical-align:top}
 .sec{border-top:1px solid var(--ln);padding:12px 0}.sec .sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-table.stack td textarea{min-width:220px}main:has(table.wide){max-width:1600px}table.tant{table-layout:fixed;min-width:880px}table.tant .nl{margin-top:6px}table.tant .nl a{display:inline-block;padding:4px 2px;font-weight:600}table.tant td textarea{min-width:0;field-sizing:content;min-height:64px;max-height:14em}table.tant td{vertical-align:top}table.tant td .btn.s{width:100%}table.tant .x{min-width:40px}@media(max-width:600px){table.tant,table.tant tbody{display:block;min-width:0}table.tant colgroup{display:none}table.tant td textarea{field-sizing:fixed;width:100%;max-height:none}table.tant .nl{grid-column:2}}.mx i{min-height:34px;display:flex;align-items:center;justify-content:center}.toolbar .btn{max-width:100%;white-space:normal;text-align:center}
+table.stack td textarea{min-width:220px}main:has(table.wide){max-width:1600px}table.tant{table-layout:fixed;min-width:960px}table.tant .nl{margin-top:6px}table.tant .nl a{display:inline-block;padding:4px 2px;font-weight:600}table.tant td textarea{min-width:0;field-sizing:content;min-height:64px;max-height:14em}table.tant td{vertical-align:top}table.tant td .btn.s{width:100%}table.tant .x{min-width:40px}table.tant td>select,table.tant td>input{font-size:14px;padding-left:8px;padding-right:4px}tr.det td{padding:0 6px 10px;border-bottom:1px solid var(--ln)}tr.det summary{font-size:14px;margin:0}tr.det summary .note{font-weight:400}table.tant tbody tr:not(.det) td{border-bottom:0}.avd{padding:10px 0 4px}.avd .g2,.avd .g3{margin:6px 0}fieldset.ck{border:1px solid var(--ln);border-radius:6px;padding:6px 12px 10px;margin:0}fieldset.ck legend{font-size:13px;color:var(--mut);font-weight:600;padding:0 4px}fieldset.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));column-gap:12px}fieldset.ck legend{grid-column:1/-1}fieldset.ck label{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}@media(max-width:600px){table.tant tr.det td{display:block}table.tant,table.tant tbody{display:block;min-width:0}table.tant colgroup{display:none}table.tant td textarea{field-sizing:fixed;width:100%;max-height:none}table.tant .nl{grid-column:2}}.mx i{min-height:34px;display:flex;align-items:center;justify-content:center}.toolbar .btn{max-width:100%;white-space:normal;text-align:center}
 .gr{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:12px;align-items:center;margin:8px 0;font-size:14px}.gr small{display:block;color:var(--mut);font-size:12px}.gt{position:relative;height:16px;background:var(--sf2);border-radius:4px}.gt i{position:absolute;top:0;bottom:0;background:var(--pri);border-radius:4px;min-width:6px}.gt i.mk{background:var(--fo)}
 tr.on td{background:var(--sf2)}details summary{cursor:pointer;color:var(--pri);font-weight:600;margin-top:8px}
 @media(max-width:900px){.grp.ph{display:none}.gr{grid-template-columns:1fr}}
@@ -347,15 +347,25 @@ const OBJ_ORIG = {PEI: 'PEI do órgão', EFGD: 'EFGD 2024 a 2027', PTD: 'Plano d
 const QUAD = [['forca', 'Forças', 'Ambiente interno'], ['fraqueza', 'Fraquezas', 'Ambiente interno'], ['oportunidade', 'Oportunidades', 'Ambiente externo'], ['ameaca', 'Ameaças', 'Ambiente externo']];
 const QN = Object.fromEntries(QUAD.map(q => [q[0], q[1]]));
 const DEC = {aprovado: 'Aprovado', aprovado_ressalvas: 'Aprovado com ressalvas', devolvido: 'Devolvido à equipe'};
-const ANT_ST = {concluida: 'Concluída', parcial: 'Parcial', nao_iniciada: 'Não iniciada', cancelada: 'Cancelada'};
-const ANT_DEC = {'': 'A decidir', transportar: 'Transportar', reformular: 'Reformular', descartar: 'Descartar'};
-const F_ANT = [['codigo', 'Código', 'txt'], ['descricao', 'Meta ou ação', 'ta'], ['status', 'Situação', 'sel', ANT_ST], ['execucao', 'Execução (%)', 'num'], ['justificativa', 'Justificativa', 'ta'], ['decisao', 'Destino', 'sel', ANT_DEC]];
+// Avaliação de iniciativas, metas e ações (2.1 e RR-PDTIC em 4.6): mesma classificação nos dois pontos
+const ANT_ST = {'': 'A avaliar', concluida: 'Concluída', concluida_pend: 'Concluída com pendências', execucao: 'Em execução', nao_iniciada: 'Não iniciada (backlog)', suspensa: 'Suspensa por restrição', cancelada: 'Cancelada ou substituída', absorvida: 'Absorvida pela operação', fora: 'Fora de escopo ou não reconhecida', seminfo: 'Sem informação suficiente'};
+const ANT_MOT = {restricao_orc: 'Restrição orçamentária', pessoal: 'Insuficiência de pessoal', contratacao: 'Contratação pendente', dep_externa: 'Dependência externa', prioridade: 'Mudança de prioridade', nao_formalizada: 'Demanda não formalizada', nao_reconhecida: 'Iniciativa não reconhecida pela área', escopo: 'Mudança ou redução de escopo', substituicao: 'Substituição por outra solução', continuidade: 'Continuidade operacional ou evolução permanente'};
+const ANT_RES = {producao: 'Sistema ou módulo em produção', migracao: 'Modernização ou migração concluída', ciber: 'Redução de risco de cibersegurança', atendimento: 'Melhoria do atendimento ao usuário', conformidade: 'Conformidade normativa', obsoleta: 'Desativação de tecnologia obsoleta', cobertura: 'Ampliação de cobertura ou integração', economia: 'Economia ou eficiência operacional'};
+const ANT_DEC = {'': 'A decidir', continuar: 'Continuar no próximo ciclo', replanejar: 'Replanejar escopo e prazo', formalizar: 'Formalizar projeto', consolidar: 'Substituir ou consolidar', sustentacao: 'Incorporar à sustentação', encerrar: 'Encerrar formalmente', cancelar: 'Cancelar por perda de objeto'};
+const ANT_GERA = new Set(['continuar', 'replanejar', 'formalizar', 'consolidar']);
+const ANT_PRIO = {'': '–', sim: 'Prioritária', nao: 'Não prioritária'};
+const ANT_OK = ['concluida', 'concluida_pend'];
+// registros gravados antes da nova classificação
+const antSt = i => ({parcial: 'execucao'})[i.status] ?? i.status ?? '';
+const antDec = i => ({transportar: 'continuar', reformular: 'replanejar', descartar: 'cancelar'})[i.decisao] ?? i.decisao ?? '';
+const antSem = it => it.filter(i => !antDec(i) && antSt(i) !== 'concluida').length;
+const lbls = (M, a) => (Array.isArray(a) ? a : []).map(k => M[k]).filter(Boolean).join('; ');
 const F_OBJ = [['codigo', 'Código', 'txt'], ['descricao', 'Objetivo', 'ta'], ['origem', 'Origem', 'sel', OBJ_ORIG]];
 const F_PES = [['perfil', 'Perfil', 'txt'], ['vinculo', 'Vínculo', 'sel', {servidor: 'Servidor', terceirizado: 'Terceirizado', estagiario: 'Estagiário', outro: 'Outro'}], ['qtd', 'Pessoas', 'num'], ['horas', 'Horas úteis/ano', 'num'], ['proj', '% em projetos', 'num']];
 const F_CON = [['numero', 'Contrato', 'txt'], ['objeto', 'Objeto', 'ta'], ['fornecedor', 'Fornecedor', 'txt'], ['termino', 'Término', 'date'], ['valor', 'Valor anual (R$)', 'num']];
 const F_ATI = [['nome', 'Sistema ou ativo', 'txt'], ['tipo', 'Tipo', 'sel', {sistema: 'Sistema', infraestrutura: 'Infraestrutura'}], ['situacao', 'Situação', 'sel', {uso: 'Em uso, sem problemas', suporte: 'Sem suporte do fabricante', responsavel: 'Sem responsável técnico', obsoleto: 'Obsoleto'}]];
 const F_CAMP = [['tecnica', 'Técnica', 'sel', {formulario: 'Formulário', entrevista: 'Entrevista', oficina: 'Oficina'}], ['responsavel', 'Responsável', 'txt'], ['prazo', 'Prazo', 'date'], ['status', 'Situação', 'sel', {planejada: 'Planejada', andamento: 'Em andamento', concluida: 'Concluída'}]];
-const DEF = {ant: {status: 'parcial', execucao: 0, decisao: ''}, obj: {origem: 'PEI'}, pes: {vinculo: 'servidor', qtd: 1, horas: 1600, proj: 30}, con: {}, ati: {tipo: 'sistema', situacao: 'uso'}, camp: {tecnica: 'formulario', status: 'planejada'}};
+const DEF = {ant: {status: '', execucao: '', decisao: ''}, obj: {origem: 'PEI'}, pes: {vinculo: 'servidor', qtd: 1, horas: 1600, proj: 30}, con: {}, ati: {tipo: 'sistema', situacao: 'uso'}, camp: {tecnica: 'formulario', status: 'planejada'}};
 const FIRST = {ant: 'codigo', obj: 'codigo', pes: 'perfil', con: 'numero', ati: 'nome', camp: 'unidade'};
 
 const COLS = ['obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
@@ -444,8 +454,8 @@ function checks() {
 function capCalc() {
   const ys = anos(), cap = S.d.cap || {}, A = cap.anos || {};
   const base = Math.round(all('pes').reduce((a, p) => a + (+p.qtd || 0) * (+p.horas || 0) * (+p.proj || 0) / 100, 0));
-  const it = all('ant').filter(i => i.status !== 'cancelada');
-  const sug = it.length ? pct(it.filter(i => i.status === 'concluida').length, it.length) : 70;
+  const it = all('ant').filter(i => !['cancelada', 'fora', 'seminfo', ''].includes(antSt(i)));
+  const sug = it.length ? pct(it.filter(i => ANT_OK.includes(antSt(i))).length, it.length) : 70;
   const fh = cap.fator !== undefined && cap.fator !== '' ? +cap.fator : sug;
   const row = y => ({h: A[y] && A[y].horas !== undefined && A[y].horas !== '' ? +A[y].horas : base, c: +(A[y] || {}).custeio || 0, i: +(A[y] || {}).invest || 0, n: +(A[y] || {}).contr || 0});
   const tot = ys.reduce((s, y) => { const r = row(y); s.h += r.h; s.r += r.c + r.i; s.n += r.n; return s; }, {h: 0, r: 0, n: 0});
@@ -470,7 +480,7 @@ function stat(key) {
   if (PST[key]) return PST[key]();
   const A = ativas();
   switch (key) {
-    case 'anterior': { if ((S.d.anterior || {}).sem) return ['ok', 'sem PDTIC anterior']; const it = all('ant'); if (!it.length) return ['', 'não iniciado']; const sem = it.filter(i => i.status !== 'concluida' && !i.decisao).length; return [sem ? 'pr' : 'ok', sem ? sem + ' sem destino' : it.length + ' itens avaliados']; }
+    case 'anterior': { if ((S.d.anterior || {}).sem) return ['ok', 'sem PDTIC anterior']; const it = all('ant'); if (!it.length) return ['', 'não iniciado']; const sem = antSem(it); return [sem ? 'pr' : 'ok', sem ? sem + ' sem destino' : it.length + ' itens avaliados']; }
     case 'referencial': { const t = S.d.tic || {}, o = all('obj').filter(x => x.origem === 'TIC').length; return [t.missao && t.visao && o ? 'ok' : (t.missao || t.visao || o ? 'pr' : ''), o + ' objetivos de TIC']; }
     case 'organizacao': { const p = S.c.pes.size, c = S.c.con.size, a = S.c.ati.size; return [p && (c || a) ? 'ok' : (p || c || a ? 'pr' : ''), (p + c + a) + ' registros']; }
     case 'swot': { const q = QUAD.map(([k]) => all('swot').filter(s => s.q === k).length); return [q.every(Boolean) ? 'ok' : (q.some(Boolean) ? 'pr' : ''), q.reduce((a, b) => a + b, 0) + ' fatores']; }
@@ -502,7 +512,7 @@ function bars(rows, f = num) { if (!rows.length) return '<p class="note">Sem dad
 function checkList(ch) { return `<ul class="chk">${ch.map(c => { const sv = c.n ? ({b: ['er', 'Bloqueante'], a: ['wa', 'Alerta'], i: ['', 'Informativo']})[c.sev] : ['ok', 'OK']; return `<li><span class="tag ${sv[0]}">${sv[1]}</span> <b>${c.c}</b> ${esc(c.t)}${c.n ? ` · <a href="#${c.go}">${c.n} ${c.n > 1 ? 'casos' : 'caso'}</a>` : ''}</li>`; }).join('')}</ul>`; }
 const exBanner = () => exCount() ? '<p class="banner">Os dados abertos são de exemplo (Órgão Exemplo). Edite à vontade ou remova-os em <a href="#configuracao">Configuração</a> para começar o diagnóstico real.</p>' : '';
 const HD = {
-  anterior: ['2.1', 'Resultados do PDTIC anterior', 'Avalie o que o ciclo anterior entregou e decida o destino de cada pendência: transportar, reformular ou descartar. Insumo: Relatório de Resultados (RR-PDTIC).'],
+  anterior: ['2.1', 'Resultados do PDTIC anterior', 'Avalie o que o ciclo anterior entregou: situação final, motivos, resultados e a recomendação para o próximo ciclo. Insumo: Relatório de Resultados (RR-PDTIC) ou a planilha de avaliação.'],
   referencial: ['2.2', 'Referencial estratégico de TIC', 'Revise missão, visão, valores e objetivos de TIC e mantenha o catálogo de objetivos usado no alinhamento (2.13).'],
   organizacao: ['2.3', 'Organização da TIC', 'Registre pessoas, contratos, sistemas e ativos. Contratos que vencem na vigência e ativos com problema viram necessidades candidatas.'],
   swot: ['2.4', 'Análise SWOT da TIC', 'Forças e fraquezas do ambiente interno; oportunidades e ameaças do externo. Fatores relevantes podem virar necessidades.'],
@@ -550,11 +560,44 @@ ${painelPrep()}<h2>Diagnóstico</h2><div class="metro">${metroHTML()}</div>
 }
 function vAnterior() {
   const it = all('ant').sort(byCode), a = S.d.anterior || {};
-  const conc = it.filter(i => i.status === 'concluida').length, exe = it.length ? Math.round(it.reduce((s, i) => s + (+i.execucao || 0), 0) / it.length) : 0, sem = it.filter(i => i.status !== 'concluida' && !i.decisao).length;
+  const conc = it.filter(i => ANT_OK.includes(antSt(i))).length, sem = antSem(it), gera = it.filter(i => ANT_GERA.has(antDec(i))), falta = gera.reduce((n, i) => n + antFalta(i), 0);
   return `${hdr('anterior')}<label class="chkb"><input type="checkbox" data-dk="anterior" data-k="sem"${a.sem ? ' checked' : ''}${dis()}> Não há PDTIC anterior para avaliar</label>
-<div class="kpis">${kpi(it.length, 'metas e ações avaliadas')}${kpi(pct(conc, it.length) + '%', 'concluídas')}${kpi(exe + '%', 'execução média')}${kpi(sem, 'pendências sem destino')}</div>
-<div class="toolbar">${S.imp ? '' : `<button class="btn p" data-a="impAbrir"${dis()}>Importar o PDTIC anterior (planilha, tabela${S.ai ? ' ou texto' : ''})</button>`}${it.length ? `<button class="btn dn" data-a="antLimpar" data-c="Confirmar: excluir ${it.length}"${dis()}>Excluir todas (${it.length})</button>` : ''}</div>${impAntHTML()}${it.length ? '<p class="note">Escolha o destino de cada pendência. Ao escolher <b>Transportar</b> ou <b>Reformular</b>, aparece o botão <b>Gerar necessidade</b>, que leva a pendência para o inventário de necessidades (2.7). <b>Descartar</b> encerra a pendência sem gerar necessidade.</p>' : ''}${grid('ant', F_ANT, it, {empty: 'Registre as metas e ações do PDTIC anterior.', cls: 'tant wide', cols: ['8.5em', '', '9.5em', '6.8em', '', '10.5em', '44px'], extra: {decisao: i => ['transportar', 'reformular'].includes(i.decisao) ? `<div class="nl">${necLink(i, 'antNec')}</div>` : ''}})}${addBtn('ant', 'Adicionar meta ou ação')} <label class="btn">Importar resultados do ciclo anterior (JSON)<input type="file" accept=".json,application/json" data-ch="antIn" class="sr"${dis(locked())}></label>
+<div class="kpis">${kpi(it.length, 'iniciativas, metas e ações avaliadas')}${kpi(pct(conc, it.length) + '%', 'concluídas')}${kpi(gera.length, 'seguem como necessidade')}${kpi(sem, 'pendências sem recomendação')}</div>
+<div class="toolbar">${S.imp ? '' : `<button class="btn p" data-a="impAbrir"${dis()}>Importar o PDTIC anterior (planilha, tabela${S.ai ? ' ou texto' : ''})</button>`}${falta ? `<button class="btn" data-a="antNecTodas" data-c="Gerar ${falta} necessidades?"${dis(locked())}>Gerar as necessidades pendentes (${falta})</button>` : ''}${it.length ? `<button class="btn dn" data-a="antLimpar" data-c="Confirmar: excluir ${it.length}"${dis()}>Excluir todas (${it.length})</button>` : ''}</div>${impAntHTML()}${it.length ? '<p class="note">Para cada item, registre a situação final e a recomendação para o próximo ciclo. <b>Continuar</b>, <b>Replanejar</b>, <b>Formalizar projeto</b> e <b>Substituir ou consolidar</b> levam o item ao inventário de necessidades (2.7): uma necessidade por linha de "Demandas pendentes" ou, sem elas, uma para o item. <b>Incorporar à sustentação</b>, <b>Encerrar</b> e <b>Cancelar</b> não geram necessidade. Motivos, resultados e demais dados ficam em "Detalhes".</p>' : ''}${it.length ? avalTbl('ant', it, dis()) : '<p class="empty">Registre as iniciativas, metas e ações do PDTIC anterior ou importe a planilha de avaliação.</p>'}${addBtn('ant', 'Adicionar item')} <label class="btn">Importar resultados do ciclo anterior (JSON)<input type="file" accept=".json,application/json" data-ch="antIn" class="sr"${dis(locked())}></label>
 <h2>Lições aprendidas</h2><textarea rows="4" data-dk="anterior" data-k="licoes" aria-label="Lições aprendidas"${dis()}>${esc(a.licoes)}</textarea>`;
+}
+// Tabela de avaliação, usada em 2.1 (kind 'ant') e no RR-PDTIC (kind 'rr', sobre as ações executadas)
+function avalRec(kind, x) {
+  if (kind === 'ant') return {...x, status: antSt(x), decisao: antDec(x)};
+  const e = exOf(x.id), st = {concluida: 'concluida', andamento: 'execucao', suspensa: 'suspensa', nao_iniciada: 'nao_iniciada', cancelada: 'cancelada'}[e.status || 'nao_iniciada'];
+  return {id: x.id, codigo: x.codigo, descricao: x.descricao, status: e.rrSit ?? st, decisao: e.rrRec || '', motivos: e.rrMot || [], resultados: e.rrRes || [], pendencias: e.rrPend || '', justificativa: e.obs || '', execucao: e.pct ?? ''};
+}
+function avalTbl(kind, rows, d) {
+  const op = S.avOpen || new Set();
+  const at = (r, k) => kind === 'ant' ? `data-col="ant" data-id="${esc(r.id)}" data-k="${k}" id="f-ant-${esc(r.id)}-${k}"${d}` : `data-ch="rrF" data-id="${esc(r.id)}" data-k="${k}" id="f-rr-${esc(r.id)}-${k}"${d}`;
+  const ta = (r, k, l, n = 3) => `<div><label class="f" for="f-${kind}-${esc(r.id)}-${k}">${l}</label><textarea rows="${n}" ${at(r, k)}>${esc(r[k])}</textarea></div>`;
+  const chk = (r, k, M, l) => `<fieldset class="ck"><legend>${l}</legend>${Object.entries(M).map(([v, t]) => `<label><input type="checkbox" data-ch="avalM" data-kind="${kind}" data-id="${esc(r.id)}" data-k="${k}" value="${v}"${(r[k] || []).includes(v) ? ' checked' : ''}${d}> ${esc(t)}</label>`).join('')}</fieldset>`;
+  const body = rows.map(x => {
+    const r = avalRec(kind, x), np = itensDe(r.pendencias).length, nm = (r.motivos || []).length, nr = (r.resultados || []).length;
+    const resumo = [r.responsavel, r.prioridade ? ANT_PRIO[r.prioridade] : '', nm ? nm + (nm > 1 ? ' motivos' : ' motivo') : '', nr ? nr + (nr > 1 ? ' resultados' : ' resultado') : '', np ? np + (np > 1 ? ' demandas pendentes' : ' demanda pendente') : ''].filter(Boolean).join(' · ');
+    const key = kind + ':' + r.id;
+    const det = kind === 'ant'
+      ? `<div class="avd"><div class="g3"><div><label class="f" for="f-ant-${esc(r.id)}-responsavel">Responsável</label><input ${at(r, 'responsavel')} value="${esc(r.responsavel)}"></div><div><label class="f" for="f-ant-${esc(r.id)}-prioridade">Prioridade no ciclo</label><select ${at(r, 'prioridade')}>${opt(ANT_PRIO, r.prioridade || '')}</select></div><div><label class="f" for="f-ant-${esc(r.id)}-execucao">Execução (%)</label><input type="number" min="0" max="100" ${at(r, 'execucao')} value="${esc(r.execucao)}"></div></div>${ta(r, 'escopo', 'Escopo', 2)}<div class="g2">${ta(r, 'justificativa', 'Comentário ou justificativa')}${ta(r, 'andamento', 'Andamento (o que está em execução)')}</div>${ta(r, 'pendencias', 'Demandas pendentes (uma por linha; cada linha vira uma necessidade)', 4)}<div class="g2">${chk(r, 'motivos', ANT_MOT, 'Motivos de não conclusão')}${chk(r, 'resultados', ANT_RES, 'Resultados e benefícios')}</div></div>`
+      : `<div class="avd"><div class="g2">${ta(r, 'justificativa', 'Comentário')}${ta(r, 'pendencias', 'Demandas pendentes (uma por linha)')}</div><div class="g2">${chk(r, 'motivos', ANT_MOT, 'Motivos de não conclusão')}${chk(r, 'resultados', ANT_RES, 'Resultados e benefícios')}</div></div>`;
+    const cod = kind === 'ant' ? `<input ${at(r, 'codigo')} value="${esc(r.codigo)}" aria-label="Código">` : `<b>${esc(r.codigo)}</b>`;
+    const desc = kind === 'ant' ? `<textarea rows="2" ${at(r, 'descricao')} aria-label="Iniciativa, meta ou ação">${esc(r.descricao)}</textarea>` : esc(r.descricao || '');
+    return `<tr><td data-l="Código">${cod}</td><td data-l="Item">${desc}</td><td data-l="Situação final"><select ${at(r, 'status')} aria-label="Situação final">${opt(ANT_ST, r.status || '')}</select></td><td data-l="Recomendação"><select ${at(r, 'decisao')} aria-label="Recomendação para o próximo ciclo">${opt(ANT_DEC, r.decisao || '')}</select>${kind === 'ant' && ANT_GERA.has(r.decisao) ? `<div class="nl">${antNecHTML(x)}</div>` : ''}</td><td>${kind === 'ant' ? `<button class="x" data-a="del" data-col="ant" data-id="${esc(r.id)}" data-c="Excluir?" aria-label="Excluir"${d}>×</button>` : ''}</td></tr>
+<tr class="det"><td colspan="5"><details data-tg="${kind}" data-id="${esc(r.id)}"${op.has(key) ? ' open' : ''}><summary>Detalhes${resumo ? ` <span class="note">· ${esc(resumo)}</span>` : ''}</summary>${det}</details></td></tr>`;
+  }).join('');
+  return `<div class="scroll"><table class="stack tant wide"><colgroup><col style="width:${kind === 'ant' ? '11em' : '6em'}"><col><col style="width:15.5em"><col style="width:16em"><col style="width:44px"></colgroup><thead><tr><th>Código</th><th>${kind === 'ant' ? 'Iniciativa, meta ou ação' : 'Ação'}</th><th>Situação final</th><th>Recomendação</th><th><span class="sr">Excluir</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+const antNecs = i => i.necs || {};
+const antFalta = i => { if (!ANT_GERA.has(antDec(i))) return 0; const L = itensDe(i.pendencias), m = antNecs(i); return L.length ? L.filter((_, k) => !(m[k] && S.c.nec.has(m[k]))).length : (i.necId && S.c.nec.has(i.necId) ? 0 : 1); };
+function antNecHTML(i) {
+  const L = itensDe(i.pendencias), m = antNecs(i), lk = id => `<a class="tag ok" href="#necessidades" data-a="abrir" data-id="${esc(id)}">${esc(S.c.nec.get(id).codigo)}</a>`;
+  const feitas = L.length ? L.map((_, k) => m[k]).filter(id => id && S.c.nec.has(id)) : (i.necId && S.c.nec.has(i.necId) ? [i.necId] : []);
+  const f = antFalta(i);
+  return `${feitas.map(lk).join(' ')}${f ? ` <button class="btn s" data-a="antNec" data-id="${esc(i.id)}"${dis(locked())}>${f > 1 ? `Gerar ${f} necessidades` : 'Gerar necessidade'}</button>` : ''}`;
 }
 function vReferencial() {
   const t = S.d.tic || {}, O = objs();
@@ -715,6 +758,7 @@ ${(g2.hist || []).length ? `<h3>Histórico do gate</h3><ul class="tight">${g2.hi
 function vConfig() {
   const c = cfg(), ex = exCount();
   return `${hdr('configuracao')}${exBanner()}<form class="card" data-f="cfg"><div class="g2"><div><label class="f" for="c-orgao">Órgão</label><input id="c-orgao" name="orgao" value="${esc(c.orgao)}"${dis()}></div><div><label class="f" for="c-ciclo">Ciclo</label><input id="c-ciclo" name="ciclo" value="${esc(c.ciclo)}" placeholder="PDTIC 2027–2029"${dis()}></div></div><div class="g2"><div><label class="f" for="c-ini">Início da vigência</label><input type="date" id="c-ini" name="inicio" value="${esc(c.inicio)}"${dis()}></div><div><label class="f" for="c-fim">Fim da vigência</label><input type="date" id="c-fim" name="fim" value="${esc(c.fim)}"${dis()}></div></div><label class="f" for="c-un">Unidades abrangidas, uma por linha</label><textarea id="c-un" name="unidades" rows="7"${dis()}>${esc(unids().join('\n'))}</textarea><div class="dfoot"><button class="btn p"${dis()}>Salvar configuração</button></div></form>
+<section class="card"><h2>Perfil normativo</h2><label class="chkb"><input type="checkbox" data-dk="ciclo" data-k="decreto"${c.decreto ? ' checked' : ''}${dis()}> Exigir o conteúdo mínimo do Decreto nº 12.198/2024, art. 6º, II (regras V05 a V09 bloqueiam o gate G3)</label><p class="note">O decreto alcança a administração pública federal direta, autárquica e fundacional (órgãos do SISP). Ministério Público, Judiciário, Legislativo e estatais não estão sujeitos a ele: com a opção desmarcada, V05 a V09 aparecem como alertas, sem bloquear o G3. Marque se o órgão adotar esse conteúdo mínimo por norma própria ou decisão do comitê.</p></section>
 <section class="card"><h2>Dados de exemplo</h2>${ex ? `<p>${ex} registros de exemplo (Órgão Exemplo) estão carregados. Os seis princípios da EFGD 2024 a 2027 continuam, pois são referência real.</p><button class="btn dn" data-a="limparEx" data-c="Confirmar remoção"${dis()}>Remover dados de exemplo</button>` : '<p class="note">Nenhum dado de exemplo carregado.</p>'}</section>
 <section class="card"><h2>Cópia de segurança</h2><p class="note">Exporta todos os registros do diagnóstico em JSON.</p><button class="btn" data-a="${S.dl ? 'expJSON' : 'cpJSON'}">${S.dl ? 'Baixar backup (JSON)' : 'Copiar backup (JSON)'}</button></section>
 <section class="card"><h2>Sobre este MVP</h2><p>PDTICreator com a elaboração completa do Guia de PDTIC do SISP: Preparação (1.1 a 1.8), Diagnóstico (2.1 a 2.14) e Planejamento (3.1 a 3.10), mais o Acompanhamento do PDTIC publicado (4.1 a 4.6, numeração própria deste MVP). <a href="https://claude.ai/artifact/N8Xp5gDik2cTiFFAQsddXF">Projeto completo do sistema</a> · <a href="https://claude.ai/artifact/5UpeP2M4nwBGmqsxMWwKma">Mapa do projeto</a></p><p class="note">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''} · IA ${S.ai ? 'disponível' : 'indisponível nesta visualização'}</p></section>`;
@@ -791,15 +835,15 @@ function checks3() {
   const A = ativas(), M = metas(), AC = acoes(), R = all('risco'), w = S.d.prior || {}, c = cfg(), k = capCalc(), B = planBud(), mn = minuta(), ys = anos();
   const hrs = AC.reduce((s, a) => s + (+a.horas || 0), 0);
   const fora = a => !a.fim || (c.fim && a.fim > c.fim) || (c.inicio && a.inicio && a.inicio < c.inicio);
-  const at = A.filter(n => priOf(n.id).dec === 'atender');
+  const at = A.filter(n => priOf(n.id).dec === 'atender'), dz = c.decreto ? 'b' : 'a';
   return K().c3 = [
     {c: 'G2', t: 'Inventário de necessidades aprovado no gate G2 (2.14)', sev: 'b', n: locked() ? 0 : 1, go: 'aprovacao'},
-    {c: 'V05', t: 'Critérios não aprovados, necessidade sem decisão ou decisão de não atender sem justificativa', sev: 'b', n: A.filter(n => { const p = priOf(n.id); return !p.dec || (p.dec !== 'atender' && !String(p.just || '').trim()); }).length + (w.aprovado ? 0 : 1), go: w.aprovado ? 'priorizacao' : 'criterios'},
-    {c: 'V06', t: 'Necessidade a atender sem meta', sev: 'b', n: at.filter(n => !metasDe(n.id).length).length, go: 'metas'},
-    {c: 'V07', t: 'Meta sem indicador, valor-alvo ou prazo', sev: 'b', n: M.filter(m => !String(m.indicador || '').trim() || !String(m.alvo || '').trim() || !m.prazo).length, go: 'metas'},
+    {c: 'V05', t: 'Critérios não aprovados, necessidade sem decisão ou decisão de não atender sem justificativa', sev: dz, n: A.filter(n => { const p = priOf(n.id); return !p.dec || (p.dec !== 'atender' && !String(p.just || '').trim()); }).length + (w.aprovado ? 0 : 1), go: w.aprovado ? 'priorizacao' : 'criterios'},
+    {c: 'V06', t: 'Necessidade a atender sem meta', sev: dz, n: at.filter(n => !metasDe(n.id).length).length, go: 'metas'},
+    {c: 'V07', t: 'Meta sem indicador, valor-alvo ou prazo', sev: dz, n: M.filter(m => !String(m.indicador || '').trim() || !String(m.alvo || '').trim() || !m.prazo).length, go: 'metas'},
     {c: 'V20', t: 'Meta sem nenhuma ação', sev: 'b', n: M.filter(m => !AC.some(a => a.meta === m.id)).length, go: 'metas'},
-    {c: 'V08', t: 'Ação sem unidade responsável ou com prazo fora da vigência', sev: 'b', n: AC.filter(a => !a.resp || fora(a)).length, go: 'metas'},
-    {c: 'V09', t: 'Plano de gestão de pessoas, orçamentário ou de riscos ausente', sev: 'b', n: [S.c.pplan.size || w.semPessoal, AC.some(a => ys.some(y => +a['c_' + y] || +a['i_' + y])), R.length].filter(x => !x).length, go: 'orcamento'},
+    {c: 'V08', t: 'Ação sem unidade responsável ou com prazo fora da vigência', sev: dz, n: AC.filter(a => !a.resp || fora(a)).length, go: 'metas'},
+    {c: 'V09', t: 'Plano de gestão de pessoas, orçamentário ou de riscos ausente', sev: dz, n: [S.c.pplan.size || w.semPessoal, AC.some(a => ys.some(y => +a['c_' + y] || +a['i_' + y])), R.length].filter(x => !x).length, go: 'orcamento'},
     {c: 'V10', t: 'Orçamento planejado acima do teto de algum exercício', sev: 'a', n: B.filter(b => (b.cc && b.c > b.cc) || (b.ci && b.i > b.ci)).length, go: 'orcamento'},
     {c: 'V11', t: 'Horas das ações acima da capacidade efetiva da TIC', sev: 'a', n: k.hEf && hrs > k.hEf ? 1 : 0, go: 'pessoal'},
     {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
@@ -935,7 +979,7 @@ function minutaBody() {
   s += h('4. Documentos de referência') + (S.c.docref.size ? tbl(['Documento', 'Tipo', 'Como orienta o PDTIC'], all('docref').map(x => [x.titulo, TIPO_DOC[x.tipo] || '', x.uso || ''])) : secTxt('docs') ? `<ul>${String(mn.s_docs).split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : sx('docs'));
   s += h('5. Princípios e diretrizes') + (S.c.princ.size ? tbl(['Tipo', 'Texto', 'Fonte'], all('princ').sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '')).map(p => [p.tipo === 'diretriz' ? 'Diretriz' : 'Princípio', p.texto, p.fonte || ''])) : sx('princ'));
   s += h('6. Organização da TIC') + tbl(['Perfil', 'Vínculo', 'Pessoas'], all('pes').map(p => [p.perfil, p.vinculo, p.qtd])) + tbl(['Contrato', 'Objeto', 'Fornecedor', 'Término', 'Valor anual'], all('con').map(x => [x.numero, x.objeto, x.fornecedor, dt(x.termino), x.valor ? brl(x.valor) : ''])) + tbl(['Sistema ou ativo', 'Situação'], all('ati').map(x => [x.nome, F_ATI[2][3][x.situacao] || '']));
-  s += h('7. Resultado do PDTIC anterior') + tbl(['Código', 'Meta ou ação', 'Situação', 'Execução', 'Destino'], all('ant').sort(byCode).map(i => [i.codigo, i.descricao, ANT_ST[i.status] || '', (+i.execucao || 0) + '%', ANT_DEC[i.decisao || ''] || ''])) + ((S.d.anterior || {}).licoes ? `<p><b>Lições aprendidas:</b> ${esc(S.d.anterior.licoes)}</p>` : '');
+  s += h('7. Resultado do PDTIC anterior') + tbl(['Código', 'Iniciativa, meta ou ação', 'Situação final', 'Motivos', 'Recomendação'], all('ant').sort(byCode).map(i => [i.codigo, i.descricao, ANT_ST[antSt(i)] || '', lbls(ANT_MOT, i.motivos), ANT_DEC[antDec(i)] || ''])) + ((S.d.anterior || {}).licoes ? `<p><b>Lições aprendidas:</b> ${esc(S.d.anterior.licoes)}</p>` : '');
   s += h('8. Referencial estratégico de TIC') + `<p><b>Missão:</b> ${esc(t.missao || '')}</p><p><b>Visão:</b> ${esc(t.visao || '')}</p><p><b>Valores:</b> ${esc(t.valores || '')}</p>` + tbl(['Código', 'Objetivo', 'Origem'], objs().map(o => [o.codigo, o.descricao, OBJ_ORIG[o.origem] || o.origem])) + '<h3>Análise SWOT</h3>' + tbl(['Quadrante', 'Fator'], all('swot').map(x => [QN[x.q], x.texto]));
   s += h('9. Alinhamento com a estratégia') + tbl(['Necessidade', 'Objetivos', 'Justificativa'], ativas().map(n => [`${n.codigo} ${n.titulo}`, (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', '), (n.alin || []).map(a => a.j).filter(Boolean).join('; ')]));
   s += h('10. Inventário de necessidades') + `<p>Critérios de priorização: GUT (peso ${esc(w.wg)}), alinhamento estratégico (${esc(w.wa)}), menor custo (${esc(w.wc)}) e menor esforço (${esc(w.we)})${w.aprovado ? `, aprovados pelo Comitê${w.apData ? ' em ' + esc(dt(w.apData)) : ''}` : ''}.${w.obs ? ' ' + esc(w.obs) : ''}</p>` + tbl(['Posição', 'Código', 'Necessidade', 'Tipo', 'Unidade', 'Pontos', 'Decisão'], L.map((x, i) => [(i + 1) + 'º', x.n.codigo, x.n.titulo, TIPOS[x.n.tipo] || '', x.n.unidade || '', x.s, DECP[x.p.dec] || 'Sem decisão']));
@@ -1352,12 +1396,13 @@ ${(p.hist || []).length ? `<h2>Versões publicadas</h2><ul class="tight">${[...p
 }
 function rrBody() {
   const c = cfg(), k = acompKpi(), a = S.d.acomp || {}, nm = new Map(all('nec').map(n => [n.id, n]));
-  const pend = acoes().filter(x => !['concluida', 'cancelada'].includes(exOf(x.id).status));
+  const AV = acoes().map(x => avalRec('rr', x)), pend = AV.filter(r => r.status !== 'concluida' || ANT_GERA.has(r.decisao));
+  const cnt = (M, k) => Object.entries(M).map(([v, t]) => [t, AV.filter(r => (r[k] || []).includes(v)).length]).filter(x => x[1]);
   return `<h1>Relatório de resultados do PDTIC</h1><p><b>${esc(c.orgao || '')}</b> · ${esc(c.ciclo || '')} · vigência ${esc(dt(c.inicio))} a ${esc(dt(c.fim))}${a.rrData ? ' · emitido em ' + esc(dt(a.rrData)) : ''}</p>
 <h2>1. Síntese</h2><p>Metas atingidas: ${k.ating} de ${k.M.length}. Ações concluídas: ${k.conc} de ${k.AC.length}, com execução média de ${k.pctM}%. Valor executado: ${esc(brl(k.exe))} de ${esc(brl(k.pla))} planejados.</p>
 <h2>2. Resultado das metas</h2>${tbl(['Meta', 'Necessidades', 'Alvo', 'Resultado final', 'Situação'], metas().map(m => { const u = ultMed(m.id) || {}; return [`${m.codigo} ${m.descricao || ''}`, (m.necs || []).map(i => (nm.get(i) || {}).codigo).filter(Boolean).join(', '), m.alvo || '', u.valor || '', MSIT[u.sit] || 'Sem medição']; }))}
 <h2>3. Resultado das ações</h2>${tbl(['Ação', 'Situação', '%', 'Executado', 'Planejado'], acoes().map(x => { const e = exOf(x.id); return [`${x.codigo} ${x.descricao || ''}`, EXST[e.status || 'nao_iniciada'], (+e.pct || 0) + '%', brl(e.executado), brl(plan$(x))]; }))}
-<h2>4. Pendências para o próximo ciclo</h2>${tbl(['Ação', 'Situação', '%', 'Observação'], pend.map(x => { const e = exOf(x.id); return [`${x.codigo} ${x.descricao || ''}`, EXST[e.status || 'nao_iniciada'], (+e.pct || 0) + '%', e.obs || '']; }))}
+<h2>4. Avaliação final e pendências para o próximo ciclo</h2>${tbl(['Ação', 'Situação final', 'Motivos', 'Recomendação', 'Demandas pendentes'], pend.map(r => [`${r.codigo} ${r.descricao || ''}`, ANT_ST[r.status] || '', lbls(ANT_MOT, r.motivos), ANT_DEC[r.decisao] || '', itensDe(r.pendencias).join('; ')]))}${cnt(ANT_RES, 'resultados').length ? '<h3>Resultados e benefícios</h3>' + tbl(['Resultado', 'Ações'], cnt(ANT_RES, 'resultados')) : ''}${cnt(ANT_MOT, 'motivos').length ? '<h3>Motivos de não conclusão</h3>' + tbl(['Motivo', 'Ações'], cnt(ANT_MOT, 'motivos')) : ''}
 <h2>5. Lições aprendidas</h2>${para(a.licoes) || '<p><i>A registrar.</i></p>'}`;
 }
 function vResultados() {
@@ -1365,11 +1410,10 @@ function vResultados() {
   return `${hdrA('resultados')}${fim && today() < fim ? `<p class="note">A vigência termina em ${esc(dt(fim))}. Até lá, este relatório é uma prévia.</p>` : ''}<div class="kpis">${kpi(k.ating + '/' + k.M.length, 'metas atingidas')}${kpi(k.conc + '/' + k.AC.length, 'ações concluídas')}${kpi(k.pctM + '%', 'execução média')}${kpi(brl(k.exe), 'executado')}</div>
 <section class="card"><h2>Lições aprendidas</h2><textarea rows="4" data-dk="acomp" data-k="licoes" aria-label="Lições aprendidas"${d}>${esc(a.licoes)}</textarea><div class="g2"><div><label class="f" for="rr-data">Data de emissão do RR-PDTIC</label><input type="date" id="rr-data" data-dk="acomp" data-k="rrData" value="${esc(a.rrData)}"${dis(ro() || !S.admin)}></div></div></section>
 <div class="toolbar"><button class="btn p" data-a="rrPrev">${S.prev ? 'Fechar a visualização' : 'Visualizar o relatório'}</button>${S.dl ? '<button class="btn" data-a="rrDl">Baixar RR-PDTIC (HTML)</button><button class="btn" data-a="rrJson">Baixar pendências para o próximo ciclo (JSON)</button>' : '<button class="btn" data-a="rrCp">Copiar RR-PDTIC (HTML)</button>'}</div>
-${S.prev ? `<article class="minprev">${rrBody()}</article>` : ''}<p class="note">No próximo ciclo, importe o arquivo de pendências na atividade 2.1 (PDTIC anterior).</p>`;
+${S.prev ? `<article class="minprev">${rrBody()}</article>` : ''}<h2>Avaliação final das ações</h2><p class="note">A mesma classificação da atividade 2.1: o próximo ciclo importa este resultado sem retrabalho. A situação final parte da execução registrada em 4.2 e pode ser ajustada.</p>${acoes().length ? avalTbl('rr', acoes().sort(byCode), d) : '<p class="empty">Sem ações no plano.</p>'}<p class="note">No próximo ciclo, importe o arquivo de pendências na atividade 2.1 (PDTIC anterior).</p>`;
 }
 function rrJSON() {
-  const ST = {concluida: 'concluida', andamento: 'parcial', suspensa: 'parcial', nao_iniciada: 'nao_iniciada', cancelada: 'cancelada'};
-  return JSON.stringify({formato: 'pdticreator-rr', versao: 1, orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', gerado: now(), licoes: (S.d.acomp || {}).licoes || '', itens: acoes().map(a => { const e = exOf(a.id); return {codigo: a.codigo, descricao: a.descricao || '', status: ST[e.status || 'nao_iniciada'], execucao: Math.max(0, Math.min(100, +e.pct || 0)), justificativa: e.obs || ''}; })}, null, 1);
+  return JSON.stringify({formato: 'pdticreator-rr', versao: 2, orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', gerado: now(), licoes: (S.d.acomp || {}).licoes || '', itens: acoes().map(a => { const r = avalRec('rr', a), e = exOf(a.id); return {codigo: a.codigo, descricao: a.descricao || '', responsavel: a.resp || '', status: r.status, execucao: Math.max(0, Math.min(100, +e.pct || 0)), justificativa: r.justificativa, pendencias: r.pendencias, motivos: r.motivos, resultados: r.resultados, decisao: r.decisao}; })}, null, 1);
 }
 
 const setExec = (id, patch) => S.c.exec.has(id) ? upd('exec', id, patch) : put('exec', id, patch);
@@ -1379,7 +1423,8 @@ PCH.antIn = async el => {
   const f = el.files && el.files[0]; if (!f) return; let j; try { j = JSON.parse(await f.text()); } catch (e) { toast('Arquivo JSON inválido'); return; } finally { el.value = ''; }
   if (!j || j.formato !== 'pdticreator-rr' || !Array.isArray(j.itens)) { toast('O arquivo não é um relatório de resultados do PDTICreator'); return; }
   const L = j.itens.slice(0, 300);
-  for (const [i, x] of L.entries()) { await put('ant', nid(), {codigo: cut(x.codigo, 20), descricao: cut(x.descricao, 400), status: ANT_ST[x.status] ? x.status : 'parcial', execucao: Math.max(0, Math.min(100, +x.execucao || 0)), justificativa: cut(x.justificativa, 400), decisao: x.status === 'concluida' ? '' : ''}); if (i % 15 === 14) await sleep(300); }
+  const arr = (v, M) => (Array.isArray(v) ? v : []).filter(k => M[k]);
+  for (const [i, x] of L.entries()) { const st = x.status === 'parcial' ? 'execucao' : ANT_ST[x.status] !== undefined ? x.status : impStatus(x.status, x.execucao); await put('ant', nid(), {codigo: cut(x.codigo, 30), descricao: cut(x.descricao, 600), status: st, execucao: x.execucao === '' || x.execucao == null ? '' : Math.max(0, Math.min(100, +x.execucao || 0)), justificativa: cut(x.justificativa, 2000), pendencias: cut(x.pendencias, 4000), motivos: arr(x.motivos, ANT_MOT), resultados: arr(x.resultados, ANT_RES), decisao: ANT_DEC[x.decisao] !== undefined ? x.decisao : impRec(x.decisao), responsavel: cut(x.responsavel, 120)}); if (i % 15 === 14) await sleep(300); }
   if (j.licoes && !(S.d.anterior || {}).licoes) await updD('anterior', {licoes: cut(j.licoes, 4000)});
   toast(`${L.length} itens importados do ciclo ${j.ciclo || 'anterior'}`);
 };
@@ -1575,20 +1620,29 @@ PACT.rGeraTodas = async b => {
 };
 Object.assign(PVIEWS, {questionario: vQuestionario, respostas: vRespostas, responder: vResponder});
 // ===== Importação flexível do PDTIC anterior (2.1) =====
-const IMP_F = [['codigo', 'Código'], ['descricao', 'Meta ou ação (obrigatório)'], ['tipo', 'Tipo (meta ou ação)'], ['meta', 'Meta a que a ação pertence'], ['status', 'Situação'], ['execucao', 'Execução (%)'], ['justificativa', 'Justificativa ou observação']];
-// sinônimos de cabeçalho, do mais específico ao mais geral
+const IMP_F = [['codigo', 'Código'], ['descricao', 'Iniciativa, meta ou ação (obrigatório)'], ['tipo', 'Tipo (meta ou ação)'], ['meta', 'Meta a que a ação pertence'], ['escopo', 'Escopo'], ['responsavel', 'Responsável'], ['prioridade', 'Priorização no ciclo'], ['status', 'Situação final'], ['execucao', 'Execução (%)'], ['pendente', 'Há demanda pendente? (com a lista)'], ['andamento', 'Está em execução? (andamento)'], ['justificativa', 'Comentário ou justificativa'], ['motivos', 'Motivos de não conclusão'], ['resultados', 'Resultados e benefícios'], ['decisao', 'Recomendação para o próximo ciclo']];
+// sinônimos de cabeçalho, do mais específico ao mais geral; a ordem de IMP_ORD evita que um campo "roube" a coluna de outro
 const IMP_SIN = {
   meta: ['meta vinculada', 'meta relacionada', 'meta associada', 'meta de origem', 'meta pai', 'meta (codigo)', 'cod meta', 'codigo da meta'],
   codigo: ['codigo', 'cod', 'id', 'item', 'n', 'no', 'numero', 'ref', 'sigla'],
   tipo: ['tipo', 'nivel', 'categoria do item'],
+  escopo: ['escopo', 'detalhamento'],
+  responsavel: ['responsavel', 'area responsavel', 'unidade responsavel', 'gerente', 'lider'],
+  prioridade: ['priorizacao', 'prioridade', 'priorizada'],
+  pendente: ['ha demanda pendente', 'demanda pendente', 'demandas pendentes', 'pendencias'],
+  andamento: ['esta em execucao', 'em execucao?', 'andamento atual'],
+  motivos: ['motivos de nao conclusao', 'motivo de nao conclusao', 'motivos', 'causa'],
+  resultados: ['resultados e beneficios', 'beneficios', 'resultados alcancados'],
+  decisao: ['recomendacoes', 'recomendacao', 'destino', 'encaminhamento', 'proximo ciclo'],
+  status: ['situacao final', 'situacao', 'status', 'estado', 'andamento', 'resultado', 'avaliacao'],
   execucao: ['% exec', 'percentual', '% realiz', 'execucao', 'realizado', 'progresso', 'andamento (%)', '%', 'percent', 'grau de execucao', 'avanco'],
-  status: ['situacao', 'status', 'estado', 'andamento', 'resultado', 'avaliacao'],
-  justificativa: ['justificativa', 'observacao', 'observacoes', 'obs', 'comentario', 'motivo', 'analise', 'consideracoes'],
-  descricao: ['descricao', 'meta ou acao', 'acao', 'meta', 'iniciativa', 'entrega', 'projeto', 'objetivo', 'atividade', 'nome', 'titulo']
+  justificativa: ['justificativa', 'comentario', 'observacao', 'observacoes', 'obs', 'motivo', 'analise', 'consideracoes'],
+  descricao: ['titulo', 'descricao', 'meta ou acao', 'acao', 'meta', 'iniciativa', 'entrega', 'projeto', 'objetivo', 'atividade', 'nome']
 };
+const IMP_ORD = ['meta', 'codigo', 'tipo', 'escopo', 'responsavel', 'prioridade', 'pendente', 'andamento', 'motivos', 'resultados', 'decisao', 'status', 'execucao', 'justificativa', 'descricao'];
 function impGuess(head) {
   const h = head.map(norm), used = new Set(), map = {};
-  for (const k of ['meta', 'codigo', 'tipo', 'execucao', 'status', 'justificativa', 'descricao']) {
+  for (const k of IMP_ORD) {
     let best = -1;
     for (const s of IMP_SIN[k]) { best = h.findIndex((x, i) => !used.has(i) && x && (x === s || (s.length > 2 && x.startsWith(s)) || (s.length > 4 && x.includes(s)))); if (best >= 0) break; }
     if (best >= 0) { map[k] = best; used.add(best); }
@@ -1599,14 +1653,44 @@ function impGuess(head) {
 function impStatus(v, ex) {
   const x = norm(v);
   if (x) {
-    if (/cancel|descart|suprim|exclu/.test(x)) return 'cancelada';
-    if (/nao inic|a inic|pendente|nao realiz|nao execut|nao atend|planejad/.test(x)) return 'nao_iniciada';
-    if (/parcial|andamento|em exec|atras|iniciad|em curso|suspens|paralis/.test(x)) return 'parcial';
+    if (/absorvid|operacao continua|sustentac/.test(x)) return 'absorvida';
+    if (/fora de escopo|nao reconhec/.test(x)) return 'fora';
+    if (/sem informac|sem dados|nao informad/.test(x)) return 'seminfo';
+    if (/cancel|descart|substituid|suprim|exclu/.test(x)) return 'cancelada';
+    if (/suspens|paralis|interromp/.test(x)) return 'suspensa';
+    if (/conclu.*(pendenc|residua|ressalva)/.test(x)) return 'concluida_pend';
+    if (/nao inic|backlog|a inic|pendente|nao realiz|nao execut|nao atend|planejad/.test(x)) return 'nao_iniciada';
+    if (/parcial|andamento|em exec|atras|iniciad|em curso/.test(x)) return 'execucao';
     if (/conclu|finaliz|realizad|atingid|entregue|cumprid|executad|implantad|ok/.test(x)) return 'concluida';
   }
   const n = impPct(ex !== undefined && ex !== '' ? ex : v);
-  if (n !== null) return n >= 100 ? 'concluida' : n <= 0 ? 'nao_iniciada' : 'parcial';
+  if (n !== null) return n >= 100 ? 'concluida' : n <= 0 ? 'nao_iniciada' : 'execucao';
   return '';
+}
+function impRec(v) {
+  const x = norm(v); if (!x) return '';
+  if (/sustentac|evolucao continua|incorpor/.test(x)) return 'sustentacao';
+  if (/perda de objeto|cancel|descart/.test(x)) return 'cancelar';
+  if (/encerr/.test(x)) return 'encerrar';
+  if (/formaliz/.test(x)) return 'formalizar';
+  if (/substitu|consolid/.test(x)) return 'consolidar';
+  if (/replanej|reformul|revis/.test(x)) return 'replanejar';
+  if (/continu|transport|manter|prossegu/.test(x)) return 'continuar';
+  return '';
+}
+const IMP_RX = {
+  motivos: {restricao_orc: /orcament/, pessoal: /pessoal|equipe|servidor/, contratacao: /contrata|licita/, dep_externa: /extern/, prioridade: /prioridade/, nao_formalizada: /formaliz/, nao_reconhecida: /reconhec/, escopo: /escopo/, substituicao: /substitu/, continuidade: /continuidade|permanente/},
+  resultados: {producao: /producao|implantad/, migracao: /migra|moderniz/, ciber: /ciber|seguranca/, atendimento: /atendimento|usuario/, conformidade: /conformidade|normativ|compliance/, obsoleta: /obsolet|desativ/, cobertura: /cobertura|integra|amplia/, economia: /economia|eficien/}
+};
+function impMulti(k, v) { const out = new Set(), resto = []; for (const t of String(v || '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean)) { const n = norm(t), hit = Object.entries(IMP_RX[k]).find(([, rx]) => rx.test(n)); hit ? out.add(hit[0]) : resto.push(t); } return [[...out], resto]; }
+// "Sim. Demandas pendentes: 1) ...; 2) ..." -> flag + uma demanda por linha
+function impLista(v) {
+  const t = String(v || '').trim(), n = norm(t); if (!t) return ['', ''];
+  const f = /^sim\b/.test(n) ? 'sim' : /^nao\b/.test(n) ? 'nao' : '';
+  const num = t.split(/\n+|(?=(?:^|[\s;])\d{1,2}\)\s)/).map(x => x.trim()).filter(x => /^\d{1,2}\)\s/.test(x)).map(x => x.replace(/^\d{1,2}\)\s*/, '').replace(/[;.]\s*$/, '').trim()).filter(Boolean);
+  if (num.length) return [f, num.join('\n')];
+  const resto = t.replace(/^(sim|não|nao)\b[.:;,\s-]*/i, '').trim();
+  return [f, resto];
 }
 function impPct(v) { const raw = String(v ?? '').trim(); if (!raw) return null; const t = raw.replace('%', '').replace(',', '.').trim(); if (!t || isNaN(+t)) return null; let n = +t; if (!raw.includes('%') && n > 0 && n <= 1 && t.includes('.')) n *= 100; return Math.max(0, Math.min(100, Math.round(n))); }
 function impRows(rows) {
@@ -1614,7 +1698,7 @@ function impRows(rows) {
   const hi = rows.findIndex(r => r.filter(Boolean).length >= 2);
   if (hi < 0) return null;
   const head = rows[hi], body = rows.slice(hi + 1, hi + 501);
-  return {head, body, map: impGuess(head), st: {}, modo: 'acrescentar'};
+  return {head, body, map: impGuess(head), st: {}, rc: {}, modo: 'acrescentar'};
 }
 function impItens() {
   const I = S.imp; if (!I) return [];
@@ -1622,22 +1706,26 @@ function impItens() {
   return I.body.map(r => {
     const desc = g(r, 'descricao'); if (!desc) return null;
     const stRaw = g(r, 'status'), ex = g(r, 'execucao'), key = norm(stRaw) || (ex ? '%' + ex : '');
-    const status = (I.st[key] !== undefined ? I.st[key] : impStatus(stRaw, ex)) || 'parcial';
-    let execucao = impPct(ex); if (execucao === null) execucao = status === 'concluida' ? 100 : status === 'nao_iniciada' || status === 'cancelada' ? 0 : null;
-    const tipo = norm(g(r, 'tipo')), meta = g(r, 'meta');
-    return {codigo: cut(g(r, 'codigo'), 20), descricao: cut((meta ? `[Meta ${meta}] ` : '') + desc, 600), status, execucao: execucao ?? '', justificativa: cut(g(r, 'justificativa'), 600), tipo: tipo.startsWith('meta') ? 'meta' : tipo.startsWith('aca') || tipo.startsWith('acao') ? 'acao' : '', stRaw, key};
+    const status = I.st[key] !== undefined && I.st[key] !== '' ? I.st[key] : impStatus(stRaw, ex);
+    const recRaw = g(r, 'decisao'), rkey = norm(recRaw), decisao = I.rc[rkey] !== undefined && I.rc[rkey] !== '' ? I.rc[rkey] : impRec(recRaw);
+    let execucao = impPct(ex); if (execucao === null) execucao = status === 'concluida' ? 100 : status === 'nao_iniciada' ? 0 : null;
+    const tipo = norm(g(r, 'tipo')), meta = g(r, 'meta'), pr = norm(g(r, 'prioridade'));
+    const [motivos, mr] = impMulti('motivos', g(r, 'motivos')), [resultados, rr] = impMulti('resultados', g(r, 'resultados'));
+    const [, pend] = impLista(g(r, 'pendente')), anRaw = g(r, 'andamento'), andamento = /^(sim|nao)\.?$/.test(norm(anRaw)) ? '' : anRaw;
+    const extra = [mr.length ? 'Outros motivos: ' + mr.join('; ') : '', rr.length ? 'Outros resultados: ' + rr.join('; ') : '', recRaw && !decisao ? 'Recomendação informada: ' + recRaw : ''].filter(Boolean);
+    return {codigo: cut(g(r, 'codigo'), 30), descricao: cut((meta ? `[Meta ${meta}] ` : '') + desc, 600), escopo: cut(g(r, 'escopo'), 2000), responsavel: cut(g(r, 'responsavel'), 120), prioridade: /nao priori|nao prior/.test(pr) ? 'nao' : /priori|sim/.test(pr) ? 'sim' : '', status, execucao: execucao ?? '', justificativa: cut([g(r, 'justificativa'), ...extra].filter(Boolean).join('\n'), 2000), andamento: cut(andamento, 4000), pendencias: cut(pend, 4000), motivos, resultados, decisao, tipo: tipo.startsWith('meta') ? 'meta' : tipo.startsWith('aca') || tipo.startsWith('acao') ? 'acao' : '', stRaw, key, recRaw, rkey};
   }).filter(Boolean);
 }
 function impAntHTML() {
   const I = S.imp; if (!I) return '';
   if (I.etapa === 'colar') return `<section class="card" id="imp"><h2>Importar o PDTIC anterior</h2><p class="note">Cole uma tabela copiada do Word, do Excel ou do PDF (com o cabeçalho na primeira linha). Também dá para escolher um arquivo CSV${window.PDTIC_XLSX ? ' ou XLSX' : ''}.</p><textarea id="imp-txt" rows="8" placeholder="Código	Meta ou ação	Situação	% executado	Observação"></textarea><div class="toolbar"><button class="btn p" data-a="impLer">Ler a tabela colada</button><label class="btn">Escolher arquivo<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" data-ch="impArq" class="sr"></label>${S.ai ? `<button class="btn" data-a="impIA"${S.busy.imp ? ' disabled' : ''}>${S.busy.imp ? 'A IA está lendo…' : 'Extrair de texto corrido com IA'}</button>` : ''}<button class="btn" data-a="impModelo">${S.dl ? 'Baixar' : 'Copiar'} modelo (CSV)</button><button class="btn" data-a="impFechar">Cancelar</button></div></section>`;
   const L = impItens(), cols = {'': 'Não usar', ...Object.fromEntries(I.head.map((h, i) => [String(i), (h || `Coluna ${i + 1}`).slice(0, 60)]))};
-  const vals = [...new Map(L.map(x => [x.key, x])).values()].filter(x => x.key);
+  const vals = [...new Map(L.map(x => [x.key, x])).values()].filter(x => x.key), recs = [...new Map(L.map(x => [x.rkey, x])).values()].filter(x => x.rkey);
   const ok = I.map.descricao !== undefined && I.map.descricao !== '';
   return `<section class="card" id="imp"><h2>Importar o PDTIC anterior · conferência</h2><p class="note">${I.body.length} linhas lidas. Confira a qual coluna corresponde cada informação. A sugestão vem dos nomes do cabeçalho.</p>
 <div class="g3">${IMP_F.map(([k, l]) => `<div><label class="f" for="imp-${k}">${l}</label><select id="imp-${k}" data-ch="impMap" data-k="${k}">${opt(cols, I.map[k] ?? '')}</select></div>`).join('')}</div>
-${vals.length ? `<h3>Como ler as situações</h3><div class="g3">${vals.slice(0, 30).map(x => `<div><label class="f">${esc(x.stRaw || x.key.replace(/^%/, '') + '%')}</label><select data-ch="impSt" data-v="${esc(x.key)}">${opt({'': 'Automático', ...ANT_ST}, I.st[x.key] ?? '')}</select></div>`).join('')}</div>` : ''}
-<h3>Prévia (${L.length} itens)</h3>${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Código</th><th>Meta ou ação</th><th>Situação</th><th>Execução</th><th>Justificativa</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td data-l="Código">${esc(x.codigo)}</td><td data-l="Meta ou ação">${x.tipo === 'meta' ? '<span class="tag">meta</span> ' : ''}${esc(cut(x.descricao, 140))}</td><td data-l="Situação">${esc(ANT_ST[x.status])}</td><td data-l="Execução">${x.execucao === '' ? '' : esc(x.execucao) + '%'}</td><td data-l="Justificativa">${esc(cut(x.justificativa, 80))}</td></tr>`).join('')}</tbody></table></div>${L.length > 8 ? `<p class="note">e mais ${L.length - 8} itens.</p>` : ''}` : '<p class="empty">Nenhum item: escolha a coluna de "Meta ou ação".</p>'}
+${vals.length ? `<h3>Como ler as situações</h3><div class="g3">${vals.slice(0, 30).map(x => `<div><label class="f">${esc(x.stRaw || x.key.replace(/^%/, '') + '%')}</label><select data-ch="impSt" data-v="${esc(x.key)}">${opt({'': `Automático (${ANT_ST[impStatus(x.stRaw, '')] || 'a avaliar'})`, ...ANT_ST}, I.st[x.key] ?? '')}</select></div>`).join('')}</div>` : ''}${recs.length ? `<h3>Como ler as recomendações</h3><div class="g3">${recs.slice(0, 30).map(x => `<div><label class="f">${esc(x.recRaw)}</label><select data-ch="impRc" data-v="${esc(x.rkey)}">${opt({'': `Automático (${ANT_DEC[impRec(x.recRaw)]})`, ...ANT_DEC}, I.rc[x.rkey] ?? '')}</select></div>`).join('')}</div>` : ''}
+<h3>Prévia (${L.length} itens)</h3>${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Código</th><th>Item</th><th>Situação final</th><th>Recomendação</th><th>Motivos</th><th>Demandas pendentes</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td data-l="Código">${esc(x.codigo)}</td><td data-l="Item">${x.tipo === 'meta' ? '<span class="tag">meta</span> ' : ''}${esc(cut(x.descricao, 140))}</td><td data-l="Situação final">${esc(ANT_ST[x.status] || '')}</td><td data-l="Recomendação">${esc(ANT_DEC[x.decisao] || '')}</td><td data-l="Motivos">${esc(lbls(ANT_MOT, x.motivos))}</td><td data-l="Demandas pendentes">${itensDe(x.pendencias).length || ''}</td></tr>`).join('')}</tbody></table></div>${L.length > 8 ? `<p class="note">e mais ${L.length - 8} itens.</p>` : ''}` : '<p class="empty">Nenhum item: escolha a coluna de "Meta ou ação".</p>'}
 <div class="radios"><label class="chkb"><input type="radio" name="impmodo" data-ch="impModo" value="acrescentar"${I.modo !== 'substituir' ? ' checked' : ''}> Acrescentar aos itens atuais</label><label class="chkb"><input type="radio" name="impmodo" data-ch="impModo" value="substituir"${I.modo === 'substituir' ? ' checked' : ''}> Substituir os itens atuais (${S.c.ant.size})</label></div>
 <div class="dfoot"><button class="btn p" data-a="impGravar"${dis(!ok || !L.length)}${I.modo === 'substituir' ? ' data-c="Substituir os itens atuais?"' : ''}>Importar ${L.length} itens</button><button class="btn" data-a="impAbrir">Recomeçar</button><button class="btn" data-a="impFechar">Cancelar</button></div></section>`;
 }
@@ -1647,16 +1735,17 @@ PACT.impLer = () => { const t = ($('#imp-txt') || {}).value || ''; if (!t.trim()
 PCH.impArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (!f) return; const rows = await lerPlanilha(f); if (!rows) return; const I = impRows(rows); if (!I) { toast('A planilha não tem uma tabela reconhecível'); return; } S.imp = I; render(); };
 PCH.impMap = (el, v) => { S.imp.map[el.dataset.k] = v === '' ? '' : +v; render(); };
 PCH.impSt = (el, v) => { S.imp.st[el.dataset.v] = v; render(); };
+PCH.impRc = (el, v) => { S.imp.rc[el.dataset.v] = v; render(); };
 PCH.impModo = (el, v) => { S.imp.modo = v; render(); };
-PACT.impModelo = () => { const t = csv([['Código', 'Meta ou ação', 'Tipo', 'Meta a que pertence', 'Situação', '% executado', 'Justificativa'], ['M1', 'Ampliar a oferta de serviços digitais', 'Meta', '', 'Parcial', '60%', ''], ['A1.1', 'Implantar o agendamento online', 'Ação', 'M1', 'Concluída', '100%', '']]); return S.dl ? save('modelo-pdtic-anterior.csv', t) : copyText(t); };
+PACT.impModelo = () => { const t = csv([['Código', 'Iniciativa, meta ou ação', 'Escopo', 'Responsável', 'Priorização', 'Situação final', '% executado', 'Há demanda pendente?', 'Comentário', 'Motivos de não conclusão', 'Resultados e benefícios', 'Recomendação para o próximo ciclo'], ['TI-01', 'Migrar 60% dos servidores para nuvem', 'Migração dos servidores do datacenter', 'Infraestrutura', 'Prioritário', 'Em execução', '40%', 'Sim. 1) Migrar o file server; 2) Desativar o datacenter secundário', 'A contratação de nuvem atrasou um ano', 'contratação pendente', '', 'continuar no próximo ciclo'], ['TI-02', 'Implantar MFA para todos os usuários', '', 'Segurança', 'Prioritário', 'Concluída', '100%', 'Não', '', '', 'redução de risco de cibersegurança', 'encerrar formalmente']]); return S.dl ? save('modelo-pdtic-anterior.csv', t) : copyText(t); };
 PACT.impGravar = async () => {
   const L = impItens(); if (!L.length) return;
   let n = 0;
   if (S.imp.modo === 'substituir') for (const a of all('ant')) { await del('ant', a.id); if (++n % 15 === 0) await sleep(300); }
   const seq = Math.max(0, ...all('ant').map(a => parseInt(String(a.codigo).replace(/\D/g, '')) || 0));
   n = 0;
-  for (const [i, x] of L.entries()) { await put('ant', nid(), {codigo: x.codigo || 'A-' + String(seq + i + 1).padStart(2, '0'), descricao: x.descricao, status: x.status, execucao: x.execucao, justificativa: x.justificativa, decisao: '', importado: true}); if (++n % 15 === 0) await sleep(300); }
-  S.imp = null; toast(`${n} metas e ações importadas; decida o destino das pendências`);
+  for (const [i, x] of L.entries()) { await put('ant', nid(), {codigo: x.codigo || 'A-' + String(seq + i + 1).padStart(2, '0'), descricao: x.descricao, escopo: x.escopo, responsavel: x.responsavel, prioridade: x.prioridade, status: x.status, execucao: x.execucao, justificativa: x.justificativa, andamento: x.andamento, pendencias: x.pendencias, motivos: x.motivos, resultados: x.resultados, decisao: x.decisao, importado: true}); if (++n % 15 === 0) await sleep(300); }
+  S.imp = null; toast(`${n} itens importados; confira a situação final e a recomendação de cada um`);
 };
 const P_IMP = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro. O texto abaixo é parte de um PDTIC anterior ou do relatório de resultados dele. Extraia as metas e as ações, com a situação de cada uma quando o texto informar. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"itens":[{"codigo":"código se houver","descricao":"meta ou ação, como está no texto","tipo":"meta|acao","meta":"código da meta a que a ação pertence, se houver","situacao":"concluída|parcial|não iniciada|cancelada|","execucao":"percentual se houver","justificativa":"observação do texto, se houver"}]}. Não invente itens nem situações: deixe vazio o que o texto não informar. Texto: ';
 PACT.impIA = async () => {
@@ -1720,6 +1809,7 @@ async function criarNec(base, src) {
   await put('nec', id, {status: 'registrada', g: 3, u: 3, t: 3, alin: [], deps: [], criado: now(), por: S.uid || '', tipo: '', unidade: '', ...base, codigo});
   if (src) await upd(src[0], src[1], {necId: id});
   toast(`${codigo} criada no inventário`);
+  return id;
 }
 const unTIC = () => unids().find(u => /tecnologia|\btic\b|\bti\b/i.test(u)) || '';
 const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
@@ -1731,7 +1821,7 @@ function dossieHTML() {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Diagnóstico ${esc(c.ciclo || 'PDTIC')}</title><style>body{font:15px/1.5 Arial,sans-serif;max-width:980px;margin:32px auto;padding:0 16px;color:#1b1b1b}h1{color:#0c326f}h2{color:#1351b4;border-bottom:2px solid #1351b4;padding-bottom:4px;margin-top:32px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}th{background:#eef3fb}</style></head><body>
 <h1>Diagnóstico do PDTIC · ${esc(c.orgao || '')}</h1><p>${esc(c.ciclo || '')} · vigência ${esc(dt(c.inicio))} a ${esc(dt(c.fim))} · gerado em ${esc(new Date().toLocaleString('pt-BR'))} pelo PDTICreator (MVP)</p>
 <h2>Organização da TIC</h2>${tb(['Perfil', 'Vínculo', 'Pessoas'], all('pes').map(p => [p.perfil, p.vinculo, p.qtd]))}${tb(['Contrato', 'Objeto', 'Fornecedor', 'Término', 'Valor anual'], all('con').map(x => [x.numero, x.objeto, x.fornecedor, dt(x.termino), x.valor ? brl(x.valor) : '']))}${tb(['Sistema ou ativo', 'Situação'], all('ati').map(x => [x.nome, F_ATI[2][3][x.situacao] || '']))}
-<h2>Resultado do PDTIC anterior</h2>${tb(['Código', 'Meta ou ação', 'Situação', 'Execução', 'Destino'], all('ant').sort(byCode).map(i => [i.codigo, i.descricao, ANT_ST[i.status] || '', (+i.execucao || 0) + '%', ANT_DEC[i.decisao || '']]))}<p><b>Lições aprendidas:</b> ${esc((S.d.anterior || {}).licoes || '')}</p>
+<h2>Resultado do PDTIC anterior</h2>${tb(['Código', 'Iniciativa, meta ou ação', 'Situação final', 'Motivos', 'Recomendação'], all('ant').sort(byCode).map(i => [i.codigo, i.descricao, ANT_ST[antSt(i)] || '', lbls(ANT_MOT, i.motivos), ANT_DEC[antDec(i)] || '']))}<p><b>Lições aprendidas:</b> ${esc((S.d.anterior || {}).licoes || '')}</p>
 <h2>Referencial estratégico de TIC</h2><p><b>Missão:</b> ${esc(t.missao || '')}</p><p><b>Visão:</b> ${esc(t.visao || '')}</p><p><b>Valores:</b> ${esc(t.valores || '')}</p>${tb(['Código', 'Objetivo', 'Origem'], objs().map(o => [o.codigo, o.descricao, OBJ_ORIG[o.origem] || o.origem]))}<h3>Análise SWOT</h3>${tb(['Quadrante', 'Fator', 'Relevância'], all('swot').map(s => [QN[s.q], s.texto, s.rel]))}
 <h2>Capacidade estimada de execução</h2><p>${num(k.hEf)} horas efetivas (fator histórico ${k.fh}%) e ${brl(k.tot.r)} de orçamento no período. A demanda estimada ocupa ${pct(k.dh, k.hEf)}% das horas e ${pct(k.dr, k.tot.r)}% do orçamento.</p>
 <h2>Plano de levantamento</h2>${tb(['Unidade', 'Técnica', 'Responsável', 'Prazo', 'Situação'], all('camp').map(x => [x.unidade, F_CAMP[0][3][x.tecnica] || '', x.responsavel, dt(x.prazo), F_CAMP[3][3][x.status] || '']))}
@@ -1766,7 +1856,29 @@ ACT.antLimpar = async () => {
   let n = 0; for (const r of old) { await del('ant', r.id); if (++n % 15 === 0) await sleep(300); }
   toast(`${n} ${n === 1 ? 'registro excluído' : 'registros excluídos'}`, async () => { let k = 0; for (const {id, ...d} of old) { await put('ant', id, d); if (++k % 15 === 0) await sleep(300); } });
 };
-ACT.antNec = b => { const i = S.c.ant.get(b.dataset.id); if (i) return criarNec({titulo: cut(i.descricao, 160) || 'Pendência do PDTIC anterior', descricao: i.justificativa || '', origem: 'anterior', origemRef: i.codigo || ''}, ['ant', b.dataset.id]); };
+async function antGerar(id) {
+  const i = S.c.ant.get(id); if (!i || ro() || locked() || !ANT_GERA.has(antDec(i))) return 0;
+  const L = itensDe(i.pendencias), ref = `${i.codigo || ''} ${i.descricao || ''}`.trim(), rec = ANT_DEC[antDec(i)], resp = i.responsavel ? ` Responsável no ciclo anterior: ${i.responsavel}.` : '';
+  if (!L.length) { if (i.necId && S.c.nec.has(i.necId)) return 0; await criarNec({titulo: cut(i.descricao, 160) || 'Pendência do PDTIC anterior', descricao: cut([i.escopo, i.justificativa].filter(Boolean).join('\n\n'), 2000), problema: `Recomendação do ciclo anterior: ${rec}.${resp}`, origem: 'anterior', origemRef: i.codigo || ''}, ['ant', id]); return 1; }
+  const m = {...antNecs(i)}; let n = 0;
+  for (const [k, t] of L.entries()) {
+    if (m[k] && S.c.nec.has(m[k])) continue;
+    m[k] = await criarNec({titulo: cut(t, 160), descricao: `Demanda pendente de ${cut(ref, 300)}.`, problema: `Recomendação do ciclo anterior: ${rec}.${resp}`, origem: 'anterior', origemRef: i.codigo || ''});
+    if (!m[k]) break; n++; if (n % 10 === 0) await sleep(300);
+  }
+  await upd('ant', id, {necs: m});
+  return n;
+}
+ACT.antNec = async b => { const n = await antGerar(b.dataset.id); if (n > 1) toast(`${n} necessidades criadas no inventário; consolide em 2.12`); };
+ACT.antNecTodas = async () => { let n = 0; for (const i of all('ant').sort(byCode)) if (antFalta(i)) n += await antGerar(i.id); toast(`${n} necessidades criadas a partir do PDTIC anterior; consolide em 2.12`); };
+CH.avalM = (el) => {
+  const {kind, id, k} = el.dataset, cur = kind === 'ant' ? (S.c.ant.get(id) || {})[k] : exOf(id)[{motivos: 'rrMot', resultados: 'rrRes'}[k]];
+  const set = new Set(Array.isArray(cur) ? cur : []); el.checked ? set.add(el.value) : set.delete(el.value);
+  const v = [...set];
+  return kind === 'ant' ? upd('ant', id, {[k]: v}) : setExec(id, {[{motivos: 'rrMot', resultados: 'rrRes'}[k]]: v});
+};
+CH.rrF = (el, v) => { const key = {status: 'rrSit', decisao: 'rrRec', pendencias: 'rrPend', justificativa: 'obs'}[el.dataset.k]; if (key) return setExec(el.dataset.id, {[key]: cut(v, key === 'rrPend' ? 4000 : 600)}); };
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.tg) { const st = S.avOpen || (S.avOpen = new Set()), key = d.dataset.tg + ':' + d.dataset.id; d.open ? st.add(key) : st.delete(key); } }, true);
 ACT.conNec = b => { const c = S.c.con.get(b.dataset.id); if (c) return criarNec({titulo: cut('Renovar ou substituir o contrato de ' + (c.objeto || 'TIC'), 160), tipo: 'contratacao', origem: 'organizacao', origemRef: c.numero || '', x1: [c.numero, c.termino && 'término em ' + dt(c.termino)].filter(Boolean).join(', '), x2: c.valor ? brl(c.valor) : '', unidade: unTIC()}, ['con', b.dataset.id]); };
 ACT.atiNec = b => { const a = S.c.ati.get(b.dataset.id); if (!a) return; const t = {suporte: 'Atualizar ou substituir ', responsavel: 'Designar responsável técnico para ', obsoleto: 'Modernizar '}[a.situacao] || 'Regularizar '; return criarNec({titulo: cut(t + (a.nome || 'ativo'), 160), tipo: a.tipo === 'sistema' ? 'servico' : 'infraestrutura', origem: 'organizacao', x1: a.nome || '', unidade: unTIC()}, ['ati', b.dataset.id]); };
 ACT.swotNec = b => { const s = S.c.swot.get(b.dataset.id); if (s) return criarNec({titulo: cut(s.texto, 160), descricao: `Fator da análise SWOT (${QN[s.q]}).`, origem: 'swot'}, ['swot', b.dataset.id]); };
