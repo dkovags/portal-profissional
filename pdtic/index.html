@@ -214,9 +214,14 @@ function login(msg) {
 const sess = await client.auth.getSession().catch(e => ({error: e}));
 if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
 else {
-  const r = await client.rpc('pdtic_eu');
+  let r; try { r = await client.rpc('pdtic_eu'); } catch (e) { r = {error: e}; }
   const eu = r && r.data;
-  if (r.error || !eu || !eu.papel) {
+  if (r.error) {
+    const det = [r.error.code, r.error.status, r.error.message].filter(Boolean).join(' · ');
+    console.error('pdtic_eu', r.error);
+    show(`<p>Você entrou como <b>${H((sess.data.user && sess.data.user.email) || '')}</b>, mas não foi possível consultar o seu acesso agora.</p><p class="err">${H(det || 'erro de comunicação')}</p><button class="gbtn" id="g-rt">Tentar de novo</button> <button class="gbtn" id="g-out">Sair</button>`);
+    gate.querySelector('#g-rt').onclick = () => location.reload(); gate.querySelector('#g-out').onclick = sair;
+  } else if (!eu || !eu.papel) {
     const email = (eu && eu.email) || (sess.data.user && sess.data.user.email) || '';
     show(`<p>${email ? `A conta <b>${H(email)}</b> ainda não tem acesso.` : 'Sua conta ainda não tem acesso.'} Peça ao administrador do sistema que autorize este e-mail.</p><button class="gbtn" id="g-out">Entrar com outra conta</button>`);
     gate.querySelector('#g-out').onclick = sair;
