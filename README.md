@@ -9,3 +9,10 @@ os links e arquivos apontarem para o kovags.com.
 
 No kovags.com, o `.htaccess` libera CORS para este endereço e redireciona `kovags.com/profissional/` para cá
 (o parâmetro `carregar=1` evita o redirecionamento quando a página é buscada por esta porta).
+
+## Exceção provisória: `/pdtic/`
+
+A pasta `pdtic/` guarda o PDTICreator (sistema de apoio ao PDTIC), servido direto deste repositório em
+`https://profissional.kovags.com/pdtic/` enquanto o endereço definitivo `pdtic.kovags.com` não tem repositório próprio.
+Por ser um arquivo real, o GitHub Pages o entrega sem passar pela porta de entrada do cPanel.
+Login, dados e permissões ficam no Neon (projeto `pdtic`).
