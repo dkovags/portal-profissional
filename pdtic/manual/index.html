@@ -683,6 +683,23 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 </ol>
 <h3 id="114-saude-do-sistema-administrador-e-auditor">11.4 Saúde do sistema (administrador e auditor)</h3>
 <p>Mostra erros, recusas do servidor, uso das telas e tempos de resposta registrados enquanto as pessoas usam o sistema. Escolha o período (7, 30 ou 90 dias) e clique em <strong>Atualizar</strong>. Use <strong>Baixar CSV</strong> para mandar a quem dá suporte. No modo local, a tela mostra só os eventos da sessão atual.</p>
+<h3 id="115-ia-por-copiar-e-colar">11.5 IA por copiar e colar</h3>
+<p>Sem um serviço de IA contratado, o sistema pode usar uma ferramenta de IA que o órgão já autoriza: ele monta o pedido, você cola na ferramenta e traz a resposta de volta. A IA só sugere; nada é gravado sem o seu aceite.</p>
+<p>Para ligar (administrador):</p>
+<ol>
+<li>Em <strong>Configuração</strong>, cartão <strong>Inteligência artificial</strong>, escolha o modo <strong>Por copiar e colar, numa ferramenta de IA autorizada pelo órgão</strong>.</li>
+<li>Os botões de IA aparecem nas telas: <strong>Redigir com IA</strong> (3.8), <strong>Propor metas e ações com IA</strong> (3.3), <strong>Sugerir tipo, título e alinhamento</strong> (ficha da necessidade), <strong>Sugerir com IA para N pendentes</strong> (2.13 Alinhamento) e <strong>Extrair de texto corrido com IA</strong> (importação do PDTIC anterior, 2.1</li>
+</ol>
+<p>Para usar:</p>
+<ol>
+<li>Clique no botão de IA. Abre o quadro <strong>IA por copiar e colar</strong>, com o pedido completo.</li>
+<li>Clique em <strong>Copiar o pedido</strong> e cole na ferramenta de IA, numa conversa nova.</li>
+<li>Copie a resposta inteira da ferramenta e cole no campo <strong>Resposta da ferramenta de IA</strong>. Não precisa limpar frases como "Claro, segue": o sistema as ignora.</li>
+<li>Clique em <strong>Usar a resposta</strong>. As sugestões aparecem na tela para você aceitar ou recusar.</li>
+<li>Se a resposta vier fora do formato, o quadro lista os problemas e traz um <strong>pedido de correção</strong>. Copie e cole <strong>na mesma conversa</strong> da ferramenta, depois cole a nova resposta. São até 3 tentativas; depois disso, o sistema aproveita só o que estiver certo.</li>
+</ol>
+<p><strong>Atenção:</strong> o pedido leva textos do plano, como títulos e descrições das necessidades e nomes de unidades. Leia o que vai sair antes de copiar e use só ferramentas que o órgão autoriza para esses dados.</p>
+<p><strong>Dica:</strong> texto da minuta redigido com IA fica marcado até você clicar em <strong>Marcar como revisado</strong>; enquanto houver texto sem revisão, o G3 fica bloqueado (verificação V16). Na leitura de um PDTIC anterior longo, o sistema divide o texto e faz uma rodada por parte.</p>
 <h2 id="12-problemas-comuns">12. Problemas comuns</h2>
 <table>
 <thead>
@@ -821,6 +838,10 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <tr>
 <td>Verificador</td>
 <td>Lista de regras que o sistema confere antes de cada gate</td>
+</tr>
+<tr>
+<td>IA por copiar e colar</td>
+<td>Modo em que o sistema monta o pedido, a pessoa o leva a uma ferramenta de IA autorizada e cola a resposta de volta</td>
 </tr>
 </tbody>
 </table>
