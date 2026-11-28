@@ -1127,3 +1127,24 @@ function rrDados() {
   const AV = rrItems().map(x => avalRec('rr', x)), dec = Object.entries(ANT_DEC).filter(([v]) => v).map(([v, l]) => [l, AV.filter(r => r.decisao === v).length]).filter(x => x[1]);
   return {k, prazo, concl, comReal, atras, atrMed: atras.length ? Math.round(atras.reduce((s, x) => s + x.desvio, 0) / atras.length) : 0, msit, objsL, B, plan, I, K, Kc: K.filter(c => c.sit === 'concluida'), R, AV, dec, aberta: !!(cfg().fim && today() <= cfg().fim)};
 }
+
+// ===== Cópia de segurança e restauração =====
+// A cópia leva todos os documentos (cfg, gates, referenciais) e todas as coleções, com contagens e um hash
+// SHA-256 do conteúdo para conferir a integridade. A restauração compara a cópia com os dados atuais e monta
+// o plano: novos, alterados, iguais e (só no modo "substituir") removidos. A data de alteração (upd) não conta.
+const BK_FORMATOS = ['pdticreator-backup', 'pdticreator-diagnostico'];
+const bkLimpo = r => { const {id, upd, ...x} = r || {}; return x; };
+function bkPlano(B, modo) {
+  const L = [], ign = Object.keys(B.colecoes || {}).filter(c => !COLS.includes(c));
+  const docsB = B.docs || {}, kd = Object.keys(DOCS), dn = kd.filter(k => docsB[k] && !S.d[k]), da = kd.filter(k => docsB[k] && S.d[k] && canon(bkLimpo(docsB[k])) !== canon(bkLimpo(S.d[k]))), dr = modo === 'substituir' ? kd.filter(k => !docsB[k] && S.d[k]) : [];
+  L.push({c: '', l: 'Configurações, gates e referenciais', novos: dn, alt: da, rem: dr, iguais: kd.filter(k => docsB[k] && S.d[k]).length - da.length});
+  for (const c of COLS) {
+    if (!(B.colecoes || {})[c]) continue;
+    const bk = new Map(B.colecoes[c].filter(r => r && r.id).map(r => [String(r.id), r])), cur = S.c[c];
+    const novos = [...bk.keys()].filter(id => !cur.has(id)), alt = [...bk.keys()].filter(id => cur.has(id) && canon(bkLimpo(bk.get(id))) !== canon(bkLimpo(cur.get(id))));
+    const rem = modo === 'substituir' ? [...cur.keys()].filter(id => !bk.has(id)) : [];
+    L.push({c, l: COL_L[c] || c, novos, alt, rem, iguais: bk.size - novos.length - alt.length});
+  }
+  const tot = k => L.reduce((s, x) => s + x[k].length, 0);
+  return {L, ign, novos: tot('novos'), alt: tot('alt'), rem: tot('rem'), mud: tot('novos') + tot('alt') + tot('rem')};
+}

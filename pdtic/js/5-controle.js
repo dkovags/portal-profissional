@@ -272,7 +272,7 @@ function renderTela() {
   $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC · MVP${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
   $('#route').innerHTML = routeHTML();
   let h; try { h = (VIEWS[S.view] || vPainel)(); } catch (e) { console.error(e); h = `<p class="banner er">Erro ao montar a tela: ${esc(e.message)}</p>`; }
-  $('#view').innerHTML = inst(h); $('#route').innerHTML = inst($('#route').innerHTML); reArm();
+  $('#view').innerHTML = inst(h); pdfBotoes($('#view')); $('#route').innerHTML = inst($('#route').innerHTML); reArm();
   if (S.focus) { const el = document.getElementById(S.focus.id); if (el) { el.focus(); S.focus = null; } else if (Date.now() - S.focus.t > 4000) S.focus = null; }
 }
 let rq = 0, pend = false;
@@ -610,6 +610,36 @@ PACT.execZip = async () => { await save(`${fnm('execucao ' + cicloS() + ' ' + to
 PACT.execCsv = () => save(`${fnm('dados execucao ' + cicloS() + ' ' + today())}.zip`, zipStore(execAberta().map(d => ({name: `${d.id}.csv`, data: csvDe(d)})), 'application/zip'));
 PACT.painelPrint = () => imprimir(`<h1>Painel de acompanhamento · ${esc(cicloS())}</h1><p>${esc(cfg().orgao || '')} · situação em ${esc(dt(today()))}</p>` + painelHTML(true), `Painel de acompanhamento ${cicloS()}`);
 PACT.rrPrint = () => imprimir(inst(rrBody()), `${P().rf} ${cicloS()}`);
+// --- cópia de segurança e restauração
+const bkMarca = () => { try { localStorage.setItem('pdtic.ultimoBackup', new Date().toISOString()); } catch (e) { /* navegador sem armazenamento */ } };
+PACT.bkBaixar = async () => { await save(`${fnm('copia de seguranca ' + (cfg().ciclo || P().sigla) + ' ' + today())}.json`, await backupCompleto()); bkMarca(); render(); };
+PCH.bkArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (!f) return; try { const r = await backupLer(await f.text()); S.bk = {...r, nome: f.name, modo: 'mesclar', conf: false}; render(); } catch (e) { fail(e); } };
+PCH.bkModo = el => { if (S.bk) { S.bk.modo = el.value === 'substituir' ? 'substituir' : 'mesclar'; S.bk.conf = false; render(); } };
+PACT.bkCancelar = () => { S.bk = null; render(); };
+PACT.bkRestaurar = async () => {
+  const R = S.bk; if (!R) return; if (window.PDTIC_ADMIN && !S.admin) { toast('Só o administrador restaura uma cópia'); return; }
+  if (!R.conf) { R.conf = true; render(); return; }
+  const P0 = bkPlano(R.B, R.modo); S.busy.bk = true; render();
+  let ok = 0, rec = 0;
+  const tenta = async f => { try { await f(); ok++; } catch (e) { rec++; obs('recusa', 'Restauração: ' + ((e && e.message) || 'recusada'), {codigo: (e && e.code) || ''}); } };
+  try {
+    await save(`${fnm('antes da restauracao ' + (cfg().ciclo || P().sigla) + ' ' + today())}.json`, await backupCompleto());
+    const D0 = P0.L[0], bd = R.B.docs || {};
+    for (const k of [...D0.novos, ...D0.alt]) await tenta(() => putD(k, bkLimpo(bd[k])));
+    for (const x of P0.L.slice(1)) { const bk = new Map(R.B.colecoes[x.c].map(r => [String(r.id), r])); for (const id of [...x.novos, ...x.alt]) await tenta(() => put(x.c, id, bkLimpo(bk.get(id)))); }
+    for (const x of P0.L.slice(1)) for (const id of x.rem) await tenta(() => del(x.c, id));
+    for (const k of D0.rem) await tenta(() => putD(k, {}));
+    toast(`Restauração concluída: ${ok} ${ok === 1 ? 'mudança aplicada' : 'mudanças aplicadas'}${rec ? `; ${rec} ${rec === 1 ? 'recusada' : 'recusadas'} pelas travas (veja Saúde do sistema)` : ''}`);
+    S.bk = null;
+  } catch (e) { fail(e); } finally { S.busy.bk = false; render(); }
+};
+// --- PDF/A dos demais documentos: um botão ao lado de cada DOCX, que chama o mesmo gerador
+const PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx']);
+PACT.pdfa = b => { const a = b.dataset.alvo; if (!PDF_ALVOS.has(a) || !ACT[a]) return; DOC_PDF = true; let r; try { r = ACT[a](b); } finally { DOC_PDF = false; } return r; };
+function pdfBotoes(raiz) {
+  if (!S.dl || !raiz) return;
+  raiz.querySelectorAll('button[data-a]').forEach(bt => { const a = bt.dataset.a; if (!PDF_ALVOS.has(a)) return; const n = bt.cloneNode(true); n.dataset.alvo = a; n.dataset.a = 'pdfa'; n.classList.remove('p'); n.removeAttribute('id'); n.textContent = /DOCX/.test(bt.textContent) ? bt.textContent.replace('DOCX', 'PDF/A') : bt.textContent.trim() + ' (PDF/A)'; bt.after(n); });
+}
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

@@ -348,6 +348,19 @@ function audReg(r) {
 const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
 function invCSV() { const om = objMap(); return csv([['Código', 'Título', 'Tipo', 'Unidade demandante', 'Origem', 'Situação', 'G', 'U', 'T', 'GUT', 'Custo', 'Esforço', 'Objetivos alinhados', 'Descrição', 'Problema ou oportunidade'], ...necs().map(n => [n.codigo, n.titulo, TIPOS[n.tipo] || '', n.unidade || '', ORIGENS[n.origem] || '', STATUS[n.status] || '', n.g, n.u, n.t, gutOf(n), lbl(CUSTO, n.custo), lbl(ESF, n.esforco), (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', '), n.descricao || '', n.problema || ''])]); }
 function backup() { return JSON.stringify({formato: 'pdticreator-diagnostico', versao: 1, exportado: now(), docs: S.d, colecoes: Object.fromEntries(COLS.map(c => [c, all(c)]))}, null, 1); }
+// cópia de segurança completa (versão 2), com contagens e hash do conteúdo
+async function backupCompleto() {
+  const conteudo = JSON.parse(JSON.stringify({docs: Object.fromEntries(Object.keys(DOCS).filter(k => S.d[k]).map(k => [k, S.d[k]])), colecoes: Object.fromEntries(COLS.map(c => [c, all(c)]))}));
+  const c = cfg();
+  return JSON.stringify({formato: 'pdticreator-backup', versao: 2, exportado: now(), orgao: c.orgao || '', ciclo: c.ciclo || '', perfil: c.modo || 'necessidade', contagens: Object.fromEntries(COLS.map(k => [k, S.c[k].size]).filter(x => x[1])), hash: await sha(canon(conteudo)), ...conteudo});
+}
+// lê e confere uma cópia: formato, estrutura e, na versão 2, o hash
+async function backupLer(txt) {
+  let B; try { B = JSON.parse(txt); } catch (e) { throw Object.assign(new Error('O arquivo não é um JSON válido.'), {amigavel: 1}); }
+  if (!B || !BK_FORMATOS.includes(B.formato) || typeof B.colecoes !== 'object') throw Object.assign(new Error('O arquivo não é uma cópia de segurança do sistema.'), {amigavel: 1});
+  let integro = null; if (B.hash) integro = (await sha(canon({docs: B.docs || {}, colecoes: B.colecoes}))) === B.hash;
+  return {B, integro, n: Object.values(B.colecoes).reduce((s, L) => s + (Array.isArray(L) ? L.length : 0), 0)};
+}
 function dossieHTML() {
   const c = cfg(), A = ativas(), om = objMap(), t = S.d.tic || {}, g2 = S.d.g2 || {}, k = capCalc();
   const tb = (h, rows) => rows.length ? `<table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>Sem registros.</p>';
@@ -362,7 +375,11 @@ function dossieHTML() {
 <h2>Verificador</h2>${tb(['Regra', 'Descrição', 'Casos'], checks().map(x => [x.c, x.t, x.n]))}
 ${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || g2.status)} em ${esc(dt(g2.data))}${g2.sei ? ' · SEI ' + esc(g2.sei) : ''}${g2.hash ? ' · hash ' + esc(g2.hash) : ''}</p><p>${esc(g2.ressalvas || '')}</p>` : ''}<\/body><\/html>`;
 }
-async function save(filename, data) { const t0 = Date.now(); try { return await saveArq(filename, data); } finally { const ms = Date.now() - t0; if (ms > 3000) obs('desempenho', 'Arquivo lento', {arquivo: String(filename).slice(0, 80), ms}); } }
+// Saída em PDF/A no lugar do DOCX: com DOC_PDF ligado, htmlDocx devolve o pedido (o mesmo HTML) e save monta o PDF/A
+let DOC_PDF = false;
+async function save(filename, data) {
+  if (data && data.pdfa) { UI.toast('Gerando o PDF/A…'); const cab = data.cab || '', tit = cab.includes(' · ') ? cab.split(' · ').slice(1).join(' · ') : cab; data = await htmlPdfA(data.html, {cab, titulo: tit || filename, autor: P().unidadeEmissora || cfg().orgao || '', sumario: !!data.sumario}); filename = filename.replace(/\.docx$/i, '') + '.pdf'; }
+  const t0 = Date.now(); try { return await saveArq(filename, data); } finally { const ms = Date.now() - t0; if (ms > 3000) obs('desempenho', 'Arquivo lento', {arquivo: String(filename).slice(0, 80), ms}); } }
 async function saveArq(filename, data) { if (typeof data === 'string' && /\.html?$/.test(filename)) data = inst(data); if (!S.dl) return copyText(data); try { await S.dl.save({filename, data}); } catch (e) { const c = e && e.code; if (c === 'declined') return; if (['unavailable', 'not_granted', 'capability_disabled', 'capability_removed', 'host_unavailable'].includes(c)) { S.dl = null; UI.render(); } UI.toast('Não foi possível salvar o arquivo' + (c ? ` (${c})` : '')); } }
 async function copyText(s) { if (typeof s !== 'string') { UI.toast('Use o botão de baixar para este formato'); return; } s = inst(s); try { await navigator.clipboard.writeText(s); UI.toast('Copiado para a área de transferência'); } catch (e) { UI.toast('Não foi possível copiar neste navegador'); } }
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
@@ -428,6 +445,7 @@ function capaHTML(titulo, sub, situacao, hist, semEquipes) {
   return h + '<hr>';
 }
 function htmlDocx(html, cab, sumario) {
+  if (DOC_PDF) return {pdfa: 1, html, cab, sumario};
   const dom = new DOMParser().parseFromString(/<body/i.test(html) ? html : `<body>${html}</body>`, 'text/html');
   let body = docxBlocks(dom.body);
   if (sumario) { const toc = `${docxP('<w:r><w:t>Sumário</w:t></w:r>', 'TOCHeading')}<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Clique com o botão direito e escolha Atualizar campo para montar o sumário.</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:p><w:r><w:br w:type="page"/></w:r></w:p>`, i = body.indexOf('<w:pStyle w:val="Heading1"/>'), j = i > 0 ? body.lastIndexOf('<w:p>', i) : 0; body = body.slice(0, j) + toc + body.slice(j); }
