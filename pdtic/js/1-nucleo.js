@@ -145,3 +145,6 @@ async function locAbrir() {
   } catch (e) { console.error(e); LOC.db = null; return false; }
 }
 async function locUso() { try { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; return e ? {usado: e.usage || 0, cota: e.quota || 0} : null; } catch (e) { return null; } }
+// forma canônica (chaves ordenadas) e SHA-256, para hashes de linhas de base e de cópias de segurança
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }

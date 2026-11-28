@@ -3,19 +3,6 @@
 // de PDF, DOCX, planilhas e CSV (PDNTI, PETI, Plano de Trabalho, Caderno de Trabalho).
 // Depende do núcleo e do domínio; não acessa a tela.
 
-// Minuta (3.8)
-function defTxt(k) {
-  const c = cfg(), o = c.orgao || 'o órgão', v = c.inicio ? `de ${dt(c.inicio)} a ${dt(c.fim)}` : 'do ciclo';
-  return {
-    apres: `Este Plano Diretor de Tecnologia da Informação e Comunicação (PDTIC) de ${o} orienta as ações de tecnologia no período ${v}. Foi elaborado por equipe designada, com a participação das unidades abrangidas, e submetido ao Comitê de Governança Digital.`,
-    intro: `O PDTIC é o instrumento de diagnóstico, planejamento e gestão dos recursos e processos de TIC de ${o}, com vigência ${v}. Ele reúne as necessidades de TIC das unidades abrangidas, prioriza as que serão atendidas e define metas, ações, pessoas, orçamento e riscos para atendê-las.`,
-    metod: 'A elaboração seguiu o Guia de PDTIC do SISP, em três fases: Preparação, Diagnóstico e Planejamento. No Diagnóstico, foram avaliados os resultados do PDTIC anterior, o referencial estratégico e a organização da TIC, feita a análise SWOT, estimada a capacidade de execução e levantadas as necessidades com as unidades. As necessidades foram consolidadas, alinhadas às estratégias e aprovadas pelo Comitê. No Planejamento, foram priorizadas por critérios aprovados e desdobradas em metas, ações e planos de pessoal, orçamento e riscos.',
-    docs: 'Lei nº 14.133/2021\nDecreto nº 12.198/2024\nPortaria SGD/MGI nº 6.618/2024\nGuia de PDTIC do SISP\nPlanejamento Estratégico Institucional\nPDTIC anterior e relatório de resultados',
-    princ: 'Princípios da Estratégia Federal de Governo Digital 2024 a 2027: governo centrado no cidadão e inclusivo; integrado e colaborativo; inteligente e inovador; confiável e seguro; transparente, aberto e participativo; eficiente e sustentável.',
-    rev: 'O PDTIC será acompanhado periodicamente pelo Comitê, com relatórios de acompanhamento, e revisado ao menos uma vez por ano ou quando houver mudança relevante de estratégia, orçamento ou capacidade. Cada revisão gera nova versão, aprovada pelo Comitê.',
-    conc: `Com este plano, ${o} define as necessidades de TIC que serão atendidas no período, as metas e ações correspondentes e os recursos necessários, em alinhamento à estratégia institucional e à Estratégia Federal de Governo Digital.`
-  }[k] || '';
-}
 const para = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
 const tbl = (h, rows) => rows.length ? `<table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p><i>Sem registros.</i></p>';
 const GLOS = [['EFGD', 'Estratégia Federal de Governo Digital'], ['GUT', 'Gravidade, urgência e tendência'], ['PCA', 'Plano de Contratações Anual'], ['PDTIC', 'Plano Diretor de Tecnologia da Informação e Comunicação'], ['PEI', 'Planejamento Estratégico Institucional'], ['SEI', 'Sistema Eletrônico de Informações'], ['SISP', 'Sistema de Administração dos Recursos de Tecnologia da Informação'], ['SWOT', 'Forças, fraquezas, oportunidades e ameaças'], ['TIC', 'Tecnologia da Informação e Comunicação']];
@@ -409,13 +396,15 @@ ${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || 
 }
 // Saída em PDF/A no lugar do DOCX: com DOC_PDF ligado, htmlDocx devolve o pedido (o mesmo HTML) e save monta o PDF/A
 let DOC_PDF = false;
+// geradores de documento que têm versão PDF/A (os demais são para preencher ou editar e ficam só em DOCX)
+const DOC_PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx']);
+// roda um gerador de DOCX pedindo PDF/A (a parte síncrona do gerador chama htmlDocx com o pedido ligado)
+function emPdfA(fn) { DOC_PDF = true; try { return fn(); } finally { DOC_PDF = false; } }
 async function save(filename, data) {
   if (data && data.pdfa) { UI.toast('Gerando o PDF/A…'); const cab = data.cab || '', tit = cab.includes(' · ') ? cab.split(' · ').slice(1).join(' · ') : cab; data = await htmlPdfA(data.html, {cab, titulo: tit || filename, autor: P().unidadeEmissora || cfg().orgao || '', sumario: !!data.sumario}); filename = filename.replace(/\.docx$/i, '') + '.pdf'; }
   const t0 = Date.now(); try { return await saveArq(filename, data); } finally { const ms = Date.now() - t0; if (ms > 3000) obs('desempenho', 'Arquivo lento', {arquivo: String(filename).slice(0, 80), ms}); } }
 async function saveArq(filename, data) { if (typeof data === 'string' && /\.html?$/.test(filename)) data = inst(data); if (!S.dl) return copyText(data); try { await S.dl.save({filename, data}); } catch (e) { const c = e && e.code; if (c === 'declined') return; if (['unavailable', 'not_granted', 'capability_disabled', 'capability_removed', 'host_unavailable'].includes(c)) { S.dl = null; UI.render(); } UI.toast('Não foi possível salvar o arquivo' + (c ? ` (${c})` : '')); } }
 async function copyText(s) { if (typeof s !== 'string') { UI.toast('Use o botão de baixar para este formato'); return; } s = inst(s); try { await navigator.clipboard.writeText(s); UI.toast('Copiado para a área de transferência'); } catch (e) { UI.toast('Não foi possível copiar neste navegador'); } }
-const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
-async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // --- DOCX gerado no navegador, sem dependências externas
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -868,7 +857,7 @@ function painelHTML(doc) {
   const R = painelComite(), p = P(), mm = new Map(metas().map(m => [m.id, m])), tg = (c, t) => doc ? esc(t) : `<span class="tag ${c}">${esc(t)}</span>`;
   const T0 = (h, rows) => doc ? tbl(h, rows.map(r => r.map(x => String(x).replace(/<[^>]+>/g, '')))) : `<div class="scroll"><table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const H = t => doc ? `<h3>${esc(t)}</h3>` : `<h2>${esc(t)}</h2>`, sec = (t, body) => doc ? H(t) + body : `<section class="card">${H(t)}${body}</section>`;
-  let h = doc ? '' : `<div class="kpis">${kpi(R.pct + '%', 'execução média das ações')}${kpi(R.k.conc + '/' + R.k.AC.length, 'ações concluídas')}${kpi(R.k.atr, 'ações atrasadas')}${kpi(R.criticas, 'no caminho crítico')}${kpi(R.risco.length + '/' + R.metas.length, 'metas em risco')}${R.k.pla ? kpi(brl(R.k.exe), 'executado de ' + brl(R.k.pla)) : ''}</div>`;
+  let h = '';
   if (doc) h += `<p>Situação em ${esc(dt(today()))}${R.per ? `, período ${esc(R.per.label)}` : ''}: execução média de ${R.pct}% das ações; ${R.k.conc} de ${R.k.AC.length} ações concluídas; ${R.k.atr} ${R.k.atr === 1 ? 'atrasada' : 'atrasadas'}; ${R.criticas} no caminho crítico; ${R.risco.length} de ${R.metas.length} metas em risco${R.k.pla ? `; executados ${esc(brl(R.k.exe))} de ${esc(brl(R.k.pla))} planejados` : ''}.</p>`;
   h += sec('Metas', R.metas.length ? T0(['Meta', 'Execução', 'Ações', 'Situação', 'Pontos de atenção'], R.metas.sort((a, b) => (b.c === 'er') - (a.c === 'er') || (b.c === 'wa') - (a.c === 'wa')).map(x => [`<b>${esc(x.m.codigo)}</b> ${esc(cut(x.m.descricao || '', 70))}`, doc ? x.pct + '%' : `<div class="bar" title="${x.pct}%"><i style="width:${x.pct}%"></i></div>${x.pct}%`, `${x.conc}/${x.n}`, x.sit ? tg(MSIT_C[Object.keys(MSIT).find(k => MSIT[k] === x.sit)] || '', x.sit) : 'sem medição', x.mot.map(m => tg(m[0], m[1])).join(doc ? '; ' : ' ') || '–'])) : '<p>Sem metas.</p>');
   h += sec('Ações que pedem decisão', R.decisao.length ? (doc ? '' : '<p class="note">Atrasadas, suspensas ou no caminho crítico (um dia de atraso nelas atrasa a meta). As que pedem decisão vêm primeiro.</p>') + T0(['Ação', 'Meta', 'Responsável', 'Término previsto', 'Execução', 'Motivo'], R.decisao.map(x => [`<b>${esc(x.a.codigo)}</b> ${esc(cut(x.a.descricao || '', 60))}`, esc((mm.get(x.a.meta) || {}).codigo || ''), esc(x.a.resp || ''), esc(dt(x.a.fim)), x.pct + '%', x.mot.map(m => tg(m[0], m[1])).join(doc ? '; ' : ' ')])) : '<p>Nenhuma ação atrasada, suspensa ou no caminho crítico.</p>');

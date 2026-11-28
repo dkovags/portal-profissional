@@ -1148,3 +1148,19 @@ function bkPlano(B, modo) {
   const tot = k => L.reduce((s, x) => s + x[k].length, 0);
   return {L, ign, novos: tot('novos'), alt: tot('alt'), rem: tot('rem'), mud: tot('novos') + tot('alt') + tot('rem')};
 }
+
+// ===== Textos-modelo das seções de texto da minuta (3.8) =====
+// Usados quando a Equipe ainda não redigiu a seção; ficam no domínio porque a aplicação das alterações acatadas
+// (que compara parágrafos) também precisa deles.
+function defTxt(k) {
+  const c = cfg(), o = c.orgao || 'o órgão', v = c.inicio ? `de ${dt(c.inicio)} a ${dt(c.fim)}` : 'do ciclo';
+  return {
+    apres: `Este Plano Diretor de Tecnologia da Informação e Comunicação (PDTIC) de ${o} orienta as ações de tecnologia no período ${v}. Foi elaborado por equipe designada, com a participação das unidades abrangidas, e submetido ao Comitê de Governança Digital.`,
+    intro: `O PDTIC é o instrumento de diagnóstico, planejamento e gestão dos recursos e processos de TIC de ${o}, com vigência ${v}. Ele reúne as necessidades de TIC das unidades abrangidas, prioriza as que serão atendidas e define metas, ações, pessoas, orçamento e riscos para atendê-las.`,
+    metod: 'A elaboração seguiu o Guia de PDTIC do SISP, em três fases: Preparação, Diagnóstico e Planejamento. No Diagnóstico, foram avaliados os resultados do PDTIC anterior, o referencial estratégico e a organização da TIC, feita a análise SWOT, estimada a capacidade de execução e levantadas as necessidades com as unidades. As necessidades foram consolidadas, alinhadas às estratégias e aprovadas pelo Comitê. No Planejamento, foram priorizadas por critérios aprovados e desdobradas em metas, ações e planos de pessoal, orçamento e riscos.',
+    docs: 'Lei nº 14.133/2021\nDecreto nº 12.198/2024\nPortaria SGD/MGI nº 6.618/2024\nGuia de PDTIC do SISP\nPlanejamento Estratégico Institucional\nPDTIC anterior e relatório de resultados',
+    princ: 'Princípios da Estratégia Federal de Governo Digital 2024 a 2027: governo centrado no cidadão e inclusivo; integrado e colaborativo; inteligente e inovador; confiável e seguro; transparente, aberto e participativo; eficiente e sustentável.',
+    rev: 'O PDTIC será acompanhado periodicamente pelo Comitê, com relatórios de acompanhamento, e revisado ao menos uma vez por ano ou quando houver mudança relevante de estratégia, orçamento ou capacidade. Cada revisão gera nova versão, aprovada pelo Comitê.',
+    conc: `Com este plano, ${o} define as necessidades de TIC que serão atendidas no período, as metas e ações correspondentes e os recursos necessários, em alinhamento à estratégia institucional e à Estratégia Federal de Governo Digital.`
+  }[k] || '';
+}

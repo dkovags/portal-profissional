@@ -633,13 +633,8 @@ PACT.bkRestaurar = async () => {
     S.bk = null;
   } catch (e) { fail(e); } finally { S.busy.bk = false; render(); }
 };
-// --- PDF/A dos demais documentos: um botão ao lado de cada DOCX, que chama o mesmo gerador
-const PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx']);
-PACT.pdfa = b => { const a = b.dataset.alvo; if (!PDF_ALVOS.has(a) || !ACT[a]) return; DOC_PDF = true; let r; try { r = ACT[a](b); } finally { DOC_PDF = false; } return r; };
-function pdfBotoes(raiz) {
-  if (!S.dl || !raiz) return;
-  raiz.querySelectorAll('button[data-a]').forEach(bt => { const a = bt.dataset.a; if (!PDF_ALVOS.has(a)) return; const n = bt.cloneNode(true); n.dataset.alvo = a; n.dataset.a = 'pdfa'; n.classList.remove('p'); n.removeAttribute('id'); n.textContent = /DOCX/.test(bt.textContent) ? bt.textContent.replace('DOCX', 'PDF/A') : bt.textContent.trim() + ' (PDF/A)'; bt.after(n); });
-}
+// --- PDF/A dos demais documentos: o botão (posto pelas telas) chama o mesmo gerador do DOCX
+PACT.pdfa = b => { const a = b.dataset.alvo; if (!DOC_PDF_ALVOS.has(a) || !ACT[a]) return; return emPdfA(() => ACT[a](b)); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

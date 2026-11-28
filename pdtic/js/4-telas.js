@@ -1202,7 +1202,7 @@ function vPainelAcomp() {
   if (!acoes().length && !metas().length) return `${hdrA('painelacomp')}<p class="empty">Sem metas e ações no planejamento (3.3).</p>`;
   const R = painelComite(), prox = all('reun').filter(r => r.tipo === 'acomp' && (!r.data || r.data >= today())).sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')))[0];
   return `${hdrA('painelacomp')}<div class="toolbar"><button class="btn" data-a="painelPrint">Imprimir</button>${S.dl ? ' <button class="btn" data-a="apresPptx" data-k="acomp">Apresentação (PPTX)</button>' : ''} <a class="btn" href="#reunioes">${prox ? `Próxima reunião de acompanhamento: ${esc(prox.data ? dt(prox.data) : 'data a definir')}` : 'Agendar reunião de acompanhamento'}</a></div>
-<p class="note">Situação em ${esc(dt(today()))}${R.per ? `, período ${esc(R.per.label)}` : ''}. Os dados vêm da execução (4.2), das medições (4.3), das apurações dos indicadores (3.3) e das revisões propostas (4.5).</p>${painelHTML(false)}`;
+<p class="note">Situação em ${esc(dt(today()))}${R.per ? `, período ${esc(R.per.label)}` : ''}. Os dados vêm da execução (4.2), das medições (4.3), das apurações dos indicadores (3.3) e das revisões propostas (4.5).</p><div class="kpis">${kpi(R.pct + '%', 'execução média das ações')}${kpi(R.k.conc + '/' + R.k.AC.length, 'ações concluídas')}${kpi(R.k.atr, 'ações atrasadas')}${kpi(R.criticas, 'no caminho crítico')}${kpi(R.risco.length + '/' + R.metas.length, 'metas em risco')}${R.k.pla ? kpi(brl(R.k.exe), 'executado de ' + brl(R.k.pla)) : ''}</div>${painelHTML(false)}`;
 }
 Object.assign(VIEWS, {painelacomp: vPainelAcomp});
 
@@ -1226,4 +1226,10 @@ ${aviso.map(a => `<p class="banner">${esc(a)}</p>`).join('')}
 <div class="toolbar">${P0.mud ? `<button class="btn ${R.conf ? 'dn' : 'p'}" data-a="bkRestaurar"${S.busy.bk ? ' disabled' : ''}>${S.busy.bk ? 'Restaurando…' : R.conf ? `Confirmar: aplicar ${P0.mud} mudanças` : 'Restaurar'}</button>` : ''}<button class="btn" data-a="bkCancelar">Cancelar</button></div>`;
   }
   return h + '</section>';
+}
+
+// --- botão PDF/A ao lado de cada botão de DOCX que tem versão PDF/A (copia os dados do botão original)
+function pdfBotoes(raiz) {
+  if (!S.dl || !raiz) return;
+  raiz.querySelectorAll('button[data-a]').forEach(bt => { const a = bt.dataset.a; if (!DOC_PDF_ALVOS.has(a)) return; const n = bt.cloneNode(true); n.dataset.alvo = a; n.dataset.a = 'pdfa'; n.classList.remove('p'); n.removeAttribute('id'); n.textContent = /DOCX/.test(bt.textContent) ? bt.textContent.replace('DOCX', 'PDF/A') : bt.textContent.trim() + ' (PDF/A)'; bt.after(n); });
 }

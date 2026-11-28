@@ -102,6 +102,15 @@ const UI = {render: () => {}, toast: () => {}, schedule: () => {}, carregar: {}}
 A camada de controle registra as implementações reais ao final de `5-controle.js`. Assim nenhuma camada
 inferior chama função de camada superior.
 
+A regra é conferida por `pdtic/testes/camadas.py` (python3, sem dependências): o script lista as funções e
+constantes de cada arquivo e falha se algum arquivo chamar função de camada de cima ou se o mesmo nome for
+declarado em dois arquivos (os scripts clássicos dividem o mesmo escopo global). Rode-o antes de cada commit.
+
+Casos que já foram corrigidos por ele: textos-modelo das seções (`defTxt`) e forma canônica e hash
+(`canon`, `sha`) desceram para domínio e núcleo; o painel do Comitê deixou de montar indicadores de tela na
+camada de documentos; o botão PDF/A passou a ser posto pelas telas, e o pedido de PDF/A
+(`emPdfA`, `DOC_PDF_ALVOS`) fica nos documentos, em vez de o controle mexer numa variável de outra camada.
+
 ## Convenções
 
 - Os arquivos são scripts clássicos (sem módulos ES) e compartilham o escopo global: uma declaração
