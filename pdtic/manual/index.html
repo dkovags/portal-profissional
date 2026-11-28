@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDTICreator · Manual do usuário</title>
+<style>
+@font-face{font-family:Inter;src:url(../fontes/Inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--az:#0C326F;--az2:#1351B4;--tx:#1F2937;--mu:#4B5563;--ln:#D0D7E2;--cl:#EEF3FB;--bg:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
+a{color:var(--az2)}
+header{background:var(--az);color:#fff;padding:14px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header b{font-size:18px} header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;font-size:14px}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1200px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--ln);font-size:14px}
+nav h2{border:0;padding:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 8px}
+nav ol{list-style:none;margin:0;padding:0} nav li a{display:block;padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--tx)} nav li a:hover{background:var(--cl)}
+main{padding:24px 40px 80px;max-width:860px}
+h1{color:var(--az);font-size:34px;line-height:1.2;margin:8px 0 4px}
+h2{color:var(--az);font-size:26px;margin:48px 0 12px;padding-top:12px;border-top:1px solid var(--ln)}
+h3{font-size:19px;margin:28px 0 8px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:15px} th,td{border:1px solid var(--ln);padding:8px 10px;text-align:left;vertical-align:top} th{background:var(--cl)}
+figure{margin:16px 0 24px} figure img{max-width:100%;height:auto;border:1px solid var(--ln);border-radius:8px;display:block}
+figcaption{font-size:14px;color:var(--mu);margin-top:6px}
+code{background:var(--cl);padding:1px 5px;border-radius:4px}
+@media (max-width:860px){.wrap{display:block}nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--ln)}main{padding:16px}}
+@media print{header,nav{display:none}.wrap{display:block}main{max-width:none;padding:0}h2{break-before:page}figure{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><b>PDTICreator · Manual do usuário</b><a href="../">Abrir o sistema</a></header>
+<div class="wrap">
+<nav aria-label="Sumário"><h2>Sumário</h2><ol><li><a href="#como-usar-este-manual">Como usar este manual</a></li><li><a href="#tutorial-seu-primeiro-pdtic-em-45-minutos">Tutorial: seu primeiro PDTIC em 45 minutos</a></li><li><a href="#1-antes-de-comecar">1. Antes de começar</a></li><li><a href="#2-primeiros-passos">2. Primeiros passos</a></li><li><a href="#3-o-ciclo-em-cinco-fases">3. O ciclo em cinco fases</a></li><li><a href="#4-fase-1-preparacao">4. Fase 1: Preparação</a></li><li><a href="#5-fase-2-diagnostico">5. Fase 2: Diagnóstico</a></li><li><a href="#6-fase-3-planejamento">6. Fase 3: Planejamento</a></li><li><a href="#7-minuta-revisao-e-aprovacao-38-e-39">7. Minuta, revisão e aprovação (3.8 e 3.9)</a></li><li><a href="#8-publicacao-310">8. Publicação (3.10)</a></li><li><a href="#9-fase-4-acompanhamento">9. Fase 4: Acompanhamento</a></li><li><a href="#10-guia-rapido-para-a-unidade-demandante">10. Guia rápido para a unidade demandante</a></li><li><a href="#11-administracao">11. Administração</a></li><li><a href="#12-problemas-comuns">12. Problemas comuns</a></li><li><a href="#13-glossario">13. Glossário</a></li></ol></nav>
+<main>
+<h1 id="pdticreator-manual-do-usuario-para-iniciantes">PDTICreator – Manual do usuário (para iniciantes)</h1>
+<p>Atualizado em 28/11/2026</p>
+<h2 id="como-usar-este-manual">Como usar este manual</h2>
+<p>Este manual ensina a usar o PDTICreator do zero, sem exigir conhecimento prévio do sistema nem do Guia de PDTIC do SISP. Se é sua primeira vez, faça o Tutorial logo abaixo (45 minutos, sem risco para os dados reais). Depois, use as seções 1 a 13 como consulta, abrindo a da fase em que você está.</p>
+<table>
+<thead>
+<tr>
+<th>Se você é…</th>
+<th>Leia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coordenador da Equipe de Elaboração</td>
+<td>Tudo, na ordem</td>
+</tr>
+<tr>
+<td>Integrante da Equipe</td>
+<td>Seções 1 a 9 e 12</td>
+</tr>
+<tr>
+<td>Responsável por uma unidade demandante</td>
+<td>Só a seção 10</td>
+</tr>
+<tr>
+<td>Auditor ou administrador</td>
+<td>Seções 1, 2 e 11</td>
+</tr>
+</tbody>
+</table>
+<p>Convenções usadas no texto:</p>
+<ul>
+<li><strong>Negrito</strong> = nome de botão, campo ou item do menu, escrito como aparece na tela.</li>
+<li>Menu › Item = caminho no menu da esquerda (por exemplo, Diagnóstico › 2.6 Questionário).</li>
+<li>Os números das telas (1.1, 2.6, 3.3…) são os das atividades do Guia de PDTIC do SISP; o sistema segue a mesma numeração.</li>
+<li><strong>Dica</strong> = atalho que poupa trabalho. <strong>Atenção</strong> = passo que, se pulado, trava algo adiante.</li>
+</ul>
+<p>As figuras são telas reais do sistema, preenchidas com dados fictícios de um "Órgão Exemplo".</p>
+<h2 id="tutorial-seu-primeiro-pdtic-em-45-minutos">Tutorial: seu primeiro PDTIC em 45 minutos</h2>
+<p>Neste tutorial você leva uma única necessidade, "Sistema eletrônico de ouvidoria", do cadastro do órgão até a execução, passando pelos três gates. Cada etapa diz o que fazer e o que você deve ver ao final. Se a tela mostrar outra coisa, volte um passo. O roteiro foi executado no sistema, e as mensagens citadas são as que ele exibe.</p>
+<h3 id="antes-de-comecar-um-lugar-seguro-para-treinar">Antes de começar: um lugar seguro para treinar</h3>
+<ul>
+<li>Faça o tutorial no <strong>modo local</strong>. Confira o selo no canto superior direito: deve dizer <strong>Modo local: dados guardados neste navegador</strong>. Assim nada do treino vai para o banco do órgão.</li>
+<li>Se o selo não disser isso, pare: você está no sistema real. Peça ao coordenador o endereço da versão de treino.</li>
+<li>Use um navegador ou um perfil do navegador só para treino (por exemplo, Edge para treinar e Chrome para o trabalho real). O sistema não tem um botão "apagar tudo", e os dados do modo local ficam presos ao navegador.</li>
+</ul>
+<h3 id="o-roteiro">O roteiro</h3>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>O que você faz</th>
+<th>Tempo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cadastra o órgão e o ciclo</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Monta a Equipe de Elaboração</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Faz o Plano de Trabalho e o cronograma</td>
+<td>7 min</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Aprova o G1</td>
+<td>3 min</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Cadastra um objetivo e a necessidade</td>
+<td>7 min</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Alinha a necessidade e aprova o G2</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Prioriza e cria meta e ação</td>
+<td>6 min</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Completa a minuta e aprova o G3</td>
+<td>4 min</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Publica e registra a execução</td>
+<td>3 min</td>
+</tr>
+</tbody>
+</table>
+<h3 id="etapa-1-cadastrar-o-orgao-e-o-ciclo">Etapa 1. Cadastrar o órgão e o ciclo</h3>
+<p>Faça isto:</p>
+<ol>
+<li>No menu, grupo <strong>Apoio</strong>, clique em <strong>Configuração</strong>.</li>
+<li><strong>Órgão:</strong> Órgão Exemplo. <strong>Ciclo:</strong> PDTIC 2028-2029.</li>
+<li><strong>Início da vigência:</strong> 01/01/2028. <strong>Fim da vigência:</strong> 31/12/2029.</li>
+<li><strong>Unidades abrangidas</strong>, uma por linha: Gabinete, Ouvidoria, Secretaria de Administração.</li>
+<li>Clique em <strong>Salvar configuração</strong>.</li>
+</ol>
+<p>Você deve ver: a mensagem <strong>Configuração salva</strong>; na barra superior, "Órgão Exemplo · PDTIC 2028-2029"; no menu, <strong>1.1 Abrangência e período</strong> com círculo verde e "3 unidades".</p>
+<p><strong>Por que a vigência começa só em 2028?</strong> Toda a elaboração precisa terminar antes do início da vigência. Com o trabalho começando em junho de 2027, a vigência em janeiro de 2028 deixa folga.</p>
+<h3 id="etapa-2-montar-a-equipe">Etapa 2. Montar a Equipe</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>1.2 Equipe de elaboração</strong> e depois em <strong>Adicionar integrante</strong>. Uma linha nova aparece.</li>
+<li>Preencha: Ana Souza, papel <strong>Coordenação</strong>, função Coordenadora, unidade Gabinete.</li>
+<li>Repita para Bruno Lima (papel <strong>Representante de unidade</strong>, Ouvidoria) e Carla Dias (papel <strong>Representante de unidade</strong>, Secretaria de Administração).</li>
+<li>Em <strong>Ato de designação</strong>, escreva "Portaria nº 45/2026".</li>
+</ol>
+<p>Você deve ver: <strong>1.2</strong> verde, com "3 pessoas". Cada campo grava sozinho quando você sai dele.</p>
+<h3 id="etapa-3-plano-de-trabalho-e-cronograma">Etapa 3. Plano de Trabalho e cronograma</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>1.7 Plano de trabalho</strong>.</li>
+<li><strong>Objetivo da elaboração:</strong> "Elaborar o PDTIC 2028-2029 do Órgão Exemplo conforme o Guia de PDTIC do SISP."</li>
+<li>Clique em <strong>Gerar proposta de cronograma</strong>. No quadro que abre, mude <strong>Dia 0 (início da contagem)</strong> para 01/06/2027 e deixe <strong>Prazo global até o envio</strong> em 120 dias.</li>
+<li>Clique em <strong>Gravar esta proposta</strong>.</li>
+<li>Desça até a tabela do cronograma. Na linha "Apreciação e aprovação pelo Comitê (G3)", preencha o <strong>Término</strong>: 30/09/2027. Na linha "Aprovação e publicação do PDTIC (Portaria)", preencha <strong>Início</strong> e <strong>Término</strong>: 15/10/2027.</li>
+</ol>
+<p>Você deve ver: depois do passo 4, a mensagem <strong>Cronograma com 24 etapas gravado; ajuste o que precisar</strong>. Depois do passo 5, <strong>1.7</strong> verde com "24 etapas" e <strong>1.8 Aprovação · G1</strong> com "pronto para o G1".</p>
+<p><strong>Por que o passo 5?</strong> O sistema propõe as datas que consegue calcular, mas deixa em branco as que dependem da agenda do comitê e da autoridade. Sem elas, o G1 fica bloqueado pela verificação V17.</p>
+<h3 id="etapa-4-aprovar-o-g1">Etapa 4. Aprovar o G1</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>1.8 Aprovação · G1</strong>. Leia o verificador: tudo <strong>OK</strong>, exceto um <strong>Alerta</strong> (V24) por falta de documentos de referência. Alerta não impede a aprovação.</li>
+<li>Em <strong>Deliberação do Comitê</strong>, informe a <strong>Data da reunião</strong> (28/05/2027), deixe <strong>Decisão</strong> em Aprovado e preencha o <strong>Nº do documento no SEI</strong> (0001234).</li>
+<li>Clique em <strong>Registrar deliberação</strong>.</li>
+</ol>
+<figure><img src="img/t_3.webp" alt="Tela 1.8 com a faixa verde Sem bloqueios, o verificador quase todo OK e o quadro Deliberação do Comitê" width="1360" height="860" loading="lazy"><figcaption>Figura T1. O G1 pronto para o comitê: faixa verde "Sem bloqueios" e, embaixo, o quadro da deliberação.</figcaption></figure>
+<p>Você deve ver: a mensagem <strong>Linha de base da Preparação v1 registrada</strong>; no topo da tela, "Aprovado em 28/05/2027 · SEI 0001234 · linha de base v1"; no menu, o quadrado de <strong>1.8</strong> verde, com "aprovado".</p>
+<h3 id="etapa-5-um-objetivo-e-a-primeira-necessidade">Etapa 5. Um objetivo e a primeira necessidade</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>2.2 Referencial de TIC</strong>. Preencha <strong>Missão</strong> e <strong>Visão</strong> com uma frase cada.</li>
+<li>Clique em <strong>Adicionar objetivo</strong>. Código OTI01, descrição "Ampliar a oferta de serviços digitais", origem <strong>Objetivo de TIC</strong>.</li>
+<li>No grupo <strong>Apoio</strong>, clique em <strong>Todas as necessidades</strong> e depois em <strong>Nova necessidade</strong>.</li>
+<li>Título "Sistema eletrônico de ouvidoria". Descrição e problema em uma frase cada. <strong>Tipo:</strong> Serviço de TIC. <strong>Unidade demandante:</strong> Ouvidoria.</li>
+<li>Em <strong>Notas GUT preliminares</strong>: Gravidade 4, Urgência 4, Tendência 3. <strong>Custo estimado:</strong> R$ 50 mil a 500 mil. <strong>Esforço:</strong> 160 a 800 h. <strong>Situação:</strong> Validada.</li>
+<li>Clique em <strong>Salvar</strong>.</li>
+</ol>
+<figure><img src="img/t_6a.webp" alt="Formulário Nova necessidade preenchido com tipo, unidade, notas GUT, custo, esforço e situação Validada" width="1360" height="860" loading="lazy"><figcaption>Figura T2. O formulário da necessidade, parte de baixo: o GUT preliminar (48 de 125) é calculado na hora. A caixa de objetivos também serve para alinhar já aqui; no tutorial, o alinhamento fica para a etapa 6.</figcaption></figure>
+<p>Você deve ver: <strong>2.2</strong> com "1 objetivos de TIC"; a mensagem <strong>N-001 criada</strong>; no menu, <strong>2.8 Serviços</strong> com "1 necessidade" e <strong>2.13 Alinhamento</strong> com "1 sem alinhamento".</p>
+<h3 id="etapa-6-alinhar-e-aprovar-o-g2">Etapa 6. Alinhar e aprovar o G2</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>2.13 Alinhamento</strong>. Na ficha da N-001, escolha OTI01 em <strong>Adicionar objetivo…</strong>.</li>
+<li>No campo <strong>Justificativa</strong> que aparece, escreva: "O sistema leva o atendimento da Ouvidoria para a internet."</li>
+<li>Clique em <strong>2.14 Aprovação · G2</strong>. Confira que o verificador está todo <strong>OK</strong>.</li>
+<li>Preencha a data (26/07/2027) e o SEI (0002345) e clique em <strong>Registrar deliberação</strong>.</li>
+</ol>
+<p>Você deve ver: em 2.13, "1/1 necessidades alinhadas"; depois do registro, a mensagem <strong>Linha de base v1 registrada</strong> e <strong>2.14</strong> com "aprovado".</p>
+<figure><img src="img/t_7.webp" alt="Tela 2.13 com 1 de 1 necessidades alinhadas e a justificativa preenchida" width="1360" height="860" loading="lazy"><figcaption>Figura T3. Alinhamento concluído: OTI01 ligado à N-001, com a justificativa ao lado.</figcaption></figure>
+<h3 id="etapa-7-priorizar-e-planejar">Etapa 7. Priorizar e planejar</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>3.2 Priorização</strong>. Na linha da N-001, mude a decisão para <strong>Atender no ciclo</strong>.</li>
+<li>Clique em <strong>3.3 Metas e ações</strong>. A N-001 aparece em "Necessidades a atender sem meta"; clique em <strong>Criar meta</strong>.</li>
+<li>Preencha a meta M01: "Ouvidoria 100% eletrônica"; <strong>Indicador</strong> "Manifestações recebidas pelo sistema"; <strong>Valor-alvo</strong> 100%; <strong>Prazo</strong> 31/12/2028.</li>
+<li>Clique em <strong>Adicionar ação</strong>: "Contratar o sistema de ouvidoria", tipo Contratação, unidade Ouvidoria, de 01/02/2028 a 31/07/2028, 200 horas.</li>
+</ol>
+<p>Você deve ver: os cartões "1 necessidades a atender", "0 sem meta", "1 metas", "1 ações" e, sob a ação M01.1, a etiqueta de folga (quantos dias ela pode atrasar sem estourar o prazo da meta).</p>
+<figure><img src="img/t_9.webp" alt="Tela 3.3 com a meta M01, indicador, valor-alvo, prazo e a ação M01.1 com folga de 153 dias" width="1360" height="860" loading="lazy"><figcaption>Figura T4. Meta e ação prontas. A etiqueta "folga de 153 dias" mostra quanto a ação pode atrasar sem comprometer o prazo da meta.</figcaption></figure>
+<h3 id="etapa-8-completar-a-minuta-e-aprovar-o-g3">Etapa 8. Completar a minuta e aprovar o G3</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>3.8 Minuta</strong>. Em cada seção marcada <strong>a redigir</strong>, clique em <strong>Usar texto-modelo</strong>.</li>
+<li>A seção <strong>18. Conclusão</strong> não tem modelo: escreva duas linhas sobre o que o plano entrega.</li>
+<li>Clique em <strong>Visualizar a minuta</strong> e passe os olhos no documento montado.</li>
+<li>Clique em <strong>3.9 Aprovação · G3</strong>, preencha a data (30/09/2027) e o SEI (0003456) e clique em <strong>Registrar deliberação</strong>.</li>
+</ol>
+<p>Você deve ver: <strong>3.8</strong> com "pronta para revisão"; em 3.9, alguns <strong>Alertas</strong> (pessoal, orçamento, riscos e fatores críticos que o tutorial pulou) e nenhum <strong>Bloqueante</strong>; depois do registro, a mensagem <strong>Linha de base do planejamento v1 registrada</strong>.</p>
+<h3 id="etapa-9-publicar-e-acompanhar">Etapa 9. Publicar e acompanhar</h3>
+<p>Faça isto:</p>
+<ol>
+<li>Clique em <strong>3.10 Publicação</strong>. Preencha o ato (Portaria), o número (78/2027), a data (15/10/2027) e a autoridade (Diretor-Geral). Clique em <strong>Registrar publicação</strong>.</li>
+<li>Clique em <strong>4.2 Execução das ações</strong>. Na ação M01.1, escolha <strong>Em andamento</strong>, percentual 50 e início real 05/02/2028.</li>
+</ol>
+<p>Você deve ver: a mensagem <strong>Publicação registrada</strong> e <strong>3.10</strong> com "publicado em 15/10/2027"; em 4.2, o cartão <strong>50% execução média</strong>.</p>
+<figure><img src="img/t_13.webp" alt="Tela 4.2 com a ação M01.1 em andamento, 50% e início real preenchido" width="1360" height="860" loading="lazy"><figcaption>Figura T5. Execução registrada: o cartão de execução média passa a 50%.</figcaption></figure>
+<h3 id="pronto-e-agora">Pronto. E agora?</h3>
+<p>Você percorreu o ciclo inteiro. Para ganhar velocidade, o tutorial pulou estas telas, que no trabalho real são obrigatórias ou quase:</p>
+<ul>
+<li><strong>2.1, 2.3, 2.4 e 2.5:</strong> PDTIC anterior, organização da TI, SWOT e capacidade (seção 5.1).</li>
+<li><strong>2.6:</strong> levantamento com as unidades, que é de onde vêm as necessidades de verdade (seção 5.2).</li>
+<li><strong>3.1, 3.4 a 3.7 e Notas dos avaliadores:</strong> critérios, pessoal, orçamento, riscos e GUT pelos avaliadores (seção 6).</li>
+<li><strong>Reuniões e gates:</strong> pauta, dossiê e atas de cada reunião (seção 4).</li>
+</ul>
+<p>Para descartar o treino, limpe os dados deste site no navegador de treino (no Chrome: cadeado ao lado do endereço › <strong>Configurações do site</strong> › <strong>Excluir dados</strong>). Antes, se quiser guardar o exemplo, baixe uma cópia de segurança (seção 11.2).</p>
+<h2 id="1-antes-de-comecar">1. Antes de começar</h2>
+<p>O PDTICreator é o sistema que conduz a elaboração e o acompanhamento do PDTIC do início ao fim: você preenche as telas na ordem do menu e ele monta sozinho os documentos (plano de trabalho, inventário, minuta, atas, apresentações, relatórios).</p>
+<h3 id="o-que-e-um-pdtic-em-uma-frase">O que é um PDTIC, em uma frase</h3>
+<p>O Plano Diretor de TIC diz o que a área de tecnologia vai entregar ao órgão num período (em geral dois anos), por quê, com que dinheiro e com que gente. Ele nasce de um diagnóstico das necessidades das unidades e é aprovado pelo comitê de governança.</p>
+<h3 id="quem-usa-o-sistema">Quem usa o sistema</h3>
+<table>
+<thead>
+<tr>
+<th>Papel</th>
+<th>O que faz</th>
+<th>O que vê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coordenador (administrador)</td>
+<td>Configura o ciclo, registra as decisões do comitê, publica, gerencia acessos</td>
+<td>Tudo</td>
+</tr>
+<tr>
+<td>Equipe de Elaboração (editor)</td>
+<td>Preenche diagnóstico, planejamento e acompanhamento</td>
+<td>Tudo, menos a gestão de usuários</td>
+</tr>
+<tr>
+<td>Leitura</td>
+<td>Consulta</td>
+<td>Tudo, sem alterar</td>
+</tr>
+<tr>
+<td>Unidade demandante</td>
+<td>Responde o questionário e acompanha as necessidades da sua unidade</td>
+<td>Só as telas da sua unidade</td>
+</tr>
+<tr>
+<td>Auditor</td>
+<td>Consulta a trilha de auditoria e a saúde do sistema</td>
+<td>Tudo, sem alterar</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o-que-voce-precisa">O que você precisa</h3>
+<ul>
+<li>Um navegador atualizado (Chrome, Edge ou Firefox) num computador. O sistema funciona em tela de celular, mas é pensado para tela grande.</li>
+<li>Uma conta Google cadastrada pelo coordenador em <strong>Usuários e acesso</strong>, quando o sistema roda no portal. No modo local (seção 2.4) não há login.</li>
+<li>Os documentos de partida à mão: o PDTIC anterior e seu relatório de resultados, o PETI e o planejamento estratégico do órgão, a lista de contratos de TIC e o ato que designa a Equipe.</li>
+</ul>
+<p><strong>Dica:</strong> você não precisa terminar uma tela para passar à próxima. O sistema mostra o que falta, e só os gates (aprovações) exigem pendências resolvidas.</p>
+<h2 id="2-primeiros-passos">2. Primeiros passos</h2>
+<p>Em cinco minutos você entra, entende a tela e cadastra o órgão. O resto do trabalho é repetir o mesmo gesto: escolher um item no menu da esquerda, preencher, seguir para o próximo.</p>
+<h3 id="21-entrar">2.1 Entrar</h3>
+<ol>
+<li>Abra o endereço do sistema que o coordenador lhe passou.</li>
+<li>Clique em <strong>Entrar com Google</strong> e escolha a conta cadastrada.</li>
+<li>Se aparecer "A conta … ainda não tem acesso", peça ao coordenador que inclua seu e-mail em <strong>Usuários e acesso</strong>, exatamente como está na conta Google.</li>
+</ol>
+<h3 id="22-conhecer-a-tela">2.2 Conhecer a tela</h3>
+<p>A tela tem três partes:</p>
+<table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Onde</th>
+<th>Para que serve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Barra superior</td>
+<td>Topo</td>
+<td>Mostra o órgão e o ciclo em trabalho e, à direita, onde os dados estão sendo guardados</td>
+</tr>
+<tr>
+<td>Menu de etapas</td>
+<td>Coluna da esquerda</td>
+<td>Todas as atividades do Guia, agrupadas por fase, cada uma com um sinal de andamento e um resumo ("5 unidades", "1 bloqueio")</td>
+</tr>
+<tr>
+<td>Área de trabalho</td>
+<td>Centro</td>
+<td>A tela da atividade escolhida: título, explicação curta, números-resumo e os campos</td>
+</tr>
+</tbody>
+</table>
+<p>O primeiro item do menu, <strong>Painel do PDTIC</strong>, é a página inicial. O título dele resume a situação em uma frase (por exemplo, "8 necessidades ativas; 2 pendências bloqueiam o gate G2"), e a lista <strong>O que falta para o G1</strong> (ou G2, G3) leva direto a cada pendência.</p>
+<figure><img src="img/painel.webp" alt="Painel do PDTIC: menu de etapas à esquerda, resumo da situação e lista do que falta para o G1" width="1360" height="860" loading="lazy"><figcaption>Figura 1. Painel do PDTIC: o título resume a situação; o menu à esquerda mostra cada etapa com seu sinal de andamento.</figcaption></figure>
+<h3 id="23-ler-os-sinais-do-menu">2.3 Ler os sinais do menu</h3>
+<table>
+<thead>
+<tr>
+<th>Sinal</th>
+<th>Significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Círculo vazio</td>
+<td>Ainda não começado</td>
+</tr>
+<tr>
+<td>Círculo meio cheio</td>
+<td>Começado, com algo faltando</td>
+</tr>
+<tr>
+<td>Círculo verde cheio</td>
+<td>Completo</td>
+</tr>
+<tr>
+<td>Quadrado</td>
+<td>Gate: uma aprovação do comitê. O texto embaixo diz quantos bloqueios ainda existem</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-onde-ficam-os-seus-dados">2.4 Onde ficam os seus dados</h3>
+<p>O selo no canto superior direito diz onde o que você digita está sendo guardado:</p>
+<ul>
+<li><strong>No servidor:</strong> os dados ficam no banco do órgão e todos da Equipe veem as mesmas informações, atualizadas em segundos.</li>
+<li><strong>Modo local: dados guardados neste navegador:</strong> os dados ficam só neste computador e neste navegador. Fechar e reabrir não perde nada, mas outro computador não vê o seu trabalho. Faça cópias de segurança com frequência (seção 11.2).</li>
+<li><strong>Memória:</strong> o navegador não deixou guardar (janela anônima, por exemplo). Tudo some ao fechar a aba. Baixe uma cópia antes de sair.</li>
+</ul>
+<h3 id="25-salvar">2.5 Salvar</h3>
+<p>Não existe um botão Salvar geral. Cada campo é gravado quando você sai dele (clica fora ou aperta Tab). Algumas telas de cadastro, como <strong>Configuração</strong>, têm um botão próprio, por exemplo <strong>Salvar configuração</strong>. Uma mensagem curta no rodapé confirma cada gravação.</p>
+<h3 id="26-cadastrar-o-orgao-e-o-ciclo">2.6 Cadastrar o órgão e o ciclo</h3>
+<ol>
+<li>No menu, desça até o grupo <strong>Apoio</strong> e clique em <strong>Configuração</strong>.</li>
+<li>Preencha <strong>Órgão</strong>, <strong>Ciclo</strong> (por exemplo, "PDTIC 2027-2028"), <strong>Início da vigência</strong> e <strong>Fim da vigência</strong>.</li>
+<li>Em <strong>Unidades abrangidas</strong>, escreva uma unidade por linha. Essa lista alimenta o levantamento, os filtros e os relatórios.</li>
+<li>Clique em <strong>Salvar configuração</strong>.</li>
+<li>Mais abaixo, em <strong>Perfil institucional</strong>, ajuste os nomes que vão nos documentos: sigla e nome do plano, comitê que delibera, instância técnica, autoridade que aprova. Em branco, vale o padrão do Guia do SISP.</li>
+</ol>
+<figure><img src="img/configuracao.webp" alt="Tela Configuração do ciclo com órgão, ciclo, vigência e unidades abrangidas" width="1360" height="860" loading="lazy"><figcaption>Figura 2. Configuração do ciclo: uma unidade por linha e, no fim, Salvar configuração.</figcaption></figure>
+<p><strong>Atenção:</strong> sem órgão, vigência e unidades, o gate G1 fica bloqueado (verificação V22).</p>
+<h2 id="3-o-ciclo-em-cinco-fases">3. O ciclo em cinco fases</h2>
+<p>O menu da esquerda é o próprio roteiro: as telas aparecem na ordem do Guia, agrupadas em Preparação, Diagnóstico, Planejamento e Acompanhamento, com a Publicação no fim do Planejamento.</p>
+<figure><img src="img/ciclo.webp" alt="O ciclo do PDTIC: cinco fases separadas pelos gates G1, G2 e G3" width="1344" height="650" loading="lazy"></figure>
+
+<p>Cada fase termina num gate. Antes dele, você pode ir e voltar à vontade; depois dele, o que foi aprovado fica congelado e só muda por reabertura ou revisão.</p>
+<h2 id="4-fase-1-preparacao">4. Fase 1: Preparação</h2>
+<p>A Preparação termina com o Plano de Trabalho aprovado pelo comitê no gate G1. São oito telas, de 1.1 a 1.8, e quase todas pedem só o que você já sabe de cabeça.</p>
+<table>
+<thead>
+<tr>
+<th>Tela</th>
+<th>O que fazer</th>
+<th>Botões úteis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1 Abrangência e período</td>
+<td>Confira órgão, vigência e unidades (os mesmos dados da Configuração)</td>
+<td></td>
+</tr>
+<tr>
+<td>1.2 Equipe de elaboração</td>
+<td>Cadastre cada integrante, marque o coordenador e o substituto e informe o ato de designação</td>
+<td><strong>Adicionar integrante</strong></td>
+</tr>
+<tr>
+<td>1.3 Metodologia</td>
+<td>Revise o texto-modelo, que já vem preenchido conforme o Guia</td>
+<td><strong>Restaurar texto-modelo</strong></td>
+</tr>
+<tr>
+<td>1.4 Documentos de referência</td>
+<td>Liste leis, decretos, planos e guias que orientam o PDTIC</td>
+<td><strong>Adicionar documento</strong></td>
+</tr>
+<tr>
+<td>1.5 Estratégias da organização</td>
+<td>Cadastre os objetivos do planejamento estratégico do órgão</td>
+<td><strong>Adicionar objetivo</strong></td>
+</tr>
+<tr>
+<td>1.6 Princípios e diretrizes</td>
+<td>Registre os princípios que o plano seguirá</td>
+<td><strong>Incluir os princípios da EFGD 2024 a 2027</strong></td>
+</tr>
+<tr>
+<td>1.7 Plano de trabalho</td>
+<td>Objetivo, premissas, restrições, comunicação, produtos e o cronograma da elaboração</td>
+<td><strong>Importar Plano de Trabalho ou portaria</strong>, <strong>Gerar proposta de cronograma</strong>, <strong>Baixar o PT-PDTIC (DOCX)</strong></td>
+</tr>
+<tr>
+<td>1.8 Aprovação · G1</td>
+<td>Resolva os bloqueios e registre a decisão do comitê</td>
+<td><strong>Registrar deliberação</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="passo-a-passo-do-plano-de-trabalho-17">Passo a passo do Plano de Trabalho (1.7)</h3>
+<ol>
+<li>Se o órgão já tem um plano de trabalho ou a portaria da Equipe em DOCX ou PDF, clique em <strong>Importar Plano de Trabalho ou portaria</strong> e confira o que o sistema leu antes de gravar.</li>
+<li>Escreva o <strong>Objetivo da elaboração</strong> em uma ou duas frases.</li>
+<li>Informe a data de início dos trabalhos (dia 0) e o prazo total em dias.</li>
+<li>Clique em <strong>Gerar proposta de cronograma</strong>. O sistema cria as atividades do Guia com datas a partir do dia 0, incluindo os marcos G1, G2, G3 e publicação. Ajuste o que precisar.</li>
+<li>Baixe o documento em <strong>Baixar o PT-PDTIC (DOCX)</strong> para anexar ao processo.</li>
+</ol>
+<figure><img src="img/plano.webp" alt="Tela 1.7 Plano de trabalho com o botão de importação e os campos de objetivo, premissas e restrições" width="1360" height="860" loading="lazy"><figcaption>Figura 3. Plano de trabalho (1.7): importe um documento existente ou preencha campo a campo.</figcaption></figure>
+<p><strong>Atenção:</strong> o cronograma precisa ter os quatro marcos e terminar antes do início da vigência, senão o G1 fica bloqueado (verificação V17).</p>
+<h3 id="como-funciona-qualquer-gate-g1-g2-e-g3">Como funciona qualquer gate (G1, G2 e G3)</h3>
+<ol>
+<li>Abra a tela do gate. O <strong>verificador</strong> lista cada regra com a etiqueta <strong>Bloqueante</strong>, <strong>Alerta</strong> ou <strong>OK</strong>. Clique em "N casos" para ir direto ao que falta.</li>
+<li>Zere os bloqueantes. Alertas não impedem a aprovação, mas aparecem no dossiê do comitê.</li>
+<li>Em <strong>Reuniões e gates</strong> (grupo Apoio), agende a reunião e baixe pauta, dossiê, minuta de ata e minuta de deliberação.</li>
+<li>Depois da reunião, volte à tela do gate, clique em <strong>Registrar deliberação</strong> e informe o resultado (aprovado, aprovado com ressalvas ou devolvido), a data e o número do documento no processo.</li>
+<li>A aprovação congela uma <strong>linha de base</strong>: uma cópia do que foi aprovado, com um código de verificação (hash). Mudanças posteriores ficam visíveis contra ela.</li>
+</ol>
+<h2 id="5-fase-2-diagnostico">5. Fase 2: Diagnóstico</h2>
+<p>O Diagnóstico produz o inventário de necessidades aprovado no gate G2. É a fase mais longa: analisa a situação da TI (2.1 a 2.5), ouve as unidades (2.6 a 2.11) e consolida tudo (2.12 a 2.14).</p>
+<h3 id="51-analise-da-situacao-21-a-25">5.1 Análise da situação (2.1 a 2.5)</h3>
+<table>
+<thead>
+<tr>
+<th>Tela</th>
+<th>O que fazer</th>
+<th>Dica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1 PDTIC anterior</td>
+<td>Importe os itens do plano anterior e dê a cada um a situação final e uma recomendação (continuar, replanejar, encerrar…)</td>
+<td><strong>Importar o PDTIC anterior</strong> aceita PDF, DOCX, planilha ou tabela colada. Pendências viram necessidades em <strong>Gerar as necessidades pendentes</strong></td>
+</tr>
+<tr>
+<td>2.2 Referencial de TIC</td>
+<td>Missão, visão, valores e objetivos de TIC do PETI</td>
+<td>Esses objetivos são usados no alinhamento (2.13)</td>
+</tr>
+<tr>
+<td>2.3 Organização da TIC</td>
+<td>Pessoas, contratos, sistemas e ativos</td>
+<td>Contratos que vencem na vigência e ativos sem suporte geram alertas</td>
+</tr>
+<tr>
+<td>2.4 SWOT</td>
+<td>Forças, fraquezas, oportunidades e ameaças</td>
+<td>Um fator relevante pode virar necessidade ou risco</td>
+</tr>
+<tr>
+<td>2.5 Capacidade</td>
+<td>Horas e orçamento disponíveis em cada ano</td>
+<td>Esse "envelope" é a linha de corte da priorização</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-levantamento-com-as-unidades-26">5.2 Levantamento com as unidades (2.6)</h3>
+<p>O levantamento tem três telas, sempre nesta ordem:</p>
+<ol>
+<li><strong>Questionário:</strong> clique em <strong>Usar o roteiro padrão (14 perguntas)</strong> ou monte o seu com <strong>Adicionar pergunta</strong>. Defina prazo e abra o questionário para as unidades.</li>
+<li><strong>Plano de levantamento:</strong> para cada unidade, registre o ofício, o envio e o prazo. <strong>Baixar minuta do ofício-circular (DOCX)</strong> gera o ofício pronto. <strong>Registrar o envio às unidades não contatadas</strong> marca todas de uma vez.</li>
+<li><strong>Respostas das unidades:</strong> acompanhe quem respondeu. <strong>Gerar todas as necessidades desta unidade</strong> transforma as respostas em itens do inventário.</li>
+</ol>
+<figure><img src="img/levantamento.webp" alt="Tela 2.6 Levantamento por unidade com participação, prazos e botões de ofício e relatórios" width="1360" height="860" loading="lazy"><figcaption>Figura 4. Levantamento (2.6): os cartões mostram a participação e os prazos vencidos; os botões geram ofício e relatórios.</figcaption></figure>
+<p>Quando uma unidade atrasa, o próprio Plano de levantamento mostra a cobrança sugerida (lembrete, contato com o titular) e gera o texto em <strong>Copiar quadro de cobrança</strong>. <strong>Prorrogar</strong> estende o prazo com justificativa.</p>
+<p><strong>Dica:</strong> se a unidade respondeu por e-mail ou planilha, abra <strong>Planilha</strong> na linha dela e cole a tabela. Não é preciso redigitar.</p>
+<h3 id="53-o-inventario-de-necessidades-27-a-211">5.3 O inventário de necessidades (2.7 a 2.11)</h3>
+<p>Todas as necessidades ficam numa única lista, separada em cinco abas: Informação, Serviço, Infraestrutura, Contratação e Pessoal. Cada linha mostra código, título, tipo, unidade, situação, quantos objetivos atende e, à direita, a pontuação.</p>
+<figure><img src="img/necessidades.webp" alt="Inventário de necessidades com abas por tipo, filtros e lista com código, etiquetas e pontuação" width="1360" height="860" loading="lazy"><figcaption>Figura 5. Inventário de necessidades (2.7 a 2.11): abas por tipo, busca e filtros no topo.</figcaption></figure>
+<ol>
+<li>Para incluir à mão, clique em <strong>Nova necessidade</strong>.</li>
+<li>Para trazer muitas de uma vez, use <strong>Importar CSV</strong>.</li>
+<li>Clique no código (N-001, N-002…) para abrir a ficha completa: descrição, problema que resolve, GUT preliminar, faixas de custo e esforço, dependências.</li>
+</ol>
+<h3 id="54-consolidacao-alinhamento-e-g2-212-a-214">5.4 Consolidação, alinhamento e G2 (2.12 a 2.14)</h3>
+<ol>
+<li>Em <strong>2.12 Consolidação</strong>, o sistema aponta possíveis duplicidades. Para cada par, escolha <strong>Manter N00X e fundir N00Y</strong> ou <strong>Não é duplicidade</strong>.</li>
+<li>Clique em <strong>Enviar todas para validação</strong>: a unidade confirma a redação final em <strong>Confirmar redação</strong> ou pede ajuste.</li>
+<li>Em <strong>2.13 Alinhamento</strong>, ligue cada necessidade a pelo menos um objetivo, com justificativa. O botão <strong>Aceitar</strong> aplica as sugestões que o sistema encontra por palavras em comum.</li>
+<li>Em <strong>2.14 Aprovação · G2</strong>, siga o roteiro de gate da seção 4.</li>
+</ol>
+<p><strong>Atenção:</strong> necessidade sem objetivo ou ainda "em validação" bloqueia o G2.</p>
+<h2 id="6-fase-3-planejamento">6. Fase 3: Planejamento</h2>
+<p>O Planejamento decide o que será atendido e transforma cada decisão em metas, ações, pessoas, dinheiro e riscos. Dá para começar antes do G2, mas o G3 exige o G2 aprovado.</p>
+<h3 id="61-priorizar-31-e-32">6.1 Priorizar (3.1 e 3.2)</h3>
+<ol>
+<li>Em <strong>3.1 Critérios de priorização</strong>, distribua os pesos entre gravidade-urgência-tendência (GUT), alinhamento estratégico, custo e esforço.</li>
+<li>Em <strong>Notas dos avaliadores</strong> (grupo Apoio), clique em <strong>Incluir a equipe de elaboração</strong> para cadastrar os avaliadores. Cada um dá nota de 1 a 5 para G, U e T. As notas podem ser digitadas na tela ou chegar pelo <strong>Formulário deste avaliador (DOCX)</strong> preenchido. O sistema aponta as divergências para discussão.</li>
+<li>Em <strong>3.2 Priorização</strong>, o inventário aparece ordenado pela pontuação, ao lado da capacidade de 2.5. Para cada necessidade, decida <strong>atender</strong>, <strong>adiar</strong> ou <strong>não atender</strong>. <strong>Aplicar a sugestão às necessidades sem decisão</strong> preenche o que cabe na capacidade.</li>
+<li>O quadro <strong>Cenários de capacidade</strong> mostra o que entra e o que sai se a capacidade for maior ou menor.</li>
+</ol>
+<figure><img src="img/priorizacao.webp" alt="Tela 3.2 Priorização com totais por decisão, comparação com a capacidade e cenários" width="1360" height="860" loading="lazy"><figcaption>Figura 6. Priorização (3.2): quantas necessidades serão atendidas e quanto da capacidade elas consomem.</figcaption></figure>
+<h3 id="62-metas-e-acoes-33">6.2 Metas e ações (3.3)</h3>
+<p>Toda necessidade a atender precisa de pelo menos uma meta. A tela lista no topo as que ainda estão sem meta.</p>
+<ol>
+<li>Clique em <strong>Criar meta</strong> ao lado da necessidade.</li>
+<li>Preencha a <strong>Meta</strong> (o resultado), o <strong>Indicador</strong>, o <strong>Valor-alvo</strong> e o <strong>Prazo</strong>.</li>
+<li>Clique em <strong>Adicionar ação</strong> para cada passo: descrição, tipo, unidade responsável, início, fim, horas da TI e valores de custeio e investimento por ano.</li>
+<li>Se uma ação só pode começar depois de outra, registre a dependência em <strong>Adicionar</strong>, no campo de predecessoras. Se as datas ficarem incoerentes, <strong>Ajustar datas</strong> corrige.</li>
+<li>Em <strong>Cronograma das ações</strong> (grupo Apoio), confira o gráfico de Gantt, o caminho crítico e a carga mensal de horas contra a capacidade.</li>
+</ol>
+<figure><img src="img/metas.webp" alt="Tela 3.3 Metas e ações com necessidades sem meta e o formulário da meta M01" width="1360" height="860" loading="lazy"><figcaption>Figura 7. Metas e ações (3.3): no topo, as necessidades que ainda não têm meta, cada uma com Criar meta.</figcaption></figure>
+<p><strong>Dica:</strong> para contratações, use as <strong>Bibliotecas</strong> (grupo Apoio): <strong>Carregar a biblioteca padrão</strong> traz as etapas típicas de uma contratação, com duração e horas, prontas para aplicar.</p>
+<h3 id="63-os-demais-planos-33-a-37">6.3 Os demais planos (3.3 a 3.7)</h3>
+<table>
+<thead>
+<tr>
+<th>Tela</th>
+<th>O que registrar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.3 Indicadores de TI</td>
+<td>Fórmula, linha de base e meta de cada exercício dos indicadores do PETI</td>
+</tr>
+<tr>
+<td>3.4 Pessoal</td>
+<td>Perfis e quantidades de pessoas necessárias para as ações</td>
+</tr>
+<tr>
+<td>3.4 Capacitação</td>
+<td>Lacunas de competência e ações de capacitação por ano, com vagas e custo</td>
+</tr>
+<tr>
+<td>3.5 Orçamento</td>
+<td>Consolidação automática dos valores das ações e o plano de contratações</td>
+</tr>
+<tr>
+<td>3.6 Fatores críticos</td>
+<td>O que precisa acontecer para o plano dar certo e quem garante</td>
+</tr>
+<tr>
+<td>3.7 Riscos</td>
+<td>Probabilidade, impacto, resposta e plano. <strong>Incluir todos</strong> traz os riscos típicos da biblioteca</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-minuta-revisao-e-aprovacao-38-e-39">7. Minuta, revisão e aprovação (3.8 e 3.9)</h2>
+<p>Você não escreve o PDTIC num editor de texto: o sistema monta a minuta com tudo o que foi registrado, e você só redige as seções de texto livre. Cada mudança nas telas aparece na minuta na hora.</p>
+<h3 id="71-montar-a-minuta-38">7.1 Montar a minuta (3.8)</h3>
+<ol>
+<li>Abra <strong>3.8 Minuta</strong>. Os cartões do topo mostram quantas partes já saíram dos dados e quantas seções obrigatórias ainda estão <strong>a redigir</strong>.</li>
+<li>Em cada seção de texto (Apresentação, Introdução…), escreva no quadro ou clique em <strong>Usar texto-modelo</strong> para partir do texto sugerido e adaptar. Depois de revisar, clique em <strong>Marcar como revisado</strong>.</li>
+<li>Clique em <strong>Visualizar a minuta</strong> para ler o documento inteiro, com tabelas, cronograma e sumário.</li>
+<li>Baixe em <strong>Baixar minuta (DOCX)</strong> para editar no Word, ou em <strong>Baixar minuta (PDF/A)</strong> para arquivar.</li>
+</ol>
+<figure><img src="img/minuta.webp" alt="Tela 3.8 Minuta com cartões de andamento, botões de download e seções a redigir" width="1360" height="860" loading="lazy"><figcaption>Figura 8. Minuta (3.8): seções marcadas a redigir precisam de texto; as demais saem dos dados.</figcaption></figure>
+<h3 id="72-receber-as-contribuicoes-dos-revisores">7.2 Receber as contribuições dos revisores</h3>
+<ol>
+<li>Clique em <strong>Baixar a minuta para revisão (DOCX)</strong> e envie aos revisores. Eles comentam e alteram no próprio Word, com o controle de alterações ligado.</li>
+<li>Em <strong>Contribuições à minuta</strong> (grupo Apoio), importe os arquivos devolvidos. Cada comentário e cada alteração vira uma linha, com autor, seção e trecho. Contribuições por e-mail ou reunião entram em <strong>Registrar na rodada</strong>.</li>
+<li>Dê a cada uma um tratamento: <strong>acatada</strong>, <strong>acatada em parte</strong>, <strong>não acatada</strong> ou <strong>esclarecimento prestado</strong>, com justificativa.</li>
+<li>Para alterações acatadas, clique em <strong>Aplicar à minuta</strong>: o texto do revisor entra no lugar do original. <strong>Desfazer</strong> volta atrás.</li>
+<li>Baixe a <strong>Matriz de tratamento (DOCX)</strong> para levar às reuniões.</li>
+</ol>
+<h3 id="73-aprovacao-g3-39">7.3 Aprovação · G3 (3.9)</h3>
+<ol>
+<li>Se o órgão tem instância técnica prévia, registre a manifestação dela em <strong>Registrar manifestação</strong>.</li>
+<li>Em <strong>Reuniões e gates</strong>, gere o dossiê e a <strong>Apresentação ao Comitê (PPTX)</strong>.</li>
+<li>Siga o roteiro de gate da seção 4 e registre a deliberação.</li>
+</ol>
+<p><strong>Atenção:</strong> depois do G3 o planejamento fica travado. Para mudar algo, use a revisão do plano (seção 9.2).</p>
+<h2 id="8-publicacao-310">8. Publicação (3.10)</h2>
+<p>A tela <strong>3.10 Publicação</strong> gera, a partir do plano aprovado, tudo o que precisa ir para o processo e para o site do órgão.</p>
+<ol>
+<li>Ajuste a portaria de aprovação (epígrafe, considerandos, assinante) e baixe em <strong>Minuta da portaria (DOCX)</strong>. <strong>Restaurar considerandos sugeridos</strong> volta ao texto padrão.</li>
+<li>Depois de assinada, registre o ato: número, data e autoridade.</li>
+<li>Baixe o plano final em <strong>Baixar o PDTIC (DOCX)</strong> ou em PDF/A, formato de arquivamento de longo prazo.</li>
+<li>Em <strong>Transparência</strong>, marque quais conjuntos serão publicados como dados abertos (necessidades, metas, ações, orçamento, indicadores, riscos) e a licença.</li>
+<li>Clique em <strong>Ver a página pública</strong> para conferir e em <strong>Baixar o pacote de publicação (ZIP)</strong>. O pacote traz a página, o PDF e os dados abertos, prontos para o setor que cuida do site.</li>
+</ol>
+<p><strong>Dica:</strong> se o site só aceita planilhas, use <strong>Baixar só os dados (CSV, em ZIP)</strong>.</p>
+<h2 id="9-fase-4-acompanhamento">9. Fase 4: Acompanhamento</h2>
+<p>Depois de publicado, o PDTIC é acompanhado em ciclos periódicos: a Equipe atualiza a execução e as medições, o sistema monta o painel e o relatório, e o comitê decide. Antes da publicação, os registros desta fase valem como teste.</p>
+<h3 id="91-a-rotina-de-cada-periodo">9.1 A rotina de cada período</h3>
+<ol>
+<li><strong>4.1 Plano de acompanhamento:</strong> defina uma vez a periodicidade (por exemplo, trimestral), o prazo do relatório e a instância que o recebe.</li>
+<li><strong>4.2 Execução das ações:</strong> para cada ação, escolha a <strong>Situação</strong> (não iniciada, em andamento, concluída, suspensa, cancelada), o <strong>%</strong>, as datas reais e o valor <strong>Executado</strong>. Os cartões do topo mostram execução média, concluídas, atrasadas e valor executado.</li>
+<li><strong>4.3 Medição das metas:</strong> clique em <strong>Registrar medição</strong>, informe a data, o valor apurado e a situação (no rumo, atenção, crítico, atingida, não atingida).</li>
+<li><strong>3.3 Indicadores de TI:</strong> registre a apuração de cada indicador em <strong>Registrar apuração</strong>.</li>
+<li><strong>4.4 Painel para o Comitê:</strong> confira metas em risco, ações atrasadas ou no caminho crítico e a tendência dos indicadores. Leve impresso (<strong>Imprimir</strong>) ou em <strong>Apresentação (PPTX)</strong>.</li>
+<li><strong>4.4 Relatórios ao Comitê:</strong> registre o envio do relatório do período e os encaminhamentos.</li>
+<li><strong>4.4 Transparência da execução:</strong> <strong>Baixar o pacote da execução (ZIP)</strong> atualiza a página pública com o andamento.</li>
+</ol>
+<figure><img src="img/execucao.webp" alt="Tela 4.2 Execução das ações com situação, percentual, datas reais e valor executado por ação" width="1360" height="860" loading="lazy"><figcaption>Figura 9. Execução das ações (4.2): uma linha por ação; os cartões somam tudo.</figcaption></figure>
+<p><strong>Dica:</strong> ações com prazo vencido e não concluídas aparecem sozinhas como atrasadas. Você não precisa marcá-las.</p>
+<h3 id="92-revisar-o-plano-45">9.2 Revisar o plano (4.5)</h3>
+<ol>
+<li>Em <strong>4.5 Revisão do PDTIC</strong>, clique em <strong>Nova proposta de revisão</strong> e descreva a inclusão, alteração ou exclusão, com justificativa.</li>
+<li>Depois que o comitê aprovar, clique em <strong>Reabrir o planejamento</strong>, faça a mudança nas telas da Fase 3 e registre a nova aprovação.</li>
+</ol>
+<h3 id="93-encerrar-o-ciclo-46">9.3 Encerrar o ciclo (4.6)</h3>
+<ol>
+<li>Em <strong>4.6 Relatório de resultados</strong>, avalie cada ação: resultado alcançado, motivos de não conclusão e recomendação para o próximo ciclo.</li>
+<li>Baixe o relatório em <strong>Baixar RR-PDTIC (DOCX)</strong> ou <strong>Baixar RR-PDTIC (PDF/A)</strong>.</li>
+<li>Clique em <strong>Baixar pendências para o próximo ciclo (JSON)</strong>. No próximo PDTIC, esse arquivo entra direto na tela 2.1.</li>
+</ol>
+<h2 id="10-guia-rapido-para-a-unidade-demandante">10. Guia rápido para a unidade demandante</h2>
+<p>Se você representa uma unidade, só precisa desta seção. Ao entrar, o menu mostra apenas duas opções, com o nome da sua unidade em cima: <strong>Questionário da unidade</strong> e <strong>Necessidades da unidade</strong>.</p>
+<h3 id="101-responder-o-questionario">10.1 Responder o questionário</h3>
+<ol>
+<li>Clique em <strong>Questionário da unidade</strong>.</li>
+<li>Responda as perguntas. Asterisco = obrigatória. As respostas são salvas enquanto você preenche: pode parar e voltar outro dia.</li>
+<li>Ao terminar, clique em <strong>Enviar respostas</strong>. Depois do envio, a Equipe recebe as respostas e transforma em necessidades.</li>
+</ol>
+<figure><img src="img/responder.webp" alt="Tela Questionário da unidade com a escolha da unidade e o aviso de questionário fechado" width="1360" height="860" loading="lazy"><figcaption>Figura 10. Questionário da unidade, visto pela Equipe: o aviso indica que o questionário ainda está fechado para as unidades.</figcaption></figure>
+<p>Se aparecer "O questionário está fechado para as unidades", o prazo ainda não começou ou já acabou. Fale com a Equipe.</p>
+<h3 id="102-registrar-uma-necessidade-avulsa">10.2 Registrar uma necessidade avulsa</h3>
+<ol>
+<li>Clique em <strong>Necessidades da unidade</strong>.</li>
+<li>Descreva a necessidade em cinco passos curtos, em linguagem do seu dia a dia (não é preciso saber termos de TI). Use <strong>Continuar</strong> e <strong>Voltar</strong> para andar entre eles.</li>
+<li>Clique em <strong>Enviar necessidade</strong>. <strong>Registrar outra</strong> começa uma nova.</li>
+</ol>
+<h3 id="103-confirmar-a-redacao-final">10.3 Confirmar a redação final</h3>
+<p>Durante a consolidação, a Equipe pode reescrever ou juntar necessidades. Quando isso acontecer, a necessidade aparece para você com o texto novo:</p>
+<ul>
+<li><strong>Confirmar redação</strong> se o texto expressa o que a unidade precisa.</li>
+<li><strong>Pedir ajuste</strong> se não expressa, explicando o que mudar.</li>
+</ul>
+<h2 id="11-administracao">11. Administração</h2>
+<p>As telas de administração ficam no fim do menu, no grupo <strong>Apoio</strong>. Algumas só aparecem para administradores e auditores.</p>
+<h3 id="111-usuarios-e-acesso-administrador">11.1 Usuários e acesso (administrador)</h3>
+<ol>
+<li>Clique em <strong>Usuários e acesso</strong>.</li>
+<li>Inclua o e-mail da conta Google da pessoa, o nome e o papel: administrador, editor, leitura, demandante ou auditor.</li>
+<li>Para demandante, informe também a unidade. Ele só verá os dados dela.</li>
+<li>Para tirar o acesso, desmarque <strong>ativo</strong>. O histórico da pessoa continua na trilha de auditoria.</li>
+</ol>
+<h3 id="112-copia-de-seguranca-e-restauracao">11.2 Cópia de segurança e restauração</h3>
+<p>A cópia leva todo o ciclo num arquivo JSON, com um código de integridade. Faça uma antes de cada etapa importante: envio às unidades, reuniões do comitê, aprovações. No modo local, faça pelo menos uma por semana.</p>
+<p>Para copiar:</p>
+<ol>
+<li>Abra <strong>Configuração</strong> e desça até <strong>Cópia de segurança e restauração</strong>.</li>
+<li>Clique em <strong>Baixar cópia de segurança (JSON)</strong> e guarde o arquivo fora do sistema, por exemplo na pasta do processo.</li>
+</ol>
+<p>Para restaurar:</p>
+<ol>
+<li>Na mesma tela, clique em <strong>Restaurar a partir de uma cópia</strong> e escolha o arquivo.</li>
+<li>O sistema mostra a data, o órgão, o ciclo, o número de registros e se a integridade confere. Leia os avisos.</li>
+<li>Escolha o modo:
+   - <strong>Mesclar:</strong> inclui e atualiza o que está na cópia, sem apagar nada.
+   - <strong>Substituir:</strong> deixa os dados iguais à cópia e apaga o que não está nela.</li>
+<li>Clique em <strong>Restaurar</strong> e, depois de ler o resumo do que vai mudar, confirme.</li>
+</ol>
+<p><strong>Atenção:</strong> "integridade não confere" significa que o arquivo foi alterado depois de gerado. Restaure só se souber o que mudou.</p>
+<h3 id="113-trilha-de-auditoria-administrador-e-auditor">11.3 Trilha de auditoria (administrador e auditor)</h3>
+<p>Toda gravação fica registrada: quem, quando, o que mudou e em qual registro. A trilha não pode ser alterada nem apagada pela aplicação.</p>
+<ol>
+<li>Abra <strong>Trilha de auditoria</strong> e filtre por período, pessoa ou coleção.</li>
+<li>Clique em <strong>Histórico</strong> para ver todas as versões de um registro.</li>
+<li>Para desfazer uma alteração errada, use o botão de restauração da versão desejada e confirme em <strong>Confirmar a restauração</strong>.</li>
+<li><strong>Baixar CSV</strong> exporta o que está filtrado.</li>
+</ol>
+<h3 id="114-saude-do-sistema-administrador-e-auditor">11.4 Saúde do sistema (administrador e auditor)</h3>
+<p>Mostra erros, recusas do servidor, uso das telas e tempos de resposta registrados enquanto as pessoas usam o sistema. Escolha o período (7, 30 ou 90 dias) e clique em <strong>Atualizar</strong>. Use <strong>Baixar CSV</strong> para mandar a quem dá suporte. No modo local, a tela mostra só os eventos da sessão atual.</p>
+<h2 id="12-problemas-comuns">12. Problemas comuns</h2>
+<table>
+<thead>
+<tr>
+<th>O que acontece</th>
+<th>Por quê</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"A conta … ainda não tem acesso"</td>
+<td>O e-mail não está cadastrado ou está inativo</td>
+<td>Peça ao administrador que inclua o e-mail exato da conta Google; ou clique em <strong>Entrar com outra conta</strong></td>
+</tr>
+<tr>
+<td>Não vejo telas que meus colegas veem</td>
+<td>Seu papel é leitura, demandante ou auditor</td>
+<td>Peça ao administrador a troca de papel</td>
+</tr>
+<tr>
+<td>Os campos aparecem cinza e não deixam editar</td>
+<td>O gate daquela fase já foi aprovado e os dados estão congelados</td>
+<td>Para o inventário, use <strong>Reabrir inventário</strong> (2.14); para o plano, a revisão (seção 9.2)</td>
+</tr>
+<tr>
+<td>O gate não deixa registrar a deliberação</td>
+<td>Ainda há verificações <strong>Bloqueante</strong></td>
+<td>Clique em "N casos" ao lado de cada uma e corrija</td>
+</tr>
+<tr>
+<td>Meu colega não vê o que eu digitei</td>
+<td>Você está em modo local</td>
+<td>Baixe uma cópia de segurança e envie a ele, que a restaura com <strong>Mesclar</strong>; ou passem a usar o sistema no servidor</td>
+</tr>
+<tr>
+<td>O selo diz que os dados somem ao fechar</td>
+<td>Navegador em janela anônima ou sem permissão de armazenamento</td>
+<td>Baixe uma cópia agora; reabra numa janela normal e restaure</td>
+</tr>
+<tr>
+<td>Uma planilha não é aceita na importação</td>
+<td>Formato .xls antigo</td>
+<td>Abra no Excel ou no LibreOffice e salve como .xlsx ou .csv</td>
+</tr>
+<tr>
+<td>Um PDF importado veio sem texto</td>
+<td>O PDF é uma imagem digitalizada</td>
+<td>Use a versão em DOCX ou cole o texto na área de colar</td>
+</tr>
+<tr>
+<td>Apaguei algo por engano</td>
+<td></td>
+<td>Administrador ou auditor: <strong>Trilha de auditoria</strong> › <strong>Histórico</strong> › restaurar a versão anterior</td>
+</tr>
+<tr>
+<td>A minuta saiu com uma seção vazia</td>
+<td>A tela de origem ainda não foi preenchida</td>
+<td>Veja no Painel do PDTIC o que falta e volte à tela indicada</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-glossario">13. Glossário</h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ação</td>
+<td>Passo concreto para cumprir uma meta, com responsável, datas, horas e valores</td>
+</tr>
+<tr>
+<td>Alinhamento</td>
+<td>Ligação de uma necessidade a um objetivo estratégico, com justificativa</td>
+</tr>
+<tr>
+<td>Caminho crítico</td>
+<td>Sequência de ações dependentes em que qualquer atraso atrasa a meta</td>
+</tr>
+<tr>
+<td>Capacidade</td>
+<td>Horas e orçamento que a TI tem por ano; serve de linha de corte na priorização</td>
+</tr>
+<tr>
+<td>Comitê</td>
+<td>Instância de governança que aprova o PDTIC nos gates</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td>Ponto de aprovação pelo comitê: G1 (Plano de Trabalho), G2 (inventário), G3 (PDTIC)</td>
+</tr>
+<tr>
+<td>GUT</td>
+<td>Gravidade, urgência e tendência, notas de 1 a 5 usadas para priorizar</td>
+</tr>
+<tr>
+<td>Inventário</td>
+<td>Lista consolidada de todas as necessidades do órgão</td>
+</tr>
+<tr>
+<td>Linha de base</td>
+<td>Cópia congelada do que o comitê aprovou, com código de verificação</td>
+</tr>
+<tr>
+<td>Meta</td>
+<td>Resultado mensurável, com indicador, valor-alvo e prazo</td>
+</tr>
+<tr>
+<td>Minuta</td>
+<td>Versão do PDTIC em elaboração, montada pelo sistema</td>
+</tr>
+<tr>
+<td>Necessidade</td>
+<td>Algo que uma unidade precisa da TI e ainda não tem</td>
+</tr>
+<tr>
+<td>PDF/A</td>
+<td>Formato de PDF para arquivamento de longo prazo</td>
+</tr>
+<tr>
+<td>PETI</td>
+<td>Planejamento Estratégico de TI, de onde vêm os objetivos de TI</td>
+</tr>
+<tr>
+<td>SISP</td>
+<td>Sistema de Administração dos Recursos de Tecnologia da Informação, autor do Guia de PDTIC</td>
+</tr>
+<tr>
+<td>SWOT</td>
+<td>Análise de forças, fraquezas, oportunidades e ameaças</td>
+</tr>
+<tr>
+<td>Verificador</td>
+<td>Lista de regras que o sistema confere antes de cada gate</td>
+</tr>
+</tbody>
+</table>
+</main>
+</div>
+</body>
+</html>

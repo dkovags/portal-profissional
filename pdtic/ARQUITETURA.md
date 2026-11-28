@@ -71,6 +71,8 @@ js/3-modelo-pptx.js   3 DOCUMENTOS: modelo mínimo de PowerPoint
 js/3-modelo-pdf.js    3 DOCUMENTOS: PDF/A-2b a partir do HTML dos documentos (fontes Liberation Sans e perfil sRGB em fontes/)
 lib/pdfjs/            bibliotecas de terceiros hospedadas junto do sistema (pdf.js 6.2, build legacy, Apache-2.0, com cmaps e
                       standard_fonts); fontes/ tem Liberation Sans e sRGB (PDF/A) e Inter (interface sem internet)
+manual/               manual do usuário (HTML estático com tutorial e telas em img/), aberto pelo item
+                      "Manual do usuário" do menu; fora das camadas, não carrega nenhum script
 js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML, impressão e pacote de publicação
                       (página pública, CSV, JSON, datapackage); leitura de PDF, DOCX e
                       planilhas (PDNTI, PETI, Plano de Trabalho, Caderno de Trabalho)

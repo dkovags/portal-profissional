@@ -40,8 +40,9 @@ function stat(key) {
   return [n ? (stat('levantamento')[0] === 'ok' ? 'ok' : 'pr') : '', n + (n === 1 ? ' necessidade' : ' necessidades')];
 }
 const stHref = k => k.startsWith('t:') ? `href="#necessidades" data-a="tipo" data-t="${k.slice(2)}"` : `href="#${k}"`;
+const MANUAL_LINK = `<a class="st aux" href="manual/" target="_blank" rel="noopener"><span class="dot hm"></span><span>Manual do usuário</span></a>`;
 function routeHTML() {
-  if (DEM()) return `<div class="grp">${esc(DEMU() || 'Sua unidade')}</div>` + [['responder', 'Questionário da unidade'], ['portal', 'Necessidades da unidade']].map(([k, t]) => `<a class="st aux${S.view === k ? ' on' : ''}" href="#${k}"><span class="dot hm"></span><span>${t}</span></a>`).join('');
+  if (DEM()) return `<div class="grp">${esc(DEMU() || 'Sua unidade')}</div>` + [['responder', 'Questionário da unidade'], ['portal', 'Necessidades da unidade']].map(([k, t]) => `<a class="st aux${S.view === k ? ' on' : ''}" href="#${k}"><span class="dot hm"></span><span>${t}</span></a>`).join('') + MANUAL_LINK;
   let g = '', h = `<a class="st aux${S.view === 'painel' ? ' on' : ''}" href="#painel"><span class="dot hm"></span><span>Painel do PDTIC</span></a>`;
   for (const [k, n, t, grp] of ST.filter(stOn)) {
     if (grp !== g) { g = grp; if (PHASE[grp]) h += `<div class="grp ph">${PHASE[grp]}</div>`; h += `<div class="grp">${esc(grp)}</div>`; }
@@ -49,7 +50,7 @@ function routeHTML() {
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
     h += `<a class="st${on ? ' on' : ''}" ${stHref(k)}><span class="dot ${s}${GATE(k) ? ' g' : ''}"></span><span><span class="num">${n}</span>${esc(t)}<small>${esc(info)}</small></span></a>`;
   }
-  return h + `<div class="grp">Apoio</div>` + [['reunioes', 'Reuniões e gates'], ['contribuicoes', 'Contribuições à minuta'], ['cobertura', 'Mapa de cobertura'], ['avaliacoes', 'Notas dos avaliadores'], ['cronoacoes', 'Cronograma das ações'], ['biblioteca', 'Bibliotecas'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : []), ...(AUD() || !window.PDTIC_ADMIN ? [['saude', 'Saúde do sistema']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
+  return h + `<div class="grp">Apoio</div>` + [['reunioes', 'Reuniões e gates'], ['contribuicoes', 'Contribuições à minuta'], ['cobertura', 'Mapa de cobertura'], ['avaliacoes', 'Notas dos avaliadores'], ['cronoacoes', 'Cronograma das ações'], ['biblioteca', 'Bibliotecas'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : []), ...(AUD() || !window.PDTIC_ADMIN ? [['saude', 'Saúde do sistema']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('') + MANUAL_LINK;
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
   return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp && stOn(s)).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
