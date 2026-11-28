@@ -1,7 +1,48 @@
 # PDTICreator · arquitetura em camadas
 
-O sistema é uma aplicação web sem etapa de build: o `index.html` só monta a página e carrega, em ordem,
-arquivos separados por responsabilidade. Cada camada só usa as camadas abaixo dela.
+O sistema tem duas partes:
+
+- **Servidor:** API PHP no portal kovags (`kovags.com/api/pdtic/`), no repositório `portal-kovags`, com as camadas
+  Dados, Negócio e Api. É ela que confere o login, aplica as regras de negócio e grava no banco.
+- **Navegador:** aplicação web sem etapa de build (esta pasta). O `index.html` só monta a página e carrega, em
+  ordem, arquivos separados por responsabilidade. Cada camada só usa as camadas abaixo dela.
+
+```
+navegador                                   servidor (portal-kovags)                 banco (Neon "pdtic")
+controle → telas → documentos → domínio     public/api/pdtic/*.php  (entrada)
+   → núcleo → dados-portal.js  ── HTTPS ──>  src/Pdtic/Api        (traduz pedido)
+                                             src/Pdtic/Negocio    (regras)   ── SQL ──> RLS, funções pdtic_*,
+                                             src/Pdtic/Dados      (consultas)            auditoria por gatilho
+```
+
+## Servidor: API PHP
+
+| Ponto de entrada | O que faz |
+|---|---|
+| `eu.php` | quem entrou e com que papel |
+| `mudancas.php?desde=` | registros alterados (a aplicação consulta a cada 3 s) |
+| `gravar.php` | `set`, `update` ou `delete` de um registro `coleção/id` |
+| `sequencia.php` | reserva códigos seguidos para necessidades |
+| `usuarios.php` | lista, autoriza e remove usuários (administrador) |
+| `auditoria.php` | consulta a trilha de auditoria (administrador e auditor) |
+
+Regras de negócio no servidor (`src/Pdtic/Negocio`):
+
+- **Login** (`LoginNeonAuth`): JWT do Neon Auth assinado em EdDSA, conferido com a chave pública do serviço,
+  emissor, público e validade.
+- **Papéis** (`Acesso`): admin, editor, leitura, auditor e demandante (só a própria unidade).
+- **Linhas de base** (`LinhaDeBase`): o que um gate aprovado congelou não muda até a reabertura (G1: equipe,
+  referências, objetivos do órgão, princípios, cronograma, plano de trabalho, metodologia; G2: necessidades;
+  G3: priorização, metas, ações, planos, riscos, indicadores, objetivos de TI, minuta).
+- **Gates** (`Gates`): a linha de base é gravada uma vez e não muda; o resumo SHA-256 precisa conferir com o
+  retrato; a aprovação exige a linha de base correspondente; a reabertura exige motivo; a publicação exige o G3.
+- **Registros** (`Documentos`): endereço e coleção válidos, limite de tamanho, papel antes e depois da gravação.
+
+O banco continua conferindo: a API entra com o papel `pdtic_api` (sem BYPASSRLS) e, em cada transação, informa
+quem é o usuário (`request.jwt.claims`), de modo que as políticas de RLS, `meu_email()` e a trilha de auditoria
+valem como antes. Migrações em `portal-kovags/db/pdtic/`.
+
+## Navegador
 
 ```
 index.html            esqueleto da página (cabeçalho, navegação, área de conteúdo, modal, avisos)
@@ -9,8 +50,8 @@ css/pdtic.css         estilos da interface, tela de login e marca do portal kova
 
 js/0-config.js        configuração da implantação: bibliotecas externas (planilhas, PDF), marca do portal,
                       ponte entre o adaptador de dados e a aplicação
-js/dados-portal.js    DADOS: adaptador do portal (Neon Auth, Data API com RLS, assinatura de alterações,
-                      auditoria, usuários). Entrega window.claude.use('db' | 'user' | 'downloads')
+js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à API PHP; na transição, Data API).
+                      Entrega window.claude.use('db' | 'user' | 'downloads')
 
 js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, persistência
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas

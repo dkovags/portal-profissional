@@ -1,6 +1,6 @@
 // PDTICreator · configuração da implantação (portal): endereços de bibliotecas externas, marca do portal
 // e ponte entre o adaptador de dados (módulo) e a aplicação.
-// Versão do portal: o sistema conversa com o Neon (login Google, Data API e regras de acesso no banco).
+// Versão do portal: login Google pelo Neon Auth e dados pela API PHP do portal (kovags.com/api/pdtic).
 window.PDTIC_PORTAL = true;
 window.PDTIC_XLSX = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
 window.PDTIC_PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';

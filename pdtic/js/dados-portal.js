@@ -1,7 +1,10 @@
 // PDTICreator · camada de DADOS (adaptador do portal)
-// Login Google (Neon Auth), leitura e gravação pela Data API com regras de acesso no banco (RLS),
-// assinatura de alterações, trilha de auditoria e administração de usuários. Entrega à aplicação a
-// interface window.claude.use('db' | 'user' | 'downloads'). Sem ele, a aplicação roda em modo local.
+// Login Google (Neon Auth) e acesso aos dados pela API PHP do portal (kovags.com/api/pdtic), que confere o login,
+// aplica as regras de negócio (papéis, linhas de base dos gates) e grava no Neon com as regras de acesso do banco
+// (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads').
+// Transição: enquanto a API PHP não estiver publicada, usa a Data API do Neon diretamente.
+// Sem este adaptador, a aplicação roda em modo local.
+const API_URL = window.PDTIC_API || 'https://kovags.com/api/pdtic/';
 const AUTH_URL = 'https://ep-icy-art-b66fx9io.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth';
 const DATA_URL = 'https://ep-icy-art-b66fx9io.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1';
 const SDK = 'https://esm.sh/@neon/neon-js@0.10.2';
@@ -15,6 +18,52 @@ try {
   client = make({auth: {url: AUTH_URL}, dataApi: {url: DATA_URL}});
 } catch (e) { console.error(e); show('<p class="err">Não foi possível carregar o sistema. Verifique a conexão e recarregue a página.</p>'); throw e; }
 const back = location.origin + location.pathname;
+
+// Transportes: os dois respondem {data} ou {error: {code, status, message, amigavel}}.
+async function jwt() { const s = await client.auth.getSession(); return s && s.data && s.data.session && s.data.session.token; }
+const viaApi = {
+  nome: 'api',
+  async chamar(ep, corpo, params) {
+    let t; try { t = await jwt(); } catch (e) { return {error: {code: 'login', message: 'Sessão expirada. Entre de novo.', amigavel: true}}; }
+    const q = params ? '?' + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString() : '';
+    let r;
+    try { r = await fetch(API_URL + ep + '.php' + q, {method: corpo ? 'POST' : 'GET', headers: {Authorization: 'Bearer ' + (t || ''), ...(corpo ? {'Content-Type': 'application/json'} : {})}, body: corpo ? JSON.stringify(corpo) : undefined}); }
+    catch (e) { return {error: {code: 'rede', message: 'Sem comunicação com o servidor.', rede: true}}; }
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d || d.ok === false) return {error: {code: d && d.erro || 'http' + r.status, status: r.status, message: d && d.mensagem || 'Erro ' + r.status, amigavel: !!(d && d.mensagem)}};
+    return {data: d};
+  },
+  async eu() { const r = await this.chamar('eu'); return r.error ? r : {data: r.data.eu}; },
+  async changes(desde) { const r = await this.chamar('mudancas', null, {desde}); return r.error ? r : {data: r.data.docs}; },
+  async gravar(op, path, data) { const r = await this.chamar('gravar', {op, path, ...(data === undefined ? {} : {data})}); return r.error ? r : {data: r.data.doc}; },
+  async seq(k, min) { const r = await this.chamar('sequencia', {k, min}); return r.error ? r : {data: r.data.base}; },
+  async usuarios() { const r = await this.chamar('usuarios'); return r.error ? r : {data: r.data.usuarios}; },
+  async salvarUsuario(u) { return this.chamar('usuarios', {acao: 'salvar', usuario: u}); },
+  async removerUsuario(email) { return this.chamar('usuarios', {acao: 'remover', email}); },
+  async auditoria(f) { const r = await this.chamar('auditoria', null, {desde: f.desde, ate: f.ate, email: f.email && f.email.trim(), col: f.col, acao: f.acao, path: f.path, antesDe: f.antesDe, limite: f.limite}); return r.error ? r : {data: r.data.registros}; }
+};
+const viaDataApi = {
+  nome: 'data-api',
+  eu: () => client.rpc('pdtic_eu'),
+  changes: desde => client.rpc('pdtic_changes', {p_desde: desde}),
+  gravar: (op, path, d) => op === 'set' ? client.rpc('pdtic_set', {p_path: path, p_data: d}) : op === 'update' ? client.rpc('pdtic_update', {p_path: path, p_patch: d}) : client.rpc('pdtic_delete', {p_path: path}),
+  seq: (k, min) => client.rpc('pdtic_seq', {p_k: k, p_min: min}),
+  usuarios: () => client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'),
+  salvarUsuario: u => client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}),
+  removerUsuario: email => client.from('usuarios').delete().eq('email', email),
+  auditoria(f) {
+    let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
+    if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
+    if (f.ate) q = q.lte('em', new Date(f.ate + 'T23:59:59.999').toISOString());
+    if (f.email) q = q.ilike('email', '%' + f.email.trim() + '%');
+    if (f.col) q = q.eq('col', f.col);
+    if (f.acao) q = q.eq('acao', f.acao);
+    if (f.path) q = q.eq('path', f.path);
+    if (f.antesDe) q = q.lt('id', f.antesDe);
+    return q;
+  }
+};
+let via = viaApi;
 async function entrar() { show('<p>Abrindo o login do Google…</p>'); try { await client.auth.signIn.social({provider: 'google', callbackURL: back}); } catch (e) { console.error(e); login('Não foi possível iniciar o login.'); } }
 async function sair() { try { await client.auth.signOut(); } catch (e) { } location.replace(back); }
 function login(msg) {
@@ -24,7 +73,12 @@ function login(msg) {
 const sess = await client.auth.getSession().catch(e => ({error: e}));
 if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
 else {
-  let r; try { r = await client.rpc('pdtic_eu'); } catch (e) { r = {error: e}; }
+  let r; try { r = await viaApi.eu(); } catch (e) { r = {error: e}; }
+  // transição: API PHP ainda não publicada (sem resposta ou 404) → Data API
+  if (r.error && (r.error.rede || r.error.status === 404 || r.error.code === 'http404') && !window.PDTIC_SO_API) {
+    console.warn('API PHP indisponível; usando a Data API', r.error);
+    via = viaDataApi; try { r = await via.eu(); } catch (e) { r = {error: e}; }
+  }
   const eu = r && r.data;
   if (r.error) {
     const det = [r.error.code, r.error.status, r.error.message].filter(Boolean).join(' · ');
@@ -48,7 +102,7 @@ function buildCaps(eu) {
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   const merge = (a, b) => { if (!isObj(a) || !isObj(b)) return clone(b); const o = clone(a); for (const k of Object.keys(b)) o[k] = isObj(o[k]) && isObj(b[k]) ? merge(o[k], b[k]) : clone(b[k]); return o; };
   const colOf = p => p.split('/')[0];
-  const err = e => { const c = e && (e.code || (e.error && e.error.code)); return {code: c === '42501' || c === 'PGRST301' ? 'permission-denied' : (c || 'erro'), message: e && e.message}; };
+  const err = e => { const c = e && (e.code || (e.error && e.error.code)); return {code: c === '42501' || c === 'PGRST301' || c === 'acesso' ? 'permission-denied' : (c || 'erro'), message: e && e.message, amigavel: !!(e && e.amigavel)}; };
   function emit(paths) {
     const cols = new Set([...paths].map(colOf));
     for (const s of subs) if (s.col ? cols.has(s.key) : paths.has(s.key)) fire(s);
@@ -69,7 +123,7 @@ function buildCaps(eu) {
   async function poll() {
     clearTimeout(timer);
     const desde = since ? new Date(new Date(since).getTime() - 5000).toISOString() : null;
-    const r = await client.rpc('pdtic_changes', {p_desde: desde});
+    const r = await via.changes(desde);
     if (r.error) { failing++; if (failing === 3) for (const s of subs) s.err && s.err(err(r.error)); }
     else { failing = 0; const ch = apply(r.data); if (!loaded) { loaded = true; for (const s of subs) fire(s); } else if (ch.size) emit(ch); }
     timer = setTimeout(poll, document.hidden ? 20000 : 3000);
@@ -87,34 +141,25 @@ function buildCaps(eu) {
   const ref = path => ({
     onSnapshot(cb, e) { const s = {col: false, key: path, cb, err: e}; subs.add(s); if (loaded) setTimeout(() => fire(s)); return () => subs.delete(s); },
     async get() { const v = store.get(path); return {exists: !!v && !v.apagado, data: () => v && clone(v.data)}; },
-    set(d) { return write(path, () => ({data: clone(d), apagado: false}), () => client.rpc('pdtic_set', {p_path: path, p_data: d})); },
-    update(d) { return write(path, c => ({data: c.apagado ? clone(d) : merge(c.data, d), apagado: false}), () => client.rpc('pdtic_update', {p_path: path, p_patch: d})); },
-    delete() { return write(path, c => ({data: {}, apagado: true}), () => client.rpc('pdtic_delete', {p_path: path})); },
+    set(d) { return write(path, () => ({data: clone(d), apagado: false}), () => via.gravar('set', path, d)); },
+    update(d) { return write(path, c => ({data: c.apagado ? clone(d) : merge(c.data, d), apagado: false}), () => via.gravar('update', path, d)); },
+    delete() { return write(path, c => ({data: {}, apagado: true}), () => via.gravar('delete', path)); },
     async acquire() { return {acquired: true}; }
   });
   const db = {
     collection: c => ({doc: id => ref(c + '/' + id), onSnapshot(cb, e) { const s = {col: true, key: c, cb, err: e}; subs.add(s); if (loaded) setTimeout(() => fire(s)); return () => subs.delete(s); }}),
     doc: ref,
-    async seq(k, min) { const r = await client.rpc('pdtic_seq', {p_k: k, p_min: min}); if (r.error) throw err(r.error); pollSoon(); return +r.data; }
+    async seq(k, min) { const r = await via.seq(k, min); if (r.error) throw err(r.error); pollSoon(); return +r.data; }
   };
   poll();
   const papel = eu.papel;
   window.PDTIC_ADMIN = {
     eu, sair,
-    async list() { const r = await client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'); if (r.error) throw err(r.error); return r.data; },
-    async upsert(u) { const r = await client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}); if (r.error) throw err(r.error); },
-    async remove(email) { const r = await client.from('usuarios').delete().eq('email', email); if (r.error) throw err(r.error); },
-    async audit(f = {}) {
-      let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
-      if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
-      if (f.ate) q = q.lte('em', new Date(f.ate + 'T23:59:59.999').toISOString());
-      if (f.email) q = q.ilike('email', '%' + f.email.trim() + '%');
-      if (f.col) q = q.eq('col', f.col);
-      if (f.acao) q = q.eq('acao', f.acao);
-      if (f.path) q = q.eq('path', f.path);
-      if (f.antesDe) q = q.lt('id', f.antesDe);
-      const r = await q; if (r.error) throw err(r.error); return r.data;
-    }
+    async list() { const r = await via.usuarios(); if (r.error) throw err(r.error); return r.data; },
+    async upsert(u) { const r = await via.salvarUsuario(u); if (r.error) throw err(r.error); },
+    async remove(email) { const r = await via.removerUsuario(email); if (r.error) throw err(r.error); },
+    async audit(f = {}) { const r = await via.auditoria(f); if (r.error) throw err(r.error); return r.data; },
+    via: () => via.nome
   };
   return {
     db,
