@@ -234,6 +234,7 @@ function checks3() {
     {c: 'V11', t: 'Horas das ações acima da capacidade efetiva da TIC', sev: 'a', n: k.hEf && hrs > k.hEf ? 1 : 0, go: 'pessoal'},
     {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
     {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim() && !all('pnac').some(p => p.acao === a.id)).length, go: 'orcamento'},
+    {c: 'V37', t: 'Contribuição à minuta ainda sem tratamento', sev: 'a', n: comPend().length, go: 'contribuicoes'},
     {c: 'V15', t: 'Seção obrigatória da minuta sem texto', sev: 'b', n: SECS.filter(s => s[4] && !secOk(s[0])).length, go: 'minuta'},
     {c: 'V16', t: 'Texto gerado por IA ainda não revisado', sev: 'b', n: SECS.filter(s => mn['ia_' + s[0]]).length, go: 'minuta'},
     {c: 'V21', t: 'Nenhum fator crítico de sucesso registrado', sev: 'a', n: S.c.fcs.size ? 0 : 1, go: 'fatores'},
@@ -780,5 +781,27 @@ function cargaMes() {
   }
   const capM = m => { const r = k.row(m.slice(0, 4)); return r.h ? r.h * k.fh / 100 / 12 : 0; };
   return {M, H, U, sem, cap: Object.fromEntries(M.map(m => [m, capM(m)])), acima: M.filter(m => capM(m) && H[m] > capM(m))};
+}
+
+// ===== Contribuições à minuta (revisão, 3.8) =====
+// Comentários e alterações sugeridas pelos revisores (equipe, instância técnica, comitê, unidades), recebidos
+// no DOCX da minuta (comentários e controle de alterações do Word) ou registrados à mão, com a seção da minuta,
+// a rodada de revisão e o tratamento dado pela Equipe (acatada, acatada em parte, não acatada, esclarecimento).
+Object.assign(DEF, {coment: {secao: 'geral', tipo: 'comentario', status: 'aberta', texto: ''}});
+Object.assign(FIRST, {coment: 'texto'});
+const COM_ST = {aberta: 'Em análise', acatada: 'Acatada', parcial: 'Acatada em parte', naoacatada: 'Não acatada', esclarecida: 'Esclarecimento prestado'};
+const COM_TIPO = {comentario: 'Comentário', alteracao: 'Alteração de texto'};
+const rodadas = () => { const p = P(); return ['Revisão interna da Equipe', ...(p.tecnica ? [`Manifestação técnica do ${p.tecnicaSigla || p.tecnica}`] : []), `Apreciação do ${p.comiteSigla || p.comite}`, 'Consulta às unidades', 'Outra']; };
+const secNome = k => k === 'geral' || !k ? 'Geral (documento inteiro)' : (SECS.find(x => x[0] === k) || [k, k])[1];
+const secOrd = k => k === 'geral' || !k ? -1 : SECS.findIndex(x => x[0] === k);
+const coments = () => all('coment').sort((a, b) => secOrd(a.secao) - secOrd(b.secao) || String(a.data || '').localeCompare(String(b.data || '')) || (+a.ord || 0) - (+b.ord || 0));
+const comPend = () => all('coment').filter(x => !x.status || x.status === 'aberta');
+const comKey = x => [x.secao, norm(x.autor), norm(x.texto), norm(x.trecho)].join('|');
+// seção da minuta pelo título encontrado no DOCX ("1. Introdução", "Apresentação"...)
+function secDoTitulo(t) {
+  const x = norm(t).replace(/\s+/g, ' ').trim(); if (!x) return '';
+  if (x === 'apresentacao') return 'apres';
+  const m = x.match(/^(\d+)\s*[.)\-–]/); if (m) { const s2 = SECS.find(z => norm(z[1]).startsWith(m[1] + '.')); if (s2) return s2[0]; }
+  const s3 = SECS.find(z => norm(z[1]).replace(/^\d+\.\s*/, '') === x.replace(/^\d+\.\s*/, '')); return s3 ? s3[0] : '';
 }
 

@@ -538,6 +538,19 @@ PACT.riscoBib = b => { const r = S.c.rpad.get(b.dataset.id); if (r) return put('
 PACT.riscoBibTodos = async () => { const tem = new Set(all('risco').map(r => norm(r.descricao))); let n = 0; for (const r of rpads()) if (String(r.descricao || '').trim() && !tem.has(norm(r.descricao))) { await put('risco', nid(), riscoDeBib(r)); n++; } toast(`${n} riscos incluídos`); };
 PACT.cronoPrint = () => imprimir(inst(cronoDocHTML()), 'Cronograma das ações e carga da TIC');
 PACT.cronoDocx = () => save(`${fnm('cronograma das acoes ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(cronoDocHTML()), docCab('Cronograma das ações e carga da TIC'), false));
+PCH.comF = el => { S.f[el.dataset.k] = el.value; render(); };
+PCH.comRod = el => { S.f.crod = el.value; render(); };
+PACT.comSec = b => { S.f.csec = b.dataset.s; S.f.cst = ''; };
+PACT.comAdd = async () => { const t = $('#cn-texto').value.trim(); if (!t) { toast('Escreva a contribuição'); return; } await put('coment', nid(), {secao: $('#cn-sec').value || 'geral', autor: $('#cn-autor').value.trim(), texto: t, tipo: 'comentario', status: 'aberta', rodada: S.f.crod || rodadas()[0], data: today(), origem: 'manual'}); toast('Contribuição registrada'); };
+PCH.comArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (!f) return; try {
+  const buf = await f.arrayBuffer(), xml = await unzipTxt(buf, 'word/document.xml'); if (!xml) { toast('O arquivo não parece um DOCX'); return; }
+  const L = docxContribuicoes(xml, await unzipTxt(buf, 'word/comments.xml')), tem = new Set(all('coment').map(comKey)), rod = S.f.crod || rodadas()[0];
+  if (!L.length) { toast('Nenhum comentário ou alteração controlada encontrado no arquivo'); return; }
+  let n = 0, k = all('coment').length; for (const x of L) { if (tem.has(comKey(x))) continue; tem.add(comKey(x)); await put('coment', nid(), {...x, status: 'aberta', rodada: rod, arquivo: f.name, origem: 'docx', ord: ++k}); n++; }
+  toast(n ? `${n} ${n > 1 ? 'contribuições importadas' : 'contribuição importada'}${L.length > n ? ` (${L.length - n} já registradas)` : ''}` : 'Todas as contribuições do arquivo já estavam registradas');
+} catch (e) { fail(e); } };
+PACT.comDocx = () => save(`${fnm('matriz de contribuicoes ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(comMatrizHTML()), docCab('Matriz de tratamento das contribuições'), false));
+PACT.comPrint = () => imprimir(inst(comMatrizHTML()), 'Matriz de tratamento das contribuições');
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

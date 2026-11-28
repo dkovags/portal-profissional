@@ -648,10 +648,11 @@ function reuDossieHTML(r) {
     h += h2('Síntese da minuta') + tbl(['Item', 'Quantidade'], [['Necessidades a atender', at.length], ['Metas', M.length], ['Ações', AC.length], ['Riscos registrados', S.c.risco.size], ['Ações de capacitação', capAtivas().length], ['Indicadores de TI', inds().length]]) + '<p><b>Orçamento planejado</b></p>' + tbl(['Exercício', 'Custeio', 'Investimento', 'Total'], B.map(b => [b.y, brl(b.c), brl(b.i), brl(b.c + b.i)]));
     if (M.length) h += h2('Metas do plano') + tbl(['Código', 'Meta', 'Indicador', 'Valor-alvo', 'Prazo'], M.map(m => [m.codigo, m.descricao || '', [m.ind && S.c.ind.has(m.ind) ? S.c.ind.get(m.ind).codigo : '', m.indicador || ''].filter(Boolean).join(' · '), m.alvo || '', dt(m.prazo)]));
     if (inds().length) h += h2(`Indicadores de TI do ${petiNome()}`) + indTab();
+    if (S.c.coment.size) { const L = coments(), na = L.filter(x => x.status === 'naoacatada'), ab = L.filter(x => !x.status || x.status === 'aberta'); h += h2('Contribuições à minuta') + `<p>Foram recebidas ${L.length} ${L.length === 1 ? 'contribuição' : 'contribuições'}: ${Object.keys(COM_ST).map(k => [COM_ST[k], L.filter(x => (x.status || 'aberta') === k).length]).filter(x => x[1]).map(x => `${x[1]} ${x[0].toLowerCase()}`).join(', ')}. A matriz de tratamento completa acompanha este dossiê.</p>` + (na.length ? '<p><b>Contribuições não acatadas</b></p>' + tbl(['Seção', 'Origem', 'Contribuição', 'Justificativa'], na.map(x => [secNome(x.secao), x.autor || '', x.texto || '', x.resposta || ''])) : '') + (ab.length ? `<p>${ab.length} ${ab.length > 1 ? 'contribuições ainda estão' : 'contribuição ainda está'} em análise.</p>` : ''); }
     if (tp === 'g3' && p.tecnica) h += h2(`Manifestação técnica do ${p.tecnicaSigla || p.tecnica}`) + (t.data ? `<p>${esc(TEC_RES[t.resultado] || '')} em ${esc(dt(t.data))}${t.doc ? ` (${esc(p.proc)} ${esc(t.doc)})` : ''}.</p>${t.obs ? para(t.obs) : ''}` : '<p><i>Ainda não registrada.</i></p>');
   }
   if (ch.length) h += h2('Verificador de conformidade') + verifTab(ch);
-  const anx = {g1: ['Plano de Trabalho (DOCX)'], ck2: ['Relatório consolidado do levantamento', `Relatório de avaliação do ${p.sigla} anterior`], g2: ['Relatório consolidado do levantamento', `Relatório de avaliação do ${p.sigla} anterior`], tec: [`Minuta do ${cs} (DOCX)`, 'Plano de capacitação', `Indicadores de TI do ${petiNome()}`], g3: [`Minuta do ${cs} (DOCX)`, `Minuta da portaria de aprovação do ${cs}`, `Manifestação técnica do ${p.tecnicaSigla || p.tecnica || 'instância técnica'}`, `Indicadores de TI do ${petiNome()}`]}[tp];
+  const anx = {g1: ['Plano de Trabalho (DOCX)'], ck2: ['Relatório consolidado do levantamento', `Relatório de avaliação do ${p.sigla} anterior`], g2: ['Relatório consolidado do levantamento', `Relatório de avaliação do ${p.sigla} anterior`], tec: [`Minuta do ${cs} (DOCX)`, 'Matriz de tratamento das contribuições', 'Plano de capacitação', `Indicadores de TI do ${petiNome()}`], g3: [`Minuta do ${cs} (DOCX)`, `Minuta da portaria de aprovação do ${cs}`, `Manifestação técnica do ${p.tecnicaSigla || p.tecnica || 'instância técnica'}`, `Indicadores de TI do ${petiNome()}`]}[tp];
   if (anx) h += h2('Documentos de apoio') + '<ul>' + anx.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
   return h;
 }
@@ -886,6 +887,44 @@ function cronoDocHTML() {
   h += h2('Carga mensal da TIC') + tbl(['Mês', 'Horas das ações', 'Capacidade efetiva', 'Situação'], C.M.map(m => [mesCurto(m), num(Math.round(C.H[m])), C.cap[m] ? num(Math.round(C.cap[m])) : '–', C.cap[m] && C.H[m] > C.cap[m] ? 'Acima da capacidade' : '']));
   const sem = AC.filter(a => !a.inicio || !a.fim);
   if (sem.length) h += `<p>Ações sem início ou término, fora do cronograma: ${esc(sem.map(a => a.codigo).join(', '))}.</p>`;
+  return h;
+}
+
+// --- Contribuições à minuta: leitura do DOCX revisado (comentários e alterações controladas do Word) e matriz
+function docxContribuicoes(docXml, comXml) {
+  const DP = new DOMParser(), cm = new Map(), tx = (el, tag) => [...el.getElementsByTagName(tag)].map(t => t.textContent).join('');
+  if (comXml) for (const c of DP.parseFromString(comXml, 'application/xml').getElementsByTagName('w:comment')) cm.set(c.getAttribute('w:id'), {autor: c.getAttribute('w:author') || '', data: (c.getAttribute('w:date') || '').slice(0, 10), texto: [...c.getElementsByTagName('w:p')].map(p => tx(p, 'w:t')).filter(Boolean).join('\n')});
+  const body = DP.parseFromString(docXml, 'application/xml').getElementsByTagName('w:body')[0]; if (!body) return [];
+  let sec = 'geral'; const abertos = new Map(), out = [];
+  for (const p of body.getElementsByTagName('w:p')) {
+    const ps = p.getElementsByTagName('w:pStyle')[0], st = ps ? ps.getAttribute('w:val') || '' : '', txt = tx(p, 'w:t');
+    if (/heading|t[ií]?tulo/i.test(st) || /^Heading/i.test(st)) { const k = secDoTitulo(txt); if (k) sec = k; }
+    const alt = {};
+    for (const n of p.getElementsByTagName('*')) {
+      const tg = n.tagName;
+      if (tg === 'w:commentRangeStart') abertos.set(n.getAttribute('w:id'), {sec, trecho: '', fim: false});
+      else if (tg === 'w:commentRangeEnd') { const o = abertos.get(n.getAttribute('w:id')); if (o) o.fim = true; }
+      else if (tg === 'w:t' || tg === 'w:delText') { for (const o of abertos.values()) if (!o.fim) o.trecho += n.textContent; }
+      else if (tg === 'w:commentReference') { const id = n.getAttribute('w:id'), o = abertos.get(id) || {sec, trecho: ''}, c = cm.get(id); if (c && c.texto) out.push({tipo: 'comentario', secao: o.sec, autor: c.autor, data: c.data, texto: c.texto, trecho: cut(o.trecho.replace(/\s+/g, ' ').trim(), 400)}); abertos.delete(id); }
+      else if (tg === 'w:ins' || tg === 'w:del') { const a = n.getAttribute('w:author') || '', x = alt[a] = alt[a] || {ins: '', del: '', data: (n.getAttribute('w:date') || '').slice(0, 10)}; if (tg === 'w:ins') x.ins += tx(n, 'w:t'); else x.del += tx(n, 'w:delText'); }
+    }
+    let orig = ''; if (Object.keys(alt).length) { const cp = p.cloneNode(true); for (const e of [...cp.getElementsByTagName('w:ins')]) e.parentNode.removeChild(e); for (const e of cp.getElementsByTagName('*')) if (e.tagName === 'w:t' || e.tagName === 'w:delText') orig += e.textContent; }
+    for (const [a, x] of Object.entries(alt)) { const i = x.ins.trim(), d = x.del.trim(); if (i || d) out.push({tipo: 'alteracao', secao: sec, autor: a, data: x.data, trecho: cut(orig.replace(/\s+/g, ' ').trim(), 400), texto: d && i ? `Substituir “${d}” por “${i}”` : i ? `Incluir “${i}”` : `Excluir “${d}”`}); }
+  }
+  return out;
+}
+function comMatrizHTML() {
+  const cs = cicloS(), L = coments(), cnt = k => L.filter(x => (x.status || 'aberta') === k).length;
+  let h = capaHTML('Matriz de tratamento das contribuições', `Minuta do ${cs}`, `Situação em ${dt(today())}`, null), k = 0; const h2 = t => `<h2>${++k}. ${esc(t)}</h2>`;
+  h += h2('Apresentação') + `<p>Esta matriz registra as contribuições recebidas à minuta do ${esc(cs)} e o tratamento dado a cada uma pela Equipe de Elaboração. Foram recebidas ${L.length} ${L.length === 1 ? 'contribuição' : 'contribuições'}${L.length ? ': ' + Object.keys(COM_ST).map(s2 => [COM_ST[s2], cnt(s2)]).filter(x => x[1]).map(x => `${x[1]} ${x[0].toLowerCase()}`).join(', ') : ''}.</p>`;
+  const R = [...new Set(L.map(x => x.rodada).filter(Boolean))];
+  if (R.length) h += tbl(['Rodada de revisão', 'Contribuições', 'Em análise'], R.map(r => [r, L.filter(x => x.rodada === r).length, L.filter(x => x.rodada === r && (x.status || 'aberta') === 'aberta').length]));
+  let n = 0; const secs = [...new Set(L.map(x => x.secao || 'geral'))];
+  h += h2('Contribuições por seção');
+  for (const sc of secs) {
+    const C = L.filter(x => (x.secao || 'geral') === sc);
+    h += `<h3>${esc(secNome(sc))}</h3>` + tbl(['Nº', 'Origem', 'Trecho', 'Contribuição', 'Tratamento', 'Justificativa'], C.map(x => [++n, [x.autor, x.rodada, dt(x.data)].filter(Boolean).join(' · '), x.trecho || '', x.texto || '', COM_ST[x.status || 'aberta'], x.resposta || ''])).replace('<table', '<table data-w="5,15,20,26,11,23"');
+  }
   return h;
 }
 
