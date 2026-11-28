@@ -811,7 +811,7 @@ function secDoTitulo(t) {
 // Necessidades, metas, ações, orçamento e indicadores saem por padrão; riscos e descrições das necessidades só se
 // a unidade emissora decidir publicá-los (podem expor vulnerabilidades ou informação interna).
 const DEC_PRI = {atender: 'Atender no ciclo', adiar: 'Adiada para a revisão', nao: 'Não atendida'};
-const transp = () => ({necessidades: true, metas: true, acoes: true, orcamento: true, indicadores: true, riscos: false, descricoes: false, licenca: 'CC-BY-4.0', ...(S.d.transp || {})});
+const transp = () => ({necessidades: true, metas: true, acoes: true, orcamento: true, indicadores: true, riscos: false, descricoes: false, licenca: 'CC-BY-4.0', exExecutado: true, exMedicoes: true, exApuracoes: true, exRevisoes: true, ...(S.d.transp || {})});
 function dadosAbertos() {
   const t = transp(), om = objMap(), ys = anos(), nm = new Map(all('nec').map(n => [n.id, n])), mm = new Map(all('meta').map(m => [m.id, m]));
   const D = [];
@@ -990,4 +990,40 @@ function depAjuste(AC = acoes()) {
   const cic = new Set(depProblemas(AC).filter(x => x.tipo === 'ciclo').map(x => x.a.id));
   for (const a of AC) if (!cic.has(a.id)) visita(a.id);
   return mud;
+}
+
+// ===== Transparência da execução (Acompanhamento) =====
+// Situação do plano publicado, para atualizar no portal a cada período de acompanhamento: andamento das metas e
+// das ações, medições das metas, apurações dos indicadores de TI e revisões aprovadas. Sem dados pessoais (só
+// unidades) e sem as observações internas da execução.
+const pctNum = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+const exPct = a => exOf(a.id).status === 'concluida' ? 100 : pctNum(exOf(a.id).pct);
+function execAberta() {
+  const t = transp(), mm = new Map(all('meta').map(m => [m.id, m])), AC = acoes(), D = [], hj = today();
+  const ds = (id, nome, desc, campos, linhas) => D.push({id, nome, desc, campos, linhas});
+  ds('execucao_metas', 'Execução das metas', `Andamento de cada meta do plano em ${dt(hj)}: ações, percentual médio de execução e última medição.`,
+    [['codigo', 'Código', 'string', 'Código da meta'], ['meta', 'Meta', 'string', 'Descrição da meta'], ['valor_alvo', 'Valor-alvo', 'string', 'Valor a alcançar'], ['prazo', 'Prazo', 'date', 'Data-limite (AAAA-MM-DD)'], ['acoes', 'Ações', 'integer', 'Ações da meta, sem as canceladas'], ['acoes_concluidas', 'Ações concluídas', 'integer', 'Ações concluídas'], ['execucao_percentual', 'Execução (%)', 'integer', 'Média do percentual de execução das ações'],
+      ...(t.exMedicoes ? [['situacao', 'Situação', 'string', 'Situação na última medição da meta'], ['ultima_medicao', 'Última medição', 'string', 'Valor medido'], ['data_medicao', 'Data da medição', 'date', 'Data da última medição (AAAA-MM-DD)']] : [])],
+    metas().map(m => { const A = AC.filter(a => a.meta === m.id && exOf(a.id).status !== 'cancelada'), u = medicoes(m.id)[0];
+      return {codigo: m.codigo || '', meta: m.descricao || '', valor_alvo: m.alvo || '', prazo: m.prazo || '', acoes: A.length, acoes_concluidas: A.filter(a => exOf(a.id).status === 'concluida').length, execucao_percentual: A.length ? Math.round(A.reduce((s, a) => s + exPct(a), 0) / A.length) : 0,
+        ...(t.exMedicoes ? {situacao: u ? MSIT[u.sit] || '' : 'Sem medição', ultima_medicao: u ? String(u.valor || '') : '', data_medicao: u ? u.data || '' : ''} : {})}; }));
+  ds('execucao_acoes', 'Execução das ações', `Situação de cada ação do plano em ${dt(hj)}.`,
+    [['codigo', 'Código', 'string', 'Código da ação'], ['meta', 'Meta', 'string', 'Código da meta'], ['acao', 'Ação', 'string', 'Descrição da ação'], ['unidade_responsavel', 'Unidade responsável', 'string', 'Unidade responsável pela execução'], ['inicio_previsto', 'Início previsto', 'date', 'AAAA-MM-DD'], ['termino_previsto', 'Término previsto', 'date', 'AAAA-MM-DD'], ['situacao', 'Situação', 'string', 'Situação informada pela unidade'], ['alerta', 'Alerta', 'string', 'Atraso em relação ao previsto'], ['execucao_percentual', 'Execução (%)', 'integer', 'Percentual de execução'], ['inicio_real', 'Início real', 'date', 'AAAA-MM-DD'], ['termino_real', 'Término real', 'date', 'AAAA-MM-DD'],
+      ...(t.exExecutado ? [['planejado', 'Planejado', 'number', 'Custeio e investimento planejados na vigência (R$)'], ['executado', 'Executado', 'number', 'Valor executado informado (R$)']] : [])],
+    AC.map(a => { const e = exOf(a.id), al = sitAcao(a)[1];
+      return {codigo: a.codigo || '', meta: (mm.get(a.meta) || {}).codigo || '', acao: a.descricao || '', unidade_responsavel: a.resp || '', inicio_previsto: a.inicio || '', termino_previsto: a.fim || '', situacao: EXST[e.status || 'nao_iniciada'] || '', alerta: /trasad/.test(al) ? al : '', execucao_percentual: exPct(a), inicio_real: e.iniReal || '', termino_real: e.fimReal || '',
+        ...(t.exExecutado ? {planejado: plan$(a), executado: +e.executado || 0} : {})}; }));
+  if (t.exApuracoes && inds().length) ds('apuracoes_indicadores', `Apurações dos indicadores de TI do ${petiNome()}`, 'Valores apurados de cada indicador de TI, por período, com a meta do exercício.',
+    [['indicador', 'Indicador', 'string', 'Código do indicador'], ['nome', 'Nome', 'string', 'Nome do indicador'], ['periodo', 'Período', 'string', 'Ano, semestre (AAAA-S1), trimestre (AAAA-T1) ou mês (AAAA-MM)'], ['valor', 'Valor apurado', 'string', 'Resultado da apuração'], ['meta_exercicio', 'Meta do exercício', 'string', 'Meta fixada para o ano do período']],
+    inds().flatMap(x => indMeds(x.id).filter(m => String(m.valor ?? '').trim()).map(m => ({indicador: x.codigo || '', nome: x.nome || '', periodo: m.periodo || '', valor: String(m.valor), meta_exercicio: String(x['m_' + String(m.periodo || '').slice(0, 4)] || '')}))));
+  const R = all('revisao').filter(r => ['aprovada', 'aplicada'].includes(r.status));
+  if (t.exRevisoes && R.length) ds('revisoes_plano', 'Revisões do plano', 'Alterações do plano aprovadas pelo Comitê durante a vigência.',
+    [['tipo', 'Tipo', 'string', 'Inclusão, alteração ou exclusão'], ['descricao', 'Descrição', 'string', 'O que mudou no plano'], ['situacao', 'Situação', 'string', 'Aprovada ou aplicada no planejamento'], ['data', 'Data', 'date', 'Data do registro (AAAA-MM-DD)']],
+    R.sort((a, b) => String(a.criado || '').localeCompare(String(b.criado || ''))).map(r => ({tipo: REVT[r.tipo] || '', descricao: r.descricao || '', situacao: REVS[r.status] || '', data: String(r.data || r.criado || '').slice(0, 10)})));
+  return D;
+}
+// resumo para os indicadores da página
+function execResumo() {
+  const k = acompKpi(), AC = k.AC;
+  return {n: AC.length, conc: k.conc, atr: k.atr, pct: AC.length ? Math.round(AC.reduce((s, a) => s + exPct(a), 0) / AC.length) : 0, exe: k.exe, pla: k.pla};
 }

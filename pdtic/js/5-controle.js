@@ -599,6 +599,9 @@ async function depGravar(mud) { if (lockP()) { toast('O plano aprovado no G3 nã
 PACT.depAjustarTodas = () => depGravar(depAjuste());
 // ajusta a ação e, em cadeia, só as que dependem dela
 PACT.depAjustar = b => { const M = depMapa(), mud = depAjuste(), alvo = b.dataset.id; return depGravar(new Map([...mud].filter(([id]) => depAlcanca(id, alvo, M)))); };
+PACT.execPrev = () => { S.execPrev = !S.execPrev; render(); };
+PACT.execZip = async () => { await save(`${fnm('execucao ' + cicloS() + ' ' + today())}.zip`, pacoteExecucao()); if (!ro()) await updD('transp', {exUltimo: today()}); };
+PACT.execCsv = () => save(`${fnm('dados execucao ' + cicloS() + ' ' + today())}.zip`, zipStore(execAberta().map(d => ({name: `${d.id}.csv`, data: csvDe(d)})), 'application/zip'));
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

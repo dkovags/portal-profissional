@@ -17,7 +17,7 @@ const ST = [
   ['iniciativas', '3.0', 'Iniciativas', 'Priorização'], ['criterios', '3.1', 'Critérios de priorização', 'Priorização'], ['priorizacao', '3.2', 'Priorização', 'Priorização'],
   ['indicadores', '3.3', 'Indicadores de TI', 'Planos'], ['metas', '3.3', 'Metas e ações', 'Planos'], ['pessoal', '3.4', 'Pessoal', 'Planos'], ['capacitacao', '3.4', 'Capacitação', 'Planos'], ['orcamento', '3.5', 'Orçamento', 'Planos'], ['fatores', '3.6', 'Fatores críticos', 'Planos'], ['riscos', '3.7', 'Riscos', 'Planos'],
   ['minuta', '3.8', 'Minuta', 'Minuta e publicação'], ['aprovacao3', '3.9', 'Aprovação · G3', 'Minuta e publicação'], ['publicacao', '3.10', 'Publicação', 'Minuta e publicação'],
-  ['acomp', '4.1', 'Plano de acompanhamento', 'Monitoramento'], ['execucao', '4.2', 'Execução das ações', 'Monitoramento'], ['medicao', '4.3', 'Medição das metas', 'Monitoramento'], ['relatorio', '4.4', 'Relatórios ao Comitê', 'Monitoramento'],
+  ['acomp', '4.1', 'Plano de acompanhamento', 'Monitoramento'], ['execucao', '4.2', 'Execução das ações', 'Monitoramento'], ['medicao', '4.3', 'Medição das metas', 'Monitoramento'], ['relatorio', '4.4', 'Relatórios ao Comitê', 'Monitoramento'], ['transpexec', '4.4', 'Transparência da execução', 'Monitoramento'],
   ['revisao', '4.5', 'Revisão do PDTIC', 'Revisão e resultados'], ['resultados', '4.6', 'Relatório de resultados', 'Revisão e resultados']
 ];
 const PHASE = {'Definições': 'Preparação', 'Análise': 'Diagnóstico', 'Priorização': 'Planejamento', 'Monitoramento': 'Acompanhamento'};
@@ -634,6 +634,7 @@ Object.assign(HD, {
   acomp: ['4.1', 'Plano de acompanhamento (PA-PDTIC)', 'Periodicidade, responsáveis e calendário dos relatórios ao Comitê durante a vigência.'],
   execucao: ['4.2', 'Execução das ações', 'Situação, percentual e valor executado de cada ação. Ações com prazo vencido e não concluídas aparecem como atrasadas.'],
   medicao: ['4.3', 'Medição das metas', 'Registre a medição de cada indicador a cada período e a situação da meta.'],
+  transpexec: ['4.4', 'Transparência da execução', 'Página pública com a situação do plano publicado (metas, ações, medições, indicadores e revisões) e os dados abertos correspondentes, para atualizar no portal do órgão a cada período de acompanhamento.'],
   relatorio: ['4.4', 'Relatórios de acompanhamento (AC-PDTIC)', 'Gere o relatório do período, registre o envio ao Comitê e os encaminhamentos.'],
   revisao: ['4.5', 'Revisão do PDTIC', 'Propostas de inclusão, alteração ou exclusão. Aprovada pelo Comitê, a revisão reabre o planejamento e gera nova versão publicada.'],
   resultados: ['4.6', 'Relatório de resultados (RR-PDTIC)', 'Balanço final da vigência. As pendências e lições seguem para o próximo ciclo, na atividade 2.1.']
@@ -1163,3 +1164,20 @@ function depCard(d) {
   if (!n) return '<section class="card"><h2>Dependências entre ações</h2><p class="note">Nenhuma dependência registrada. Em 3.3, em cada ação, use “Depende de…” para indicar as ações que precisam terminar antes. Os modelos da biblioteca já encadeiam as etapas.</p></section>';
   return `<section class="card"><h2>Dependências entre ações</h2><p>${n} ${n > 1 ? 'ações dependem' : 'ação depende'} de outras. ${Pb.length ? `${Pb.length} com problema:` : 'Todas começam depois do término das predecessoras.'}</p>${Pb.length ? `<ul class="tight">${Pb.map(x => `<li><b>${esc(x.a.codigo)}</b> ${esc(cut(x.a.descricao || '', 60))}: ${x.tipo === 'ciclo' ? 'dependência circular (remova uma das dependências)' : `começa em ${esc(dt(x.a.inicio))}, mas a predecessora termina em ${esc(dt(addDias(x.min, -1)))}`}</li>`).join('')}</ul>` : ''}${mud.size ? `<div class="toolbar"><button class="btn p" data-a="depAjustarTodas"${d}>Ajustar as datas de ${mud.size} ${mud.size > 1 ? 'ações' : 'ação'}</button></div><p class="note">As ações são empurradas para o dia seguinte ao término da última predecessora, mantendo a duração; o ajuste segue em cadeia pelas ações que dependem delas.</p>` : ''}</section>`;
 }
+
+// --- Transparência da execução
+function vTranspExec() {
+  const t = transp(), d = dis(ro()), D = execAberta(), R = execResumo(), pub = S.d.pub || {}, cur = perAtual(), ult = t.exUltimo;
+  const chk = (k, l, h) => `<label class="chkb"><input type="checkbox" data-dk="transp" data-k="${k}"${t[k] ? ' checked' : ''}${d}> ${l}</label>${h ? `<p class="note">${h}</p>` : ''}`;
+  const venc = ult && cur && ult < cur.ini;
+  return `${hdrA('transpexec')}${pub.data ? '' : '<p class="banner">O plano ainda não tem ato de publicação registrado (3.10). A página da execução pode ser preparada, mas normalmente é publicada depois do plano.</p>'}
+<div class="kpis">${kpi(R.conc + '/' + R.n, 'ações concluídas')}${kpi(R.pct + '%', 'execução média')}${kpi(R.atr, 'com atraso')}${kpi(ult ? dt(ult) : '–', 'último pacote gerado')}</div>
+${venc ? `<p class="banner">O último pacote é de ${esc(dt(ult))}, antes do período atual (${esc(cur.label)}). Gere e publique a situação atualizada.</p>` : ''}
+<section class="card"><h2>O que publicar</h2><div class="g2"><div>${chk('exMedicoes', 'Medições das metas (situação e último valor medido)')}${chk('exExecutado', 'Valores planejados e executados das ações')}${chk('exApuracoes', 'Apurações dos indicadores de TI')}${chk('exRevisoes', 'Revisões do plano aprovadas pelo Comitê')}<p class="note">Sempre entram o andamento das metas e a situação das ações. As observações internas da execução e os nomes de pessoas nunca saem.</p></div>
+<div><label class="f" for="te-url">Endereço da página da execução no portal</label><input id="te-url" type="url" placeholder="https://" data-dk="transp" data-k="urlExec" value="${esc(t.urlExec || '')}"${d}><p class="note">Com o endereço preenchido, a página do plano (3.10) passa a ter o link “Situação da execução”. A licença dos dados e o endereço do PDF são os definidos em 3.10.</p></div></div>
+<div class="toolbar"><button class="btn" data-a="execPrev">${S.execPrev ? 'Fechar a prévia' : 'Ver a página'}</button> <button class="btn p" data-a="execZip"${d}>Baixar o pacote da execução (ZIP)</button> <button class="btn" data-a="execCsv">Baixar só os dados (CSV, em ZIP)</button></div>
+<p class="note">${D.map(x => `${esc(x.nome)}: ${x.linhas.length}`).join(' · ')}</p>
+${S.execPrev ? `<iframe title="Prévia da página da execução" style="width:100%;height:560px;border:1px solid var(--ln);border-radius:8px" srcdoc="${esc(paginaExecHTML())}"></iframe>` : ''}</section>
+<section class="card"><h2>Como atualizar</h2><ol class="tight"><li>Ao fim de cada período de acompanhamento (a cada ${+acomp().per || 3} meses), atualize a execução das ações (4.2), as medições (4.3) e as apurações dos indicadores (3.3).</li><li>Baixe o pacote e substitua, no portal, a página e a pasta <i>dados</i> da versão anterior.</li><li>Publique junto com o relatório do período ao Comitê (4.4), para que a página e o relatório digam a mesma coisa.</li></ol></section>`;
+}
+Object.assign(VIEWS, {transpexec: vTranspExec});
