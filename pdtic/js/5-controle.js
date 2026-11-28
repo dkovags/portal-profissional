@@ -66,8 +66,11 @@ PACT.deliberar3 = async b => {
     contratacoes: all('pnac').sort(byCode).map(p => ({codigo: p.codigo || '', contrato: p.contrato || '', descricao: p.descricao || '', rgt: p.rgt || '', segmento: p.segmento || '', ano: p.ano || '', custeio: +p.custeio || 0, investimento: +p.invest || 0, vinculo: ((S.c.inic.get(p.inic) || S.c.acao.get(p.acao) || {}).codigo) || ''})),
     textos: Object.fromEntries(SECS.filter(s => s[3] === 'txt').map(s => [s[0], mn['s_' + s[0]] || '']))};
   const json = canon(JSON.parse(JSON.stringify(snap))), hash = await sha(json), versao = Math.max(0, ...all('base3').map(x => +x.versao || 0)) + 1;
-  await put('base3', nid(), {versao, data, decisao: dec, sei, ressalvas: res, metas: snap.metas.length, acoes: snap.acoes.length, hash, snapshot: json.length > 200000 ? null : snap});
+  const bid = nid(); await put('base3', bid, {versao, data, decisao: dec, sei, ressalvas: res, metas: snap.metas.length, acoes: snap.acoes.length, hash, snapshot: json.length > 200000 ? null : snap});
+  // o servidor pode recusar (bloqueio do verificador, linha de base): a mensagem dele já apareceu
+  if (db && !S.c.base3.has(bid)) { b.disabled = false; return; }
   await putD('g3', {status: dec, data, sei, ressalvas: res, versao, hash, hist});
+  if (db && !['aprovado', 'aprovado_ressalvas'].includes((S.d.g3 || {}).status)) { b.disabled = false; return; }
   toast(`Linha de base do planejamento v${versao} registrada`);
 };
 PACT.reabrir3 = async () => { const m = $('#reab3').value.trim(); if (!m) { toast('Informe o motivo da reabertura'); return; } const g3 = S.d.g3 || {}; await putD('g3', {...g3, status: 'reaberto', hist: [...(g3.hist || []), {em: now(), acao: 'Reaberta para alteração', motivo: m}]}); };
@@ -105,8 +108,11 @@ PACT.deliberar1 = async b => {
     estrategias: objs().filter(o => o.origem !== 'TIC').map(o => ({codigo: o.codigo || '', descricao: o.descricao || '', origem: o.origem || ''})), principios: all('princ').map(p => ({texto: p.texto || '', tipo: p.tipo || ''})),
     cronograma: all('crono').map(x => ({etapa: x.etapa || '', marco: x.marco || '', inicio: x.inicio || '', fim: x.fim || ''}))};
   const json = canon(JSON.parse(JSON.stringify(snap))), hash = await sha(json), versao = Math.max(0, ...all('base1').map(x => +x.versao || 0)) + 1;
-  await put('base1', nid(), {versao, data, decisao: dec, sei, ressalvas: res, hash, snapshot: json.length > 200000 ? null : snap});
+  const bid = nid(); await put('base1', bid, {versao, data, decisao: dec, sei, ressalvas: res, hash, snapshot: json.length > 200000 ? null : snap});
+  // o servidor pode recusar (bloqueio do verificador, linha de base): a mensagem dele já apareceu
+  if (db && !S.c.base1.has(bid)) { b.disabled = false; return; }
   await putD('g1', {status: dec, data, sei, ressalvas: res, versao, hash, hist});
+  if (db && !['aprovado', 'aprovado_ressalvas'].includes((S.d.g1 || {}).status)) { b.disabled = false; return; }
   toast(`Linha de base da Preparação v${versao} registrada`);
 };
 PACT.reabrir1 = async () => { const m = $('#reab1').value.trim(); if (!m) { toast('Informe o motivo da reabertura'); return; } const g1 = S.d.g1 || {}; await putD('g1', {...g1, status: 'reaberto', hist: [...(g1.hist || []), {em: now(), acao: 'Reaberto para alteração', motivo: m}]}); };
@@ -570,8 +576,11 @@ ACT.deliberar = async b => {
   b.disabled = true;
   const om = objMap(), snap = {orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', necessidades: A.map(n => ({codigo: n.codigo, titulo: n.titulo, descricao: n.descricao || '', problema: n.problema || '', tipo: n.tipo, unidade: n.unidade, origem: n.origem, g: +n.g || 0, u: +n.u || 0, t: +n.t || 0, custo: n.custo || '', esforco: n.esforco || '', objetivos: (n.alin || []).map(a => ({codigo: (om.get(a.o) || {}).codigo || '', justificativa: a.j || ''})), dependencias: (n.deps || []).map(x => (S.c.nec.get(x) || {}).codigo).filter(Boolean)})), objetivos: objs().map(o => ({codigo: o.codigo, descricao: o.descricao, origem: o.origem}))};
   const json = canon(JSON.parse(JSON.stringify(snap))), hash = await sha(json), versao = Math.max(0, ...all('base').map(x => +x.versao || 0)) + 1;
-  await put('base', nid(), {versao, data, decisao: dec, sei, ressalvas: res, total: A.length, hash, snapshot: json.length > 200000 ? null : snap});
+  const bid = nid(); await put('base', bid, {versao, data, decisao: dec, sei, ressalvas: res, total: A.length, hash, snapshot: json.length > 200000 ? null : snap});
+  // o servidor pode recusar (bloqueio do verificador, linha de base): a mensagem dele já apareceu
+  if (db && !S.c.base.has(bid)) { b.disabled = false; return; }
   await putD('g2', {status: dec, data, sei, ressalvas: res, versao, hash, hist});
+  if (db && !['aprovado', 'aprovado_ressalvas'].includes((S.d.g2 || {}).status)) { b.disabled = false; return; }
   toast(`Linha de base v${versao} registrada`);
 };
 ACT.reabrir = async () => { const m = $('#reab').value.trim(); if (!m) { toast('Informe o motivo da reabertura'); return; } const g2 = S.d.g2 || {}; await putD('g2', {...g2, status: 'reaberto', hist: [...(g2.hist || []), {em: now(), acao: 'Reaberto para alteração', motivo: m}]}); };

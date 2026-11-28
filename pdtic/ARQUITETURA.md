@@ -36,6 +36,12 @@ Regras de negócio no servidor (`src/Pdtic/Negocio`):
   G3: priorização, metas, ações, planos, riscos, indicadores, objetivos de TI, minuta).
 - **Gates** (`Gates`): a linha de base é gravada uma vez e não muda; o resumo SHA-256 precisa conferir com o
   retrato; a aprovação exige a linha de base correspondente; a reabertura exige motivo; a publicação exige o G3.
+- **Verificador** (`Verificador`, `Ciclo`, `Semelhanca`): os bloqueios do verificador de conformidade de cada
+  gate (G1: V17, V22, V23, V25; G2: G1, V01, V02, V03, V19; G3: G2, V12, V15, V16, V20, V29, V30, V34, V26 e V27
+  no perfil por iniciativa, e V05 a V09 quando o Decreto nº 12.198/2024 é exigido). Nenhuma aprovação, nem a
+  linha de base que a acompanha, passa com bloqueio. Espelha `checks1()`, `checks()` e `checks3()` da camada de
+  domínio do navegador, que continua mostrando o verificador completo (com alertas e informações); os dois
+  foram conferidos com os mesmos dados.
 - **Registros** (`Documentos`): endereço e coleção válidos, limite de tamanho, papel antes e depois da gravação.
 
 O banco continua conferindo: a API entra com o papel `pdtic_api` (sem BYPASSRLS) e, em cada transação, informa
