@@ -198,3 +198,7 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 .cbv i.over{background:var(--er)}
 .cbv b{position:absolute;left:0;right:0;height:2px;background:var(--ink)}
 .cb span{margin-top:3px;white-space:nowrap}
+
+/* dependências entre ações */
+.dep { margin-top: 4px; min-width: 16em; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dep select { width: auto; max-width: 16em; font-size: .85em; padding: 2px 4px; }

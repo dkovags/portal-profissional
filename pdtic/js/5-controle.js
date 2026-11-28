@@ -531,7 +531,9 @@ PCH.metaModelo = async el => {
   const L = modelosAcao().get(mod) || [], A = all('acao').filter(a => a.meta === el.dataset.id), ult = A.map(a => a.fim).filter(Boolean).sort().pop();
   const ini = ult ? addDias(ult, 1) : [cfg().inicio, today()].filter(Boolean).sort().pop();
   let n = A.length;
-  for (const x of seqModelo(L, ini)) await criarAcao(el.dataset.id, {descricao: x.a.descricao, tipo: x.a.tipo || 'projeto', horas: x.a.horas || '', inicio: x.inicio, fim: x.fim, resp: unTIC()}, ++n, m.codigo);
+  // as etapas do modelo ficam encadeadas: cada uma depende da anterior (a primeira, da última ação da meta)
+  let ant = (A.find(a => a.fim === ult) || {}).id || '';
+  for (const x of seqModelo(L, ini)) ant = await criarAcao(el.dataset.id, {descricao: x.a.descricao, tipo: x.a.tipo || 'projeto', horas: x.a.horas || '', inicio: x.inicio, fim: x.fim, resp: unTIC(), dep: ant ? [ant] : []}, ++n, m.codigo);
   toast(`${L.length} ações do modelo incluídas em ${m.codigo}; ajuste datas e responsáveis`);
 };
 const riscoDeBib = r => ({descricao: r.descricao, acao: '', prob: String(r.prob || '3'), imp: String(r.imp || '3'), resposta: r.resposta || '', plano: r.plano || '', resp: '', bib: r.id});
@@ -591,6 +593,12 @@ async function altGravar(L) {
 PACT.altAplicar = b => { const x = all('coment').find(c => c.id === b.dataset.id); if (x) return altGravar([x]); };
 PACT.altAplicarTodas = () => altGravar(coments().filter(x => altCandidata(x) && x.status === 'acatada'));
 PACT.altDesfazer = async b => { const x = all('coment').find(c => c.id === b.dataset.id); if (!x) return; if (lockP()) { toast('A minuta aprovada no G3 não muda: reabra o gate para desfazer'); return; } const t = altDesfazer(x); if (t == null) { toast('O parágrafo aplicado foi alterado depois: ajuste o texto da seção à mão'); return; } await updD('minuta', {['s_' + x.secao]: cut(t, 8000), ['ia_' + x.secao]: false}); await upd('coment', x.id, {aplicada: null}); toast('Alteração desfeita'); };
+PCH.depAdd = (el, v) => { const a = all('acao').find(x => x.id === el.dataset.id); if (!a || !v) return; if (depCiclo(a.id, v)) { toast('Essa dependência criaria um ciclo'); render(); return; } return upd('acao', a.id, {dep: [...depIds(a), v]}); };
+PACT.depDel = b => { const a = all('acao').find(x => x.id === b.dataset.id); if (a) return upd('acao', a.id, {dep: depIds(a).filter(p => p !== b.dataset.p)}); };
+async function depGravar(mud) { if (lockP()) { toast('O plano aprovado no G3 não muda'); return; } for (const [id, v] of mud) await upd('acao', id, v); toast(mud.size ? `Datas de ${mud.size} ${mud.size > 1 ? 'ações ajustadas' : 'ação ajustada'} pelas dependências` : 'Nada a ajustar'); }
+PACT.depAjustarTodas = () => depGravar(depAjuste());
+// ajusta a ação e, em cadeia, só as que dependem dela
+PACT.depAjustar = b => { const M = depMapa(), mud = depAjuste(), alvo = b.dataset.id; return depGravar(new Map([...mud].filter(([id]) => depAlcanca(id, alvo, M)))); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

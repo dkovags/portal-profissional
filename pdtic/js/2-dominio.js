@@ -234,6 +234,7 @@ function checks3() {
     {c: 'V11', t: 'Horas das ações acima da capacidade efetiva da TIC', sev: 'a', n: k.hEf && hrs > k.hEf ? 1 : 0, go: 'pessoal'},
     {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
     {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim() && !all('pnac').some(p => p.acao === a.id)).length, go: 'orcamento'},
+    {c: 'V38', t: 'Ação começa antes do término da ação de que depende, ou dependência circular', sev: 'a', n: depProblemas().length, go: 'cronoacoes'},
     {c: 'V37', t: 'Contribuição à minuta ainda sem tratamento', sev: 'a', n: comPend().length, go: 'contribuicoes'},
     {c: 'V15', t: 'Seção obrigatória da minuta sem texto', sev: 'b', n: SECS.filter(s => s[4] && !secOk(s[0])).length, go: 'minuta'},
     {c: 'V16', t: 'Texto gerado por IA ainda não revisado', sev: 'b', n: SECS.filter(s => mn['ia_' + s[0]]).length, go: 'minuta'},
@@ -949,4 +950,44 @@ function altDesfazer(x) {
   const r = x.aplicada; if (!r) return null; const linhas = secBase(x.secao).split('\n');
   if (r.depois) { const i = linhas.findIndex(l => nEsp(l) === r.depois); if (i < 0) return null; linhas[i] = r.antes; return linhas.join('\n'); }
   return null; // parágrafo excluído: não há onde recolocar com segurança
+}
+
+// ===== Dependências entre ações (3.3) =====
+// Cada ação pode depender de outras (término → início): ela só começa no dia seguinte ao término da última
+// predecessora. O ajuste de datas só empurra para frente e mantém a duração de cada ação; propaga em cadeia.
+const depIds = a => (Array.isArray(a.dep) ? a.dep : []).filter(Boolean);
+function depMapa(AC = acoes()) { return new Map(AC.map(a => [a.id, a])); }
+// predecessoras existentes de uma ação
+const depsDe = (a, M = depMapa()) => depIds(a).map(id => M.get(id)).filter(Boolean);
+// primeiro dia possível para a ação, pelas predecessoras com término
+const depMin = (a, M = depMapa()) => { const f = depsDe(a, M).map(p => p.fim).filter(Boolean).sort().pop(); return f ? addDias(f, 1) : ''; };
+// p depende (direta ou indiretamente) de alvo?
+function depAlcanca(p, alvo, M = depMapa(), vistos = new Set()) {
+  if (p === alvo) return true; if (vistos.has(p)) return false; vistos.add(p);
+  const a = M.get(p); return !!a && depIds(a).some(q => depAlcanca(q, alvo, M, vistos));
+}
+// incluir "pred" como predecessora de "id" criaria ciclo?
+const depCiclo = (id, pred, M = depMapa()) => depAlcanca(pred, id, M);
+// ações em ciclo e ações que começam antes da predecessora
+function depProblemas(AC = acoes()) {
+  const M = depMapa(AC), out = [];
+  for (const a of AC) {
+    if (depIds(a).some(p => depAlcanca(p, a.id, M))) out.push({a, tipo: 'ciclo'});
+    else { const mn = depMin(a, M); if (mn && a.inicio && a.inicio < mn) out.push({a, tipo: 'antes', min: mn}); }
+  }
+  return out;
+}
+// novas datas para respeitar as dependências (em ordem topológica, só empurrando para frente)
+function depAjuste(AC = acoes()) {
+  const M = new Map(AC.map(a => [a.id, {...a}])), feito = new Set(), mud = new Map(), pilha = new Set();
+  const visita = id => {
+    if (feito.has(id) || pilha.has(id)) return; pilha.add(id);
+    const a = M.get(id); for (const p of depIds(a)) if (M.has(p)) visita(p);
+    pilha.delete(id); feito.add(id);
+    const mn = depMin(a, M);
+    if (mn && a.inicio && a.inicio < mn) { const dur = a.fim && a.fim >= a.inicio ? diasEntre(a.inicio, a.fim) : 0; a.inicio = mn; if (dur) a.fim = addDias(mn, dur - 1); else if (a.fim && a.fim < mn) a.fim = mn; mud.set(id, {inicio: a.inicio, fim: a.fim}); }
+  };
+  const cic = new Set(depProblemas(AC).filter(x => x.tipo === 'ciclo').map(x => x.a.id));
+  for (const a of AC) if (!cic.has(a.id)) visita(a.id);
+  return mud;
 }
