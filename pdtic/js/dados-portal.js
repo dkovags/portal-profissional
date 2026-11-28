@@ -1,0 +1,125 @@
+// PDTICreator · camada de DADOS (adaptador do portal)
+// Login Google (Neon Auth), leitura e gravação pela Data API com regras de acesso no banco (RLS),
+// assinatura de alterações, trilha de auditoria e administração de usuários. Entrega à aplicação a
+// interface window.claude.use('db' | 'user' | 'downloads'). Sem ele, a aplicação roda em modo local.
+const AUTH_URL = 'https://ep-icy-art-b66fx9io.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth';
+const DATA_URL = 'https://ep-icy-art-b66fx9io.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1';
+const SDK = 'https://esm.sh/@neon/neon-js@0.10.2';
+const H = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const gate = document.createElement('div'); gate.id = 'gate';
+const show = html => { gate.innerHTML = `<div class="box">${window.PDTIC_MARCA || ''}<h1>PDTIC<b>reator</b></h1>${html}</div>`; if (!gate.isConnected) document.body.appendChild(gate); };
+show('<p>Carregando…</p>');
+let client;
+try {
+  const make = window.__PDTIC_TEST_CLIENT || (await import(SDK)).createClient;
+  client = make({auth: {url: AUTH_URL}, dataApi: {url: DATA_URL}});
+} catch (e) { console.error(e); show('<p class="err">Não foi possível carregar o sistema. Verifique a conexão e recarregue a página.</p>'); throw e; }
+const back = location.origin + location.pathname;
+async function entrar() { show('<p>Abrindo o login do Google…</p>'); try { await client.auth.signIn.social({provider: 'google', callbackURL: back}); } catch (e) { console.error(e); login('Não foi possível iniciar o login.'); } }
+async function sair() { try { await client.auth.signOut(); } catch (e) { } location.replace(back); }
+function login(msg) {
+  show(`<p>Sistema de apoio à elaboração e ao acompanhamento do PDTIC, conforme o Guia de PDTIC do SISP.</p>${msg ? `<p class="err">${H(msg)}</p>` : ''}<button class="gbtn" id="g-in"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>`);
+  gate.querySelector('#g-in').onclick = entrar;
+}
+const sess = await client.auth.getSession().catch(e => ({error: e}));
+if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
+else {
+  let r; try { r = await client.rpc('pdtic_eu'); } catch (e) { r = {error: e}; }
+  const eu = r && r.data;
+  if (r.error) {
+    const det = [r.error.code, r.error.status, r.error.message].filter(Boolean).join(' · ');
+    console.error('pdtic_eu', r.error);
+    show(`<p>Você entrou como <b>${H((sess.data.user && sess.data.user.email) || '')}</b>, mas não foi possível consultar o seu acesso agora.</p><p class="err">${H(det || 'erro de comunicação')}</p><button class="gbtn" id="g-rt">Tentar de novo</button> <button class="gbtn" id="g-out">Sair</button>`);
+    gate.querySelector('#g-rt').onclick = () => location.reload(); gate.querySelector('#g-out').onclick = sair;
+  } else if (!eu || !eu.papel) {
+    const email = (eu && eu.email) || (sess.data.user && sess.data.user.email) || '';
+    show(`<p>${email ? `A conta <b>${H(email)}</b> ainda não tem acesso.` : 'Sua conta ainda não tem acesso.'} Peça ao administrador do sistema que autorize este e-mail.</p><button class="gbtn" id="g-out">Entrar com outra conta</button>`);
+    gate.querySelector('#g-out').onclick = sair;
+  } else {
+    window.__pdticReady(buildCaps(eu));
+    gate.remove();
+  }
+}
+
+function buildCaps(eu) {
+  const store = new Map(), subs = new Set();
+  let since = null, loaded = false, timer = 0, failing = 0;
+  const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const merge = (a, b) => { if (!isObj(a) || !isObj(b)) return clone(b); const o = clone(a); for (const k of Object.keys(b)) o[k] = isObj(o[k]) && isObj(b[k]) ? merge(o[k], b[k]) : clone(b[k]); return o; };
+  const colOf = p => p.split('/')[0];
+  const err = e => { const c = e && (e.code || (e.error && e.error.code)); return {code: c === '42501' || c === 'PGRST301' ? 'permission-denied' : (c || 'erro'), message: e && e.message}; };
+  function emit(paths) {
+    const cols = new Set([...paths].map(colOf));
+    for (const s of subs) if (s.col ? cols.has(s.key) : paths.has(s.key)) fire(s);
+  }
+  function fire(s) {
+    if (s.col) { const pre = s.key + '/'; s.cb({docs: [...store].filter(([p, v]) => p.startsWith(pre) && !v.apagado).map(([p, v]) => ({id: p.slice(pre.length), data: () => clone(v.data)})), metadata: {fromCache: false}}); }
+    else { const v = store.get(s.key); s.cb({exists: !!v && !v.apagado, data: () => v && !v.apagado ? clone(v.data) : undefined, metadata: {fromCache: false}}); }
+  }
+  function apply(rows) {
+    const ch = new Set();
+    for (const r of rows || []) {
+      const cur = store.get(r.path);
+      if (!cur || r.versao > cur.versao) { store.set(r.path, {data: r.data || {}, versao: r.versao, apagado: !!r.apagado}); ch.add(r.path); }
+      if (!since || r.atualizado > since) since = r.atualizado;
+    }
+    return ch;
+  }
+  async function poll() {
+    clearTimeout(timer);
+    const desde = since ? new Date(new Date(since).getTime() - 5000).toISOString() : null;
+    const r = await client.rpc('pdtic_changes', {p_desde: desde});
+    if (r.error) { failing++; if (failing === 3) for (const s of subs) s.err && s.err(err(r.error)); }
+    else { failing = 0; const ch = apply(r.data); if (!loaded) { loaded = true; for (const s of subs) fire(s); } else if (ch.size) emit(ch); }
+    timer = setTimeout(poll, document.hidden ? 20000 : 3000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  let soon = 0; const pollSoon = () => { clearTimeout(soon); soon = setTimeout(poll, 400); };
+  async function write(path, local, call) {
+    const prev = store.get(path), cur = prev || {data: {}, versao: 0, apagado: true};
+    store.set(path, {...local(cur), versao: cur.versao + 0.5}); emit(new Set([path]));
+    const r = await call();
+    if (r.error) { if (prev) store.set(path, prev); else store.delete(path); emit(new Set([path])); throw err(r.error); }
+    if (r.data && r.data.path) { const ch = apply([r.data]); if (ch.size) emit(ch); }
+    pollSoon();
+  }
+  const ref = path => ({
+    onSnapshot(cb, e) { const s = {col: false, key: path, cb, err: e}; subs.add(s); if (loaded) setTimeout(() => fire(s)); return () => subs.delete(s); },
+    async get() { const v = store.get(path); return {exists: !!v && !v.apagado, data: () => v && clone(v.data)}; },
+    set(d) { return write(path, () => ({data: clone(d), apagado: false}), () => client.rpc('pdtic_set', {p_path: path, p_data: d})); },
+    update(d) { return write(path, c => ({data: c.apagado ? clone(d) : merge(c.data, d), apagado: false}), () => client.rpc('pdtic_update', {p_path: path, p_patch: d})); },
+    delete() { return write(path, c => ({data: {}, apagado: true}), () => client.rpc('pdtic_delete', {p_path: path})); },
+    async acquire() { return {acquired: true}; }
+  });
+  const db = {
+    collection: c => ({doc: id => ref(c + '/' + id), onSnapshot(cb, e) { const s = {col: true, key: c, cb, err: e}; subs.add(s); if (loaded) setTimeout(() => fire(s)); return () => subs.delete(s); }}),
+    doc: ref,
+    async seq(k, min) { const r = await client.rpc('pdtic_seq', {p_k: k, p_min: min}); if (r.error) throw err(r.error); pollSoon(); return +r.data; }
+  };
+  poll();
+  const papel = eu.papel;
+  window.PDTIC_ADMIN = {
+    eu, sair,
+    async list() { const r = await client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'); if (r.error) throw err(r.error); return r.data; },
+    async upsert(u) { const r = await client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}); if (r.error) throw err(r.error); },
+    async remove(email) { const r = await client.from('usuarios').delete().eq('email', email); if (r.error) throw err(r.error); },
+    async audit(f = {}) {
+      let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
+      if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
+      if (f.ate) q = q.lte('em', new Date(f.ate + 'T23:59:59.999').toISOString());
+      if (f.email) q = q.ilike('email', '%' + f.email.trim() + '%');
+      if (f.col) q = q.eq('col', f.col);
+      if (f.acao) q = q.eq('acao', f.acao);
+      if (f.path) q = q.eq('path', f.path);
+      if (f.antesDe) q = q.lt('id', f.antesDe);
+      const r = await q; if (r.error) throw err(r.error); return r.data;
+    }
+  };
+  return {
+    db,
+    user: {id: async () => eu.email, can: async p => p === 'data.write' ? papel === 'admin' || papel === 'editor' || papel === 'demandante' : false, canEdit: async () => papel === 'admin'},
+    downloads: {async save({filename, data}) { const t = /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : /\.docx$/.test(filename) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/html'; const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: t + ';charset=utf-8'})); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }},
+    sample: null
+  };
+}

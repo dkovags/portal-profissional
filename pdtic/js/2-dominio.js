@@ -1,0 +1,607 @@
+// PDTICreator · camada 2: DOMÍNIO (regras de negócio)
+// Taxonomias, cálculos e regras do ciclo do PDTIC: avaliação do plano anterior, levantamento e cobrança,
+// inventário, priorização e capacidade, metas, orçamento, indicadores de TI, capacitação, cronograma em
+// dias corridos, reuniões e verificador de conformidade. Depende só do núcleo; não monta tela nem arquivo.
+
+const gutOf = n => (+n.g || 0) * (+n.u || 0) * (+n.t || 0);
+
+const TIPOS = {informacao: 'Informação', servico: 'Serviço de TIC', infraestrutura: 'Infraestrutura de TIC', contratacao: 'Contratação de TIC', pessoal: 'Pessoal de TIC'};
+const TIPO_ATV = {informacao: '2.7', servico: '2.8', infraestrutura: '2.9', contratacao: '2.10', pessoal: '2.11'};
+const TIPO_DICA = {informacao: 'dados, relatórios ou painéis para decidir ou executar um processo', servico: 'sistema novo, evolução ou melhoria de sistema ou serviço', infraestrutura: 'equipamentos, rede, nuvem, armazenamento ou ambientes', contratacao: 'contrato de produto ou serviço de TIC, novo ou renovado', pessoal: 'pessoas, perfis ou capacitação para a TIC'};
+const EXTRA = {informacao: ['Processo ou decisão apoiada', 'Fonte dos dados'], servico: ['Sistema ou serviço afetado', 'Usuários atendidos'], infraestrutura: ['Item e quantidade', 'Ambiente ou local'], contratacao: ['Contrato atual e término', 'Valor anual estimado'], pessoal: ['Perfil e quantidade', 'Competência necessária']};
+const ORIGENS = {levantamento: 'Levantamento com a área', anterior: 'PDTIC anterior', organizacao: 'Organização da TIC', swot: 'Análise SWOT', referencia: 'Documento de referência ou auditoria', outra: 'Outra'};
+const STATUS = {registrada: 'Registrada', em_validacao: 'Em validação', validada: 'Validada', descartada: 'Descartada', fundida: 'Fundida'};
+const ATIVA = n => n.status !== 'descartada' && n.status !== 'fundida';
+const GR = ['', 'Quase nada muda', 'Incômodo pequeno', 'Atrasa o trabalho da unidade', 'Compromete serviço ou processo importante', 'Impede serviço essencial ou descumpre norma'];
+const UR = ['', 'Pode esperar mais de 2 anos', 'Nos próximos 2 anos', 'Em até 1 ano', 'Em até 6 meses', 'Imediatamente'];
+const TE = ['', 'Tende a desaparecer', 'Fica como está', 'Piora devagar', 'Piora em pouco tempo', 'Piora rapidamente'];
+const CUSTO = [['', 'Sem estimativa', 0], ['c1', 'Até R$ 50 mil', 25e3], ['c2', 'R$ 50 mil a 500 mil', 275e3], ['c3', 'R$ 500 mil a 2 milhões', 1.25e6], ['c4', 'Acima de R$ 2 milhões', 3e6]];
+const ESF = [['', 'Sem estimativa', 0], ['e1', 'Até 160 h', 80], ['e2', '160 a 800 h', 480], ['e3', '800 a 3.000 h', 1900], ['e4', 'Acima de 3.000 h', 4500]];
+const OBJ_ORIG = {PEI: 'PEI do órgão', EFGD: 'EFGD 2024 a 2027', PTD: 'Plano de Transformação Digital', TIC: 'Objetivo de TIC', OUTRO: 'Outro'};
+const QUAD = [['forca', 'Forças', 'Ambiente interno'], ['fraqueza', 'Fraquezas', 'Ambiente interno'], ['oportunidade', 'Oportunidades', 'Ambiente externo'], ['ameaca', 'Ameaças', 'Ambiente externo']];
+const QN = Object.fromEntries(QUAD.map(q => [q[0], q[1]]));
+const DEC = {aprovado: 'Aprovado', aprovado_ressalvas: 'Aprovado com ressalvas', devolvido: 'Devolvido à equipe'};
+// Avaliação de iniciativas, metas e ações (2.1 e RR-PDTIC em 4.6): mesma classificação nos dois pontos
+const ANT_ST = {'': 'A avaliar', concluida: 'Concluída', concluida_pend: 'Concluída com pendências', execucao: 'Em execução', nao_iniciada: 'Não iniciada (backlog)', suspensa: 'Suspensa por restrição', cancelada: 'Cancelada ou substituída', absorvida: 'Absorvida pela operação', fora: 'Fora de escopo ou não reconhecida', seminfo: 'Sem informação suficiente'};
+const ANT_MOT = {restricao_orc: 'Restrição orçamentária', pessoal: 'Insuficiência de pessoal', contratacao: 'Contratação pendente', dep_externa: 'Dependência externa', prioridade: 'Mudança de prioridade', nao_formalizada: 'Demanda não formalizada', nao_reconhecida: 'Iniciativa não reconhecida pela área', escopo: 'Mudança ou redução de escopo', substituicao: 'Substituição por outra solução', continuidade: 'Continuidade operacional ou evolução permanente'};
+const ANT_RES = {producao: 'Sistema ou módulo em produção', migracao: 'Modernização ou migração concluída', ciber: 'Redução de risco de cibersegurança', atendimento: 'Melhoria do atendimento ao usuário', conformidade: 'Conformidade normativa', obsoleta: 'Desativação de tecnologia obsoleta', cobertura: 'Ampliação de cobertura ou integração', economia: 'Economia ou eficiência operacional'};
+const ANT_DEC = {'': 'A decidir', continuar: 'Continuar no próximo ciclo', replanejar: 'Replanejar escopo e prazo', formalizar: 'Formalizar projeto', consolidar: 'Substituir ou consolidar', sustentacao: 'Incorporar à sustentação', encerrar: 'Encerrar formalmente', cancelar: 'Cancelar por perda de objeto'};
+const ANT_GERA = new Set(['continuar', 'replanejar', 'formalizar', 'consolidar']);
+const ANT_PRIO = {'': '–', sim: 'Prioritária', nao: 'Não prioritária'};
+const ANT_OK = ['concluida', 'concluida_pend'];
+// registros gravados antes da nova classificação
+const antSt = i => ({parcial: 'execucao'})[i.status] ?? i.status ?? '';
+const antDec = i => ({transportar: 'continuar', reformular: 'replanejar', descartar: 'cancelar'})[i.decisao] ?? i.decisao ?? '';
+const antSem = it => it.filter(i => !antDec(i) && antSt(i) !== 'concluida').length;
+const lbls = (M, a) => (Array.isArray(a) ? a : []).map(k => M[k]).filter(Boolean).join('; ');
+const F_OBJ = [['codigo', 'Código', 'txt'], ['descricao', 'Objetivo', 'ta'], ['origem', 'Origem', 'sel', OBJ_ORIG]];
+const F_PES = [['perfil', 'Perfil', 'txt'], ['vinculo', 'Vínculo', 'sel', {servidor: 'Servidor', terceirizado: 'Terceirizado', estagiario: 'Estagiário', outro: 'Outro'}], ['qtd', 'Pessoas', 'num'], ['horas', 'Horas úteis/ano', 'num'], ['proj', '% em projetos', 'num']];
+const F_CON = [['numero', 'Contrato', 'txt'], ['objeto', 'Objeto', 'ta'], ['fornecedor', 'Fornecedor', 'txt'], ['termino', 'Término', 'date'], ['valor', 'Valor anual (R$)', 'num']];
+const F_ATI = [['nome', 'Sistema ou ativo', 'txt'], ['tipo', 'Tipo', 'sel', {sistema: 'Sistema', infraestrutura: 'Infraestrutura'}], ['situacao', 'Situação', 'sel', {uso: 'Em uso, sem problemas', suporte: 'Sem suporte do fabricante', responsavel: 'Sem responsável técnico', obsoleto: 'Obsoleto'}]];
+const F_CAMP = [['tecnica', 'Técnica', 'sel', {formulario: 'Formulário', entrevista: 'Entrevista', oficina: 'Oficina'}], ['responsavel', 'Responsável', 'txt'], ['prazo', 'Prazo', 'date'], ['status', 'Situação', 'sel', {planejada: 'Planejada', andamento: 'Em andamento', concluida: 'Concluída'}]];
+const necs = () => all('nec').sort(byCode);
+const ativas = () => necs().filter(ATIVA);
+const objs = () => all('obj').sort(byCode);
+const objMap = () => new Map(all('obj').map(o => [o.id, o]));
+async function nextCode(k = 1) {
+  const maxL = Math.max(0, ...all('nec').map(n => parseInt(String(n.codigo || '').replace(/\D/g, '')) || 0));
+  let base = maxL;
+  if (db && db.seq) { try { base = Math.max(maxL, await db.seq(k, maxL)); } catch (e) { fail(e); } }
+  else if (db) {
+    const ref = db.doc('cfg/seq');
+    for (let i = 0; i < 8; i++) {
+      try {
+        const r = await ref.acquire({holder: S.uid || S.tab, ttlMs: 5000});
+        if (r.acquired) { const s = await ref.get(); base = Math.max(maxL, +((s.exists && s.data().nec) || 0)); await ref.set({nec: base + k}); break; }
+      } catch (e) { break; }
+      await sleep(250 + Math.random() * 400);
+    }
+  }
+  return Array.from({length: k}, (_, i) => 'N-' + String(base + i + 1).padStart(3, '0'));
+}
+
+// semelhança de textos (duplicidades e sugestões de alinhamento)
+const STOP = new Set('para com sem por pelo pela pelos pelas uma umas uns dos das nos nas aos que como mais menos entre sobre ser ter sua seu suas seus este esta isso essa esse cada todo toda todos todas muito pouco tic hoje'.split(' '));
+const stem = w => w.length > 4 ? w.replace(/(coes|cao)$/, 'c').replace(/(oes|aes)$/, 'a').replace(/ais$/, 'al').replace(/eis$/, 'el').replace(/s$/, '') : w;
+const toks = s => new Set(norm(s).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w)).map(stem));
+function jac(a, b) { let i = 0; for (const x of a) if (b.has(x)) i++; return [i, i / ((a.size + b.size - i) || 1)]; }
+function dupPairs() {
+  const L = ativas(), T = L.map(n => toks(`${n.titulo} ${n.descricao || ''}`)), out = [];
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j];
+    if ((a.naoDup || []).includes(b.id) || (b.naoDup || []).includes(a.id)) continue;
+    const [k, s] = jac(T[i], T[j]);
+    if (k >= 3 && s >= 0.3) out.push({a, b, s});
+  }
+  return out.sort((x, y) => y.s - x.s);
+}
+function sugObj(n) { const t = toks(`${n.titulo} ${n.descricao || ''} ${n.problema || ''}`); return objs().map(o => { let i = 0; for (const x of toks(o.descricao)) if (t.has(x)) i++; return {o, i}; }).filter(x => x.i >= 1).sort((a, b) => b.i - a.i).slice(0, 2); }
+const K = () => S.k || (S.k = {pairs: dupPairs()});
+function checks() {
+  if (K().ch) return K().ch;
+  const A = ativas();
+  const used = new Set(A.flatMap(n => (n.alin || []).map(a => a.o)));
+  return K().ch = [
+    {c: 'G1', t: 'Plano de trabalho aprovado no gate G1 (1.8)', sev: 'b', n: lockPrep() ? 0 : 1, go: 'aprovacao1'},
+    {c: 'V01', t: 'Necessidade sem tipo, origem ou unidade demandante', sev: 'b', n: A.filter(n => !n.tipo || !n.origem || !n.unidade).length, go: 'necessidades'},
+    {c: 'V02', t: 'Necessidade validada sem alinhamento estratégico', sev: 'b', n: A.filter(n => n.status === 'validada' && !(n.alin || []).length).length, go: 'alinhamento'},
+    {c: 'V03', t: 'Suspeita de duplicidade sem decisão', sev: 'b', n: K().pairs.length, go: 'consolidacao'},
+    {c: 'V19', t: 'Necessidade ainda não validada pela área nem descartada', sev: 'b', n: A.filter(n => n.status !== 'validada').length, go: 'consolidacao'},
+    {c: 'V04', t: 'Necessidade sem estimativa preliminar de custo ou esforço', sev: 'a', n: A.filter(n => !n.custo || !n.esforco).length, go: 'consolidacao'},
+    {c: 'V14', t: 'Objetivo estratégico sem nenhuma necessidade associada', sev: 'i', n: objs().filter(o => !used.has(o.id)).length, go: 'alinhamento'}
+  ];
+}
+function capCalc() {
+  const ys = anos(), cap = S.d.cap || {}, A = cap.anos || {};
+  const base = Math.round(all('pes').reduce((a, p) => a + (+p.qtd || 0) * (+p.horas || 0) * (+p.proj || 0) / 100, 0));
+  const it = all('ant').filter(i => !['cancelada', 'fora', 'seminfo', ''].includes(antSt(i)));
+  const sug = it.length ? pct(it.filter(i => ANT_OK.includes(antSt(i))).length, it.length) : 70;
+  const fh = cap.fator !== undefined && cap.fator !== '' ? +cap.fator : sug;
+  const row = y => ({h: A[y] && A[y].horas !== undefined && A[y].horas !== '' ? +A[y].horas : base, c: +(A[y] || {}).custeio || 0, i: +(A[y] || {}).invest || 0, n: +(A[y] || {}).contr || 0});
+  const tot = ys.reduce((s, y) => { const r = row(y); s.h += r.h; s.r += r.c + r.i; s.n += r.n; return s; }, {h: 0, r: 0, n: 0});
+  const D = ativas();
+  return {ys, row, base, sug, fh, tot, hEf: Math.round(tot.h * fh / 100), dh: D.reduce((a, n) => a + mid(ESF, n.esforco), 0), dr: D.reduce((a, n) => a + mid(CUSTO, n.custo), 0), dn: D.filter(n => n.tipo === 'contratacao').length, semE: D.filter(n => !n.custo || !n.esforco).length};
+}
+// Tabela de avaliação, usada em 2.1 (kind 'ant') e no RR-PDTIC (kind 'rr', sobre as ações executadas)
+function avalRec(kind, x) {
+  if (kind === 'ant') return {...x, status: antSt(x), decisao: antDec(x)};
+  const e = exOf(x.id), st = {concluida: 'concluida', andamento: 'execucao', suspensa: 'suspensa', nao_iniciada: 'nao_iniciada', cancelada: 'cancelada'}[e.status || 'nao_iniciada'];
+  return {id: x.id, codigo: x.codigo, descricao: x.descricao, status: e.rrSit ?? st, decisao: e.rrRec || '', motivos: e.rrMot || [], resultados: e.rrRes || [], pendencias: e.rrPend || '', justificativa: e.obs || '', execucao: e.pct ?? ''};
+}
+const antNecs = i => i.necs || {};
+const antFalta = i => { if (!ANT_GERA.has(antDec(i))) return 0; const L = itensDe(i.pendencias), m = antNecs(i); return L.length ? L.filter((_, k) => !(m[k] && S.c.nec.has(m[k]))).length : (i.necId && S.c.nec.has(i.necId) ? 0 : 1); };
+// ===== Levantamento por unidade (2.6) =====
+const CANAL = {oficio: 'Ofício com planilha', entrevista: 'Entrevista', questionario: 'Questionário no portal', oficina: 'Oficina'};
+const levCfg = () => ({prazo: 15, meta: 80, ...(cfg().lev || {})});
+const campCanal = c => c.canal || ({formulario: 'questionario'})[c.tecnica] || c.tecnica || 'oficio';
+const campPrazo = c => c.prazo || (c.enviado ? addDias(c.enviado, (+levCfg().prazo || 15) * (c.prorrogado ? 2 : 1)) : '');
+const campNecs = u => necs().filter(n => n.unidade === u && ATIVA(n));
+function campSt(c) {
+  if (c.dispensa) return ['', 'Dispensada', 'disp'];
+  if (c.validado) return ['ok', 'Validada', 'val'];
+  if (c.resposta || c.entrevista || campNecs(c.unidade).length || c.status === 'concluida') return ['ok', 'Respondida', 'resp'];
+  if (!c.enviado) return ['', 'Não contatada', 'nc'];
+  const pz = campPrazo(c); if (pz && pz < today()) return ['er', 'Prazo vencido', 'venc'];
+  return ['wa', c.prorrogado ? 'Aguardando (prorrogada)' : 'Aguardando', 'agu'];
+}
+function levKpi() {
+  const cs = all('camp').filter(c => c.unidade), st = cs.map(c => campSt(c)[2]), alvo = st.filter(x => x !== 'disp').length, resp = st.filter(x => x === 'resp' || x === 'val').length;
+  return {cs, alvo, resp, val: st.filter(x => x === 'val').length, venc: st.filter(x => x === 'venc').length, nc: st.filter(x => x === 'nc').length, part: pct(resp, alvo), meta: +levCfg().meta || 80};
+}
+const ehMPT = () => /Procurador-Geral do Trabalho/.test(P().autoridade) || unids().some(u => /^PRT\b/.test(u));
+function levLer(txt) {
+  const rows = parseCSV(txt), T = tabela(rows);
+  if (T && T.head.filter(Boolean).length >= 2) {
+    const m = guessCols(T.head, [['descricao', ['observacao', 'descricao', 'detalhe', 'justificativa']], ['resp', ['responsavel']], ['titulo', ['necessidade', 'acoes', 'acao', 'demanda', 'titulo', 'item', 'iniciativa']]]);
+    if (m.titulo === undefined) m.titulo = T.head.findIndex((h, i) => h && !Object.values(m).includes(i));
+    const itens = T.body.map(r => ({titulo: String(r[m.titulo] || '').replace(/\s+/g, ' ').trim(), descricao: [m.descricao !== undefined ? r[m.descricao] : '', m.resp !== undefined && r[m.resp] ? 'Responsável indicado: ' + r[m.resp] : ''].filter(Boolean).join('\n')})).filter(x => x.titulo.length > 2);
+    return {modo: 'tabela', head: T.head, m, itens};
+  }
+  return {modo: 'linhas', itens: itensDe(txt).map(t => { const [a, ...b] = t.split(/\s+[–-]\s+|:\s+/); return b.length && a.length < 140 ? {titulo: a, descricao: b.join(' – ')} : {titulo: t, descricao: ''}; })};
+}
+// ===== Planejamento (3.1 a 3.10) =====
+const DECP = {atender: 'Atender no ciclo', adiar: 'Adiar para a revisão', nao: 'Não atender'};
+const TIPO_ACAO = {projeto: 'Projeto', contratacao: 'Contratação', aquisicao: 'Aquisição', capacitacao: 'Capacitação', sustentacao: 'Sustentação', outra: 'Outra'};
+const FORMA = {capacitacao: 'Capacitação', alocacao: 'Alocação interna', concurso: 'Concurso ou redistribuição', terceirizacao: 'Contratação de serviço', estagio: 'Estágio'};
+const RESP = {mitigar: 'Mitigar', evitar: 'Evitar', transferir: 'Transferir', aceitar: 'Aceitar'};
+const P5 = {1: '1 · muito baixa', 2: '2 · baixa', 3: '3 · média', 4: '4 · alta', 5: '5 · muito alta'};
+const I5 = {1: '1 · muito baixo', 2: '2 · baixo', 3: '3 · médio', 4: '4 · alto', 5: '5 · muito alto'};
+const FCS_CAT = ['Patrocínio da alta administração', 'Disponibilidade orçamentária', 'Quadro de pessoal de TIC suficiente', 'Governança das contratações de TIC', 'Participação das áreas demandantes', 'Comunicação do PDTIC às unidades'];
+// [chave, título, origem, auto|txt, obrigatória]
+const SECS = [
+  ['capa', 'Capa, folha de rosto e histórico', 'Ciclo, versões e linhas de base', 'auto'], ['apres', 'Apresentação', 'Texto da equipe ou rascunho da IA', 'txt', true],
+  ['intro', '1. Introdução', 'Texto da equipe, com abrangência e vigência', 'txt', true], ['termos', '2. Termos e abreviações', 'Glossário padrão', 'auto'],
+  ['metod', '3. Metodologia aplicada', 'Texto-modelo do processo do Guia', 'txt', false], ['docs', '4. Documentos de referência', 'Lista da equipe, um por linha', 'txt', true],
+  ['princ', '5. Princípios e diretrizes', 'Texto da equipe', 'txt', true], ['org', '6. Organização da TIC', 'Atividade 2.3', 'auto'],
+  ['ant', '7. Resultado do PDTIC anterior', 'Atividade 2.1', 'auto'], ['ref', '8. Referencial estratégico de TIC, com SWOT', 'Atividades 2.2 e 2.4', 'auto'],
+  ['alin', '9. Alinhamento com a estratégia', 'Atividade 2.13', 'auto'], ['inv', '10. Inventário de necessidades', 'Atividades 2.12, 3.1 e 3.2', 'auto'],
+  ['cap', '11. Capacidade estimada de execução', 'Atividade 2.5', 'auto'], ['metas', '12. Plano de metas e ações', 'Atividade 3.3', 'auto'],
+  ['pes', '13. Plano de gestão de pessoas', 'Atividade 3.4', 'auto'], ['orc', '14. Plano orçamentário', 'Atividade 3.5', 'auto'],
+  ['risc', '15. Plano de gestão de riscos', 'Atividade 3.7', 'auto'], ['rev', '16. Processo de revisão do PDTIC', 'Texto-modelo da equipe', 'txt', false],
+  ['fcs', '17. Fatores críticos de sucesso', 'Atividade 3.6', 'auto'], ['conc', '18. Conclusão', 'Texto da equipe ou rascunho da IA', 'txt', true],
+  ['anex', '19. Anexos', 'Inventário completo e necessidades não atendidas', 'auto']
+];
+Object.assign(DEF, {pplan: {forma: 'capacitacao', qtd: 1, perfil: ''}, risco: {prob: '3', imp: '3', resposta: '', descricao: '', acao: ''}, fcs: {fator: ''}});
+Object.assign(FIRST, {pplan: 'perfil', risco: 'descricao', fcs: 'fator', pnac: 'codigo', inic: 'titulo'});
+Object.assign(DEF, {pnac: {rgt: '', ano: ''}});
+const lockP = () => ['aprovado', 'aprovado_ressalvas'].includes((S.d.g3 || {}).status);
+// ===== Perfil por iniciativa e plano de contratações =====
+const modoI = () => cfg().modo === 'iniciativa';
+const stOn = s => s[0] !== 'iniciativas' || modoI();
+const RGT = {'': 'Sem classificação', run: 'Run (manter)', grow: 'Grow (expandir)', transform: 'Transform (transformar)'};
+const RGT_S = {'': '–', run: 'Run', grow: 'Grow', transform: 'Transform'};
+const inics = () => all('inic').sort(byCode);
+const inicNecs = i => (i.necs || []).map(id => S.c.nec.get(id) && {...S.c.nec.get(id), id}).filter(n => n && ATIVA(n));
+const inicDe = id => inics().find(i => (i.necs || []).includes(id));
+const soltas = () => { const u = new Set(all('inic').flatMap(i => i.necs || [])); return ativas().filter(n => !u.has(n.id)); };
+function inicAgg(i) {
+  const N = inicNecs(i), g = N.reduce((b, n) => !b || gutOf(n) > gutOf(b) ? n : b, null) || {}, al = [...new Map(N.flatMap(n => n.alin || []).map(a => [a.o, a])).values()];
+  return {N, h: N.reduce((s2, n) => s2 + mid(ESF, n.esforco), 0), r: N.reduce((s2, n) => s2 + mid(CUSTO, n.custo), 0), g: g.g, u: g.u, t: g.t, alin: al};
+}
+const inicAt = () => modoI() ? ranking().L.filter(x => x.p.dec === 'atender').map(x => x.i) : [];
+const rrItems = () => modoI() ? inicAt().map(i => ({id: i.id, codigo: i.codigo, descricao: i.titulo || '', resp: i.resp || ''})).sort(byCode) : acoes();
+const ajOf = id => Math.max(-20, Math.min(20, +priOf(id).aj || 0));
+const scoreI = i => { const N = inicNecs(i); return (N.length ? Math.max(...N.map(scoreBase)) : 0) + ajOf(i.id); };
+const prior = () => ({wg: 40, wa: 30, wc: 15, we: 15, ...(S.d.prior || {})});
+const priOf = id => S.c.pri.get(id) || {};
+const metas = () => all('meta').sort(byCode);
+const acoes = () => all('acao').sort(byCode);
+const acaoOpts = () => { const o = {'': 'Nenhuma'}; acoes().forEach(a => o[a.id] = cut(`${a.codigo} ${a.descricao || ''}`, 60)); return o; };
+const metasDe = id => metas().filter(m => (m.necs || []).includes(id));
+const minuta = () => S.d.minuta || {};
+const secTxt = k => String(minuta()['s_' + k] || '').trim();
+const nivel = r => (+r.prob || 0) * (+r.imp || 0);
+const nivTag = v => v >= 15 ? ['er', 'Alto'] : v >= 8 ? ['wa', 'Médio'] : ['ok', 'Baixo'];
+const ix = (L, k) => Math.max(0, L.findIndex(x => x[0] === k));
+function score(n) { return scoreBase(n) + ajOf(n.id); }
+function scoreBase(n) {
+  const w = prior(), W = [+w.wg || 0, +w.wa || 0, +w.wc || 0, +w.we || 0], T = W.reduce((a, b) => a + b, 0) || 1, ci = ix(CUSTO, n.custo), ei = ix(ESF, n.esforco);
+  const x = [gutOf(n) / 125, Math.min((n.alin || []).length, 3) / 3, ci ? 1 - (ci - 1) / 3 : 0.5, ei ? 1 - (ei - 1) / 3 : 0.5];
+  return Math.round(100 * x.reduce((a, v, i) => a + v * W[i], 0) / T);
+}
+function ranking() {
+  if (K().rk) return K().rk;
+  const k = capCalc(); let h = 0, r = 0, cutAt = -1;
+  const base = modoI() ? inics().map(i => { const a = inicAgg(i); return {n: {...i, titulo: i.titulo || '', tipo: '', g: a.g, u: a.u, t: a.t, alin: a.alin, unidade: i.resp || ''}, i, N: a.N, p: priOf(i.id), s: scoreI(i), h: a.h, r: a.r}; })
+    : ativas().map(n => ({n, p: priOf(n.id), s: score(n), h: mid(ESF, n.esforco), r: mid(CUSTO, n.custo)}));
+  const L = base.sort((a, b) => (!!b.p.obrig - !!a.p.obrig) || b.s - a.s || byCode(a.n, b.n));
+  L.forEach((x, i) => { h += x.h; r += x.r; x.fit = (!k.hEf || h <= k.hEf) && (!k.tot.r || r <= k.tot.r); if (!x.fit && cutAt < 0) cutAt = i; x.sug = x.fit || x.p.obrig ? 'atender' : 'adiar'; });
+  return K().rk = {L, cutAt, k};
+}
+const atender = () => modoI() ? ranking().L.filter(x => x.p.dec === 'atender').flatMap(x => x.N) : ranking().L.filter(x => x.p.dec === 'atender').map(x => x.n);
+function planBud() {
+  const k = capCalc(), A = acoes(), P = all('pplan'), PN = all('pnac'), mi = modoI();
+  return anos().map(y => { const row = k.row(y), pn = PN.filter(p => String(p.ano) === y), pc = P.filter(p => String(p.ano) === y).reduce((s, p) => s + (+p.custo || 0), 0) + capCusto(y);
+    return {y, c: pc + (mi ? pn.reduce((s, p) => s + (+p.custeio || 0), 0) : A.reduce((s, a) => s + (+a['c_' + y] || 0), 0)), i: mi ? pn.reduce((s, p) => s + (+p.invest || 0), 0) : A.reduce((s, a) => s + (+a['i_' + y] || 0), 0), cc: row.c, ci: row.i}; });
+}
+function checks3() {
+  if (K().c3) return K().c3;
+  const A = ativas(), M = metas(), AC = acoes(), R = all('risco'), w = S.d.prior || {}, c = cfg(), k = capCalc(), B = planBud(), mn = minuta(), ys = anos();
+  const hrs = AC.reduce((s, a) => s + (+a.horas || 0), 0);
+  const fora = a => !a.fim || (c.fim && a.fim > c.fim) || (c.inicio && a.inicio && a.inicio < c.inicio);
+  const at = A.filter(n => priOf(n.id).dec === 'atender'), dz = c.decreto ? 'b' : 'a';
+  return K().c3 = [
+    {c: 'G2', t: 'Inventário de necessidades aprovado no gate G2 (2.14)', sev: 'b', n: locked() ? 0 : 1, go: 'aprovacao'},
+    ...(P().tecnica ? [{c: 'V29', t: `Manifestação técnica do ${P().tecnicaSigla || P().tecnica} registrada`, sev: 'b', n: (S.d.tec || {}).data ? 0 : 1, go: 'aprovacao3'}] : []),
+    {c: 'V05', t: 'Critérios não aprovados, necessidade sem decisão ou decisão de não atender sem justificativa', sev: dz, n: (modoI() ? ranking().L.map(x => x.p) : A.map(n => priOf(n.id))).filter(p => !p.dec || (p.dec !== 'atender' && !String(p.just || '').trim())).length + (w.aprovado ? 0 : 1), go: w.aprovado ? 'priorizacao' : 'criterios'},
+    {c: 'V06', t: 'Necessidade a atender sem meta', sev: dz, n: at.filter(n => !metasDe(n.id).length).length, go: 'metas'},
+    {c: 'V07', t: 'Meta sem indicador, valor-alvo ou prazo', sev: dz, n: M.filter(m => (!String(m.indicador || '').trim() && !m.ind) || !String(m.alvo || '').trim() || !m.prazo).length, go: 'metas'},
+    ...indChecks(), ...capChecks(),
+    {c: 'V20', t: 'Meta sem nenhuma ação', sev: 'b', n: M.filter(m => !AC.some(a => a.meta === m.id)).length, go: 'metas'},
+    {c: 'V08', t: 'Ação sem unidade responsável ou com prazo fora da vigência', sev: dz, n: AC.filter(a => !a.resp || fora(a)).length, go: 'metas'},
+    {c: 'V09', t: 'Plano de gestão de pessoas, orçamentário ou de riscos ausente', sev: dz, n: [S.c.pplan.size || w.semPessoal, (modoI() ? S.c.pnac.size : AC.some(a => ys.some(y => +a['c_' + y] || +a['i_' + y]))), R.length].filter(x => !x).length, go: 'orcamento'},
+    {c: 'V10', t: 'Orçamento planejado acima do teto de algum exercício', sev: 'a', n: B.filter(b => (b.cc && b.c > b.cc) || (b.ci && b.i > b.ci)).length, go: 'orcamento'},
+    {c: 'V11', t: 'Horas das ações acima da capacidade efetiva da TIC', sev: 'a', n: k.hEf && hrs > k.hEf ? 1 : 0, go: 'pessoal'},
+    {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
+    {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim() && !all('pnac').some(p => p.acao === a.id)).length, go: 'orcamento'},
+    {c: 'V15', t: 'Seção obrigatória da minuta sem texto', sev: 'b', n: SECS.filter(s => s[4] && !secOk(s[0])).length, go: 'minuta'},
+    {c: 'V16', t: 'Texto gerado por IA ainda não revisado', sev: 'b', n: SECS.filter(s => mn['ia_' + s[0]]).length, go: 'minuta'},
+    {c: 'V21', t: 'Nenhum fator crítico de sucesso registrado', sev: 'a', n: S.c.fcs.size ? 0 : 1, go: 'fatores'},
+    ...(modoI() ? [
+      {c: 'V26', t: 'Iniciativa priorizada sem área responsável', sev: 'b', n: inicAt().filter(i => !String(i.resp || '').trim()).length, go: 'iniciativas'},
+      {c: 'V27', t: 'Necessidade fora de iniciativa sem justificativa', sev: 'b', n: soltas().filter(n => !String(priOf(n.id).just || '').trim()).length, go: 'iniciativas'},
+      {c: 'V28', t: 'Iniciativa sem necessidade vinculada', sev: 'a', n: inics().filter(i => !inicNecs(i).length).length, go: 'iniciativas'}
+    ] : [])
+  ].filter(x => !(modoI() && x.c === 'V06'));
+}
+const nextMeta = () => 'M' + String(Math.max(0, ...all('meta').map(m => parseInt(String(m.codigo).replace(/\D/g, '')) || 0)) + 1).padStart(2, '0');
+async function criarMeta(base) { const id = nid(), codigo = nextMeta(); S.focus = {id: `f-meta-${id}-descricao`, t: Date.now()}; await put('meta', id, {codigo, descricao: '', indicador: '', alvo: '', prazo: '', necs: [], ...base}); return [id, codigo]; }
+async function criarAcao(metaId, base, n, mcod) { const m = S.c.meta.get(metaId) || {}; n = n || all('acao').filter(a => a.meta === metaId).length + 1; const id = nid(); await put('acao', id, {codigo: `${mcod || m.codigo || 'M'}.${n}`, meta: metaId, descricao: '', tipo: 'projeto', resp: '', inicio: '', fim: '', horas: '', ...base}); return id; }
+const P_META = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro, seguindo o Guia de PDTIC do SISP. Para cada necessidade, proponha uma meta mensurável e de 1 a 3 ações para alcançá-la. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"propostas":[{"id":"id da necessidade","meta":{"descricao":"até 25 palavras","indicador":"até 15 palavras","alvo":"valor-alvo curto","prazo":"AAAA-MM-DD"},"acoes":[{"descricao":"até 20 palavras","tipo":"projeto|contratacao|aquisicao|capacitacao|sustentacao|outra","horas":0}]}]}. O prazo deve ficar dentro da vigência informada. Estime as horas de trabalho da equipe de TIC quando fizer sentido; caso contrário, use 0. Não invente fatos; escreva em português do Brasil. Dados: ';
+const P_SEC = 'Você redige a minuta do PDTIC de um órgão público brasileiro, seguindo o Modelo de Referência do Guia de PDTIC do SISP. Escreva a seção indicada em 2 a 4 parágrafos curtos, em linguagem administrativa clara, sem título, sem listas e sem markdown. Use apenas os dados fornecidos: não invente números, nomes, datas ou normas. Responda somente com o texto da seção. Dados: ';
+// ===== Preparação (1.1 a 1.8) =====
+const PAPEL = {coord: 'Coordenação', subst: 'Coordenação substituta', tic: 'Integrante da TIC', area: 'Representante de unidade', apoio: 'Apoio técnico', patrocinador: 'Patrocínio'};
+const TIPO_DOC = {lei: 'Lei', decreto: 'Decreto', portaria: 'Portaria ou instrução normativa', plano: 'Plano ou estratégia', guia: 'Guia ou manual', outro: 'Outro'};
+const MARCO = {'': 'Etapa', G1: 'Marco G1', G2: 'Marco G2', G3: 'Marco G3', pub: 'Publicação'};
+const DOC_CAT = [['Lei nº 14.133/2021', 'lei'], ['Decreto nº 12.198/2024', 'decreto'], ['Portaria SGD/MGI nº 6.618/2024', 'portaria'], ['Guia de PDTIC do SISP', 'guia'], ['Lei nº 13.709/2018 (LGPD)', 'lei'], ['Planejamento Estratégico Institucional', 'plano'], ['Plano de Contratações Anual', 'plano'], ['PDTIC anterior e relatório de resultados', 'plano']];
+const EFGD_P = ['Governo centrado no cidadão e inclusivo', 'Governo integrado e colaborativo', 'Governo inteligente e inovador', 'Governo confiável e seguro', 'Governo transparente, aberto e participativo', 'Governo eficiente e sustentável'];
+Object.assign(DEF, {equipe: {papel: 'area', nome: ''}, docref: {tipo: 'lei', titulo: ''}, princ: {tipo: 'principio', texto: ''}, crono: {marco: '', etapa: ''}});
+Object.assign(FIRST, {equipe: 'nome', docref: 'titulo', princ: 'texto', crono: 'etapa'});
+const lockPrep = () => ['aprovado', 'aprovado_ressalvas'].includes((S.d.g1 || {}).status);
+const secOk = k => !!secTxt(k) || (k === 'docs' && S.c.docref.size > 0) || (k === 'princ' && S.c.princ.size > 0);
+function checks1() {
+  if (K().c1) return K().c1;
+  const c = cfg(), E = all('equipe'), U = unids(), C = all('crono'), mk = new Set(C.map(x => x.marco).filter(Boolean)), pt = S.d.pt || {};
+  return K().c1 = [
+    {c: 'V22', t: 'Órgão, vigência ou unidades abrangidas não definidos', sev: 'b', n: [c.orgao, c.inicio, c.fim, U.length].filter(x => !x).length, go: 'abrangencia'},
+    {c: 'V23', t: 'Equipe de elaboração sem coordenação', sev: 'b', n: E.some(e => e.papel === 'coord' && String(e.nome || '').trim()) ? 0 : 1, go: 'equipe'},
+    {c: 'V18', t: 'Unidade abrangida sem representante na equipe', sev: 'a', n: U.filter(u => !E.some(e => e.unidade === u)).length, go: 'equipe'},
+    {c: 'V17', t: 'Cronograma sem os marcos G1, G2, G3 e publicação, com datas inválidas ou terminando depois do início da vigência', sev: 'b', n: ['G1', 'G2', 'G3', 'pub'].filter(m => !mk.has(m)).length + C.filter(x => !x.inicio || !x.fim || x.fim < x.inicio || (c.inicio && x.fim > c.inicio)).length, go: 'plano'},
+    {c: 'V25', t: 'Plano de trabalho sem objetivo', sev: 'b', n: String(pt.objetivo || '').trim() ? 0 : 1, go: 'plano'},
+    {c: 'V24', t: 'Nenhum documento de referência ou estratégia da organização registrada', sev: 'a', n: (S.c.docref.size ? 0 : 1) + (all('obj').some(o => o.origem !== 'TIC') ? 0 : 1), go: 'documentos'}
+  ];
+}
+// ===== Cronograma em dias relativos =====
+const cronoOrd = (x, y) => String(x.inicio || '9999').localeCompare(String(y.inicio || '9999')) || ((x.diaIni === '' || x.diaIni == null ? 1e9 : +x.diaIni) - (y.diaIni === '' || y.diaIni == null ? 1e9 : +y.diaIni)) || ((+x.ord || 0) - (+y.ord || 0));
+function suspensoes() { return String((S.d.pt || {}).susp || '').split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
+function suspenso(d, S2) { const md = (d.getMonth() + 1) * 100 + d.getDate(); return S2.some(([a, b]) => a <= b ? md >= a && md <= b : md >= a || md <= b); }
+function diaDataX(m0, n, S2) {
+  if (!m0 || n === '' || n == null || isNaN(+n)) return '';
+  const d = new Date(m0 + 'T12:00:00'); let c = 0, guard = 0;
+  while (c < +n && guard++ < 5000) { d.setDate(d.getDate() + 1); if (!suspenso(d, S2)) c++; }
+  return d.toISOString().slice(0, 10);
+}
+const diaData = n => diaDataX((S.d.pt || {}).marco0, n, suspensoes());
+// dias contados de m0 até a data (descontada a suspensão); negativo se a data for anterior
+function diasAte(m0, dt2, S2) { if (!m0 || !dt2) return null; const a = new Date(m0 + 'T12:00:00'), b = new Date(dt2 + 'T12:00:00'), sg = b < a ? -1 : 1; let c = 0, guard = 0; const d = new Date(a); while (d.toISOString().slice(0, 10) !== b.toISOString().slice(0, 10) && guard++ < 5000) { d.setDate(d.getDate() + sg); if (!suspenso(d, S2)) c++; } return sg * c; }
+// data do dia 0 para que o dia n caia na data-alvo
+function marcoPara(alvo, n, S2) { const d = new Date(alvo + 'T12:00:00'); let c = 0, guard = 0; while (c < n && guard++ < 5000) { if (!suspenso(d, S2)) c++; d.setDate(d.getDate() - 1); } return d.toISOString().slice(0, 10); }
+async function cronoCalc(id) {
+  if (!(S.d.pt || {}).marco0) return 0; let n = 0;
+  for (const x of id ? [S.c.crono.get(id) && {...S.c.crono.get(id), id}].filter(Boolean) : all('crono')) {
+    const rel = v => v !== undefined && v !== null && v !== '' && !isNaN(+v), p = {};
+    if (rel(x.diaIni)) p.inicio = diaData(+x.diaIni);
+    if (rel(x.diaFim)) p.fim = diaData(+x.diaFim); else if (rel(x.diaIni) && x.diaFim === '') p.fim = '';
+    if (Object.keys(p).length && (p.inicio !== x.inicio || p.fim !== x.fim)) { await upd('crono', x.id, p); n++; }
+  }
+  return n;
+}
+// ===== Gerador de proposta de cronograma =====
+const RECESSO = '20/12 a 06/01';
+function gcPadrao() { const pt = S.d.pt || {}, p = P(); return {modo: 'inicio', dia0: today(), alvo: '', prazo: +pt.prazoGlobal || 120, recesso: false, prorrog: true, entrevistas: true, oficinas: false, g2: !p.tecnica, dataG2: '', dataG3: ''}; }
+function gcSusp(g) { return g.recesso ? suspensoesDe(String((S.d.pt || {}).susp || '').trim() || RECESSO) : []; }
+function suspensoesDe(t) { return String(t).split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
+function gcGerar(g) {
+  const p = P(), S2 = gcSusp(g), av = [], com = p.comiteSigla || p.comite, eq = 'EqEPDTIC', tec = p.tecnica ? 8 : 0, R = (+levCfg().prazo || 15) * (g.prorrog ? 2 : 1);
+  let dia0 = g.dia0 || today(), prazo = Math.max(20, Math.round(+g.prazo || 120));
+  if (g.modo === 'alvo') {
+    if (!g.alvo) return {av: ['Informe a data-alvo de envio ao comitê.'], rows: []};
+    const m = marcoPara(g.alvo, prazo, S2);
+    if (m < today()) { const n = diasAte(today(), g.alvo, S2); av.push(`Para cumprir ${prazo} dias, a elaboração teria de começar em ${dt(m)}. Começando hoje, há ${n} dias até ${dt(g.alvo)}: o cronograma foi comprimido para esse prazo.`); dia0 = today(); prazo = Math.max(1, n); }
+    else dia0 = m;
+  }
+  const dG2 = g.g2 && g.dataG2 ? diasAte(dia0, g.dataG2, S2) : null, dG3 = g.dataG3 ? diasAte(dia0, g.dataG3, S2) : null;
+  const fimEq = prazo - 2 - tec; // último dia da equipe antes da instância técnica e do envio
+  const rows = [], add = (etapa, a, b, resp, marco = '') => rows.push({etapa, diaIni: a, diaFim: b, resp, marco});
+  // bloco 1: até a priorização; bloco 2: planejamento até a minuta
+  const MIN = {kick: 2, consol: 3, prior: 3, planA: 5, planB: 4, minuta: 5}, lp = 3;
+  const fit = (ini, fim, itens) => { // itens: [chave, peso]; distribui fim-ini+1 dias pelos pesos com mínimos
+    const tot = fim - ini + 1, need = itens.reduce((s2, [k]) => s2 + (MIN[k] || 1), 0); let out = {}, cur = ini;
+    if (tot < need) av.push(`Prazo curto: ${tot} dias para ${itens.map(i => i[2]).join(', ')}, que precisam de pelo menos ${need}.`);
+    const W = itens.reduce((s2, x) => s2 + x[1], 0); let rest = Math.max(tot, need);
+    itens.forEach(([k, w], i) => { const n = i === itens.length - 1 ? Math.max(MIN[k] || 1, rest) : Math.max(MIN[k] || 1, Math.round(Math.max(tot, need) * w / W)); out[k] = [cur, cur + n - 1]; cur += n; rest -= n; });
+    return out;
+  };
+  const g2dia = dG2 !== null ? dG2 : null;
+  // diagnóstico em paralelo com o levantamento
+  const diagIni = 1 + 0; // após o dia 0
+  const total1Fim = g.g2 ? (g2dia !== null ? g2dia - 1 : null) : null;
+  // tamanho do bloco 1 por peso, se não houver data fixa do G2
+  const w1 = {kick: 0.06, diag: 0.18, consol: 0.08, prior: 0.08}, w2 = {planA: 0.2, planB: 0.14, minuta: 0.12};
+  const sumW = Object.values(w1).reduce((a, b) => a + b, 0) + Object.values(w2).reduce((a, b) => a + b, 0) + (g.g2 ? 0.01 : 0);
+  const b1Fim = total1Fim !== null ? total1Fim : Math.round(fimEq * (Object.values(w1).reduce((a, b) => a + b, 0)) / sumW);
+  // bloco 1
+  const kickN = Math.max(MIN.kick, Math.round((b1Fim) * w1.kick / 0.4)), kick = [1, kickN];
+  const diagMin = lp + R, diagW = Math.round(b1Fim * w1.diag / 0.4), diagN = Math.max(diagMin, diagW);
+  if (diagW < diagMin) av.push(`O levantamento precisa de ${diagMin} dias (envio do ofício e ${R} dias de resposta${g.prorrog ? ', com a prorrogação' : ''}); o restante do cronograma foi ajustado.`);
+  const diag = [kick[1] + 1, kick[1] + diagN];
+  const r1 = fit(diag[1] + 1, Math.max(diag[1] + MIN.consol + MIN.prior, b1Fim), [['consol', 1, 'consolidação'], ['prior', 1, 'priorização']]);
+  let fimB1 = r1.prior[1];
+  if (g2dia !== null && fimB1 >= g2dia) av.push(`A reunião do G2 em ${dt(g.dataG2)} (dia ${g2dia}) chega antes do fim da priorização (dia ${fimB1}).`);
+  const g2d = g.g2 ? (g2dia !== null && g2dia > fimB1 ? g2dia : fimB1 + 1) : null;
+  const ini2 = (g2d || fimB1) + 1;
+  if (ini2 > fimEq) av.push('Não sobrou prazo para o planejamento: aumente o prazo global ou reduza o levantamento.');
+  const r2 = fit(ini2, Math.max(ini2 + MIN.planA + MIN.planB + MIN.minuta - 1, fimEq), [['planA', w2.planA, 'metas, indicadores e riscos'], ['planB', w2.planB, 'orçamento e pessoas'], ['minuta', w2.minuta, 'minuta']]);
+  const fimMin = r2.minuta[1];
+  if (fimMin > fimEq) av.push(`A minuta só fica pronta no dia ${fimMin}, depois do previsto (dia ${fimEq}); o envio ao comitê passa para o dia ${fimMin + tec + 2}.`);
+  // linhas
+  add(`Publicação do ato que aprova o Plano de Trabalho (marco inicial)`, 0, 0, p.autoridade === PERFIL_DEF.autoridade ? com : p.autoridade, 'G1');
+  add('Reunião de alinhamento inicial da equipe', kick[0], kick[1], eq);
+  for (const t of ['Avaliar os resultados do PDTIC anterior (2.1)', 'Levantar o referencial estratégico de TIC (2.2)', 'Avaliar a organização da TIC (2.3)', 'Realizar a análise SWOT (2.4)', 'Estimar a capacidade de execução (2.5)']) add(t, diag[0], diag[1], eq);
+  add('Enviar o ofício-circular às unidades (2.6)', diag[0], diag[0] + lp - 1, eq);
+  add(`Prazo de resposta das unidades (${R} dias${g.prorrog ? ', com prorrogação' : ''})`, diag[0] + lp, diag[1], 'Unidades');
+  if (g.entrevistas) add('Realizar entrevistas com as unidades (2.7 a 2.11)', diag[0] + lp, diag[1], eq);
+  if (g.oficinas) add('Realizar oficinas com as áreas de negócio', diag[0] + lp, diag[1], eq);
+  add('Consolidar o inventário de necessidades e o alinhamento (2.12 e 2.13)', r1.consol[0], r1.consol[1], eq);
+  add(modoI() ? 'Agrupar em iniciativas e propor a priorização (3.0 a 3.2)' : 'Propor a priorização das necessidades (3.1 e 3.2)', r1.prior[0], r1.prior[1], eq);
+  if (g.g2) add(`Aprovação do inventário pelo ${com} (G2)`, g2d, g2d, com, 'G2');
+  for (const t of ['Elaborar o plano de metas e ações (3.3)', 'Definir os indicadores de TI', 'Elaborar o plano de gestão de riscos (3.7)']) add(t, r2.planA[0], r2.planA[1], eq);
+  for (const t of ['Elaborar o plano orçamentário e de contratações (3.5)', 'Elaborar o plano de gestão de pessoas (3.4)', 'Elaborar o plano de capacitação', 'Registrar os fatores críticos de sucesso (3.6)']) add(t, r2.planB[0], r2.planB[1], eq);
+  add('Consolidar a minuta do PDTIC (3.8)', r2.minuta[0], r2.minuta[1], eq);
+  let cur = fimMin + 1;
+  if (tec) { add(`Manifestação técnica do ${p.tecnicaSigla || p.tecnica}`, cur, cur + tec - 1, p.tecnicaSigla || p.tecnica); cur += tec; }
+  add(`Enviar a proposta para apreciação do ${com}`, cur, cur + 1, eq); const envio = cur + 1;
+  if (dG3 !== null && dG3 <= envio) av.push(`A reunião do ${com} em ${dt(g.dataG3)} (dia ${dG3}) é anterior ao envio da proposta (dia ${envio}).`);
+  add(`Apreciação e aprovação pelo ${com} (G3)`, dG3 !== null && dG3 > envio ? dG3 : envio + 1, dG3 !== null && dG3 > envio ? dG3 : '', com, 'G3');
+  add(`Aprovação e publicação do PDTIC (${p.ato})`, '', '', p.autoridade === PERFIL_DEF.autoridade ? 'Autoridade máxima' : p.autoridade, 'pub');
+  rows.forEach((r, i) => { r.ord = i; r.inicio = diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : diaDataX(dia0, r.diaFim, S2); });
+  return {av, rows, dia0, prazo: Math.max(prazo, envio), envio, S2};
+}
+// ===== Acompanhamento do PDTIC publicado =====
+const PERIOD = {2: 'Bimestral', 3: 'Trimestral', 4: 'Quadrimestral', 6: 'Semestral'};
+const PER_L = {2: 'B', 3: 'T', 4: 'Q', 6: 'S'};
+const EXST = {nao_iniciada: 'Não iniciada', andamento: 'Em andamento', concluida: 'Concluída', suspensa: 'Suspensa', cancelada: 'Cancelada'};
+const MSIT = {no_rumo: 'No rumo', atencao: 'Atenção', critico: 'Crítica', atingida: 'Atingida', nao_atingida: 'Não atingida'};
+const MSIT_C = {no_rumo: 'ok', atencao: 'wa', critico: 'er', atingida: 'ok', nao_atingida: 'er'};
+const REVT = {inclusao: 'Inclusão', alteracao: 'Alteração', exclusao: 'Exclusão'};
+const REVS = {proposta: 'Proposta', aprovada: 'Aprovada pelo Comitê', rejeitada: 'Rejeitada', aplicada: 'Aplicada no planejamento'};
+Object.assign(DEF, {revisao: {tipo: 'alteracao', status: 'proposta', descricao: ''}});
+Object.assign(FIRST, {revisao: 'descricao'});
+const acomp = () => ({per: 3, prazo: 15, ...(S.d.acomp || {})});
+const exOf = id => S.c.exec.get(id) || {};
+const plan$ = a => anos().reduce((s, y) => s + (+a['c_' + y] || 0) + (+a['i_' + y] || 0), 0);
+function periodos() {
+  const c = cfg(), m = +acomp().per || 3; if (!c.inicio || !c.fim) return [];
+  const R = []; let d = new Date(c.inicio + 'T12:00:00'); const end = new Date(c.fim + 'T12:00:00'); let guard = 0;
+  while (d <= end && guard++ < 40) {
+    const n = new Date(d); n.setMonth(n.getMonth() + m); const f = new Date(n.getTime() - 864e5), y = d.getFullYear(), k = Math.floor(d.getMonth() / m) + 1;
+    R.push({id: `${y}-${PER_L[m] || 'P'}${k}`, label: `${y} · ${PER_L[m] || 'P'}${k}`, ini: d.toISOString().slice(0, 10), fim: (f > end ? end : f).toISOString().slice(0, 10)});
+    d = n;
+  }
+  return R;
+}
+const perAtual = () => { const t = today(), P = periodos(); return P.find(p => p.ini <= t && t <= p.fim) || (P.length && t > P[P.length - 1].fim ? P[P.length - 1] : P[0]); };
+function sitAcao(a) {
+  const e = exOf(a.id), st = e.status || 'nao_iniciada', t = today();
+  if (st === 'concluida') return ['ok', 'Concluída'];
+  if (st === 'cancelada') return ['', 'Cancelada'];
+  if (a.fim && a.fim < t) return ['er', 'Atrasada'];
+  if (st === 'nao_iniciada' && a.inicio && a.inicio < t) return ['wa', 'Início atrasado'];
+  if (st === 'suspensa') return ['wa', 'Suspensa'];
+  return st === 'andamento' ? ['', 'Em andamento'] : ['', 'Não iniciada'];
+}
+const medicoes = id => all('medicao').filter(x => x.meta === id).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+const ultMed = (id, ate) => medicoes(id).find(x => !ate || String(x.data || '') <= ate);
+function acompKpi() {
+  const AC = acoes().filter(a => exOf(a.id).status !== 'cancelada'), M = metas();
+  const pctM = AC.length ? Math.round(AC.reduce((s, a) => s + (+exOf(a.id).pct || 0), 0) / AC.length) : 0;
+  const IN = inicAt().filter(i => exOf(i.id).status !== 'cancelada');
+  return {IN, iConc: IN.filter(i => exOf(i.id).status === 'concluida').length, AC, M, pctM, conc: AC.filter(a => exOf(a.id).status === 'concluida').length, atr: AC.filter(a => sitAcao(a)[1].includes('trasad')).length, exe: AC.reduce((s, a) => s + (+exOf(a.id).executado || 0), 0), pla: AC.reduce((s, a) => s + plan$(a), 0), semMed: M.filter(m => !medicoes(m.id).length).length, ating: M.filter(m => (ultMed(m.id) || {}).sit === 'atingida').length};
+}
+const perSel = () => periodos().find(p => p.id === S.per) || perAtual();
+// ===== Questionário de levantamento (2.6) =====
+const QTIPO = {texto: 'Texto curto', longo: 'Texto longo', unica: 'Escolha única', multipla: 'Múltipla escolha', escala: 'Escala de 1 a 5', numero: 'Número', data: 'Data'};
+const GERA = {'': 'Não gera', qualquer: 'Gera (tipo a definir)', informacao: 'Gera: Informação', servico: 'Gera: Serviço de TIC', infraestrutura: 'Gera: Infraestrutura', contratacao: 'Gera: Contratação', pessoal: 'Gera: Pessoal de TIC'};
+const ESC = {1: '1 · muito insatisfeito', 2: '2 · insatisfeito', 3: '3 · regular', 4: '4 · satisfeito', 5: '5 · muito satisfeito'};
+const QPAD = [
+  ['Q01', 'Contexto da unidade', 'Quais são os principais processos de trabalho da unidade?', 'Liste as atividades que mais ocupam a equipe.', 'longo', '', 1, ''],
+  ['Q02', 'Contexto da unidade', 'Que sistemas e ferramentas de TIC a unidade usa no dia a dia?', '', 'longo', '', 0, ''],
+  ['Q03', 'Dificuldades e oportunidades', 'Que informações ou relatórios vocês montam à mão ou não conseguem obter?', 'Uma necessidade por linha.', 'longo', '', 0, 'informacao'],
+  ['Q04', 'Dificuldades e oportunidades', 'Que sistemas faltam, travam ou precisam evoluir?', 'Uma necessidade por linha.', 'longo', '', 0, 'servico'],
+  ['Q05', 'Dificuldades e oportunidades', 'Que equipamentos, rede ou ambientes atrapalham o trabalho?', 'Uma necessidade por linha.', 'longo', '', 0, 'infraestrutura'],
+  ['Q06', 'Dificuldades e oportunidades', 'Há produtos ou serviços de TIC a contratar, ou contratos a renovar no período?', 'Informe o contrato e o término, se souber.', 'longo', '', 0, 'contratacao'],
+  ['Q07', 'Dificuldades e oportunidades', 'Que capacitações ou perfis de TIC a unidade precisa?', '', 'longo', '', 0, 'pessoal'],
+  ['Q08', 'Dificuldades e oportunidades', 'Outras necessidades ou ideias de melhoria com uso de tecnologia', '', 'longo', '', 0, 'qualquer'],
+  ['Q09', 'Avaliação dos serviços de TIC', 'Atendimento e suporte ao usuário', '', 'escala', '', 0, ''],
+  ['Q10', 'Avaliação dos serviços de TIC', 'Sistemas que a unidade usa', '', 'escala', '', 0, ''],
+  ['Q11', 'Avaliação dos serviços de TIC', 'Equipamentos, rede e internet', '', 'escala', '', 0, ''],
+  ['Q12', 'Avaliação dos serviços de TIC', 'Comentários sobre os serviços de TIC', '', 'longo', '', 0, ''],
+  ['Q13', 'Prazos e obrigações', 'Há prazos legais, decisões, auditorias ou contratos que exigem solução de TIC no período?', 'Cite a norma, decisão ou contrato.', 'longo', '', 0, 'qualquer'],
+  ['Q14', 'Prioridades', 'Quais são as três prioridades de TIC da unidade?', 'Em ordem de importância.', 'longo', '', 1, '']
+];
+const qcfg = () => S.d.questionario || {};
+const quests = () => all('quest').sort((a, b) => (+a.ordem || 0) - (+b.ordem || 0) || byCode(a, b));
+const qAtivas = () => quests().filter(q => q.ativo !== false && String(q.texto || '').trim());
+const rid = u => (norm(u).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'unidade');
+const respOf = u => { const id = rid(u), r = S.c.resp.get(id); return r && {...r, id}; };
+const vazio = v => v === undefined || v === null || (Array.isArray(v) ? !v.length : !String(v).trim());
+const itensDe = v => String(v || '').split(/\n+/).map(x => x.replace(/^\s*[-*•\d.)]+\s*/, '').trim()).filter(x => x.length > 2);
+const fmtResp = (q, v) => vazio(v) ? '' : Array.isArray(v) ? v.join('; ') : q.tipo === 'escala' ? (ESC[v] || v) : q.tipo === 'data' ? dt(v) : String(v);
+Object.assign(DEF, {quest: {tipo: 'longo', gera: '', obrig: '', bloco: '', texto: ''}});
+Object.assign(FIRST, {quest: 'texto'});
+const P_IMP = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro. O texto abaixo é parte de um PDTIC anterior ou do relatório de resultados dele. Extraia as metas e as ações, com a situação de cada uma quando o texto informar. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"itens":[{"codigo":"código se houver","descricao":"meta ou ação, como está no texto","tipo":"meta|acao","meta":"código da meta a que a ação pertence, se houver","situacao":"concluída|parcial|não iniciada|cancelada|","execucao":"percentual se houver","justificativa":"observação do texto, se houver"}]}. Não invente itens nem situações: deixe vazio o que o texto não informar. Texto: ';
+async function criarNec(base, src) {
+  if (ro() || locked()) return;
+  const [codigo] = await nextCode(1), id = nid();
+  await put('nec', id, {status: 'registrada', g: 3, u: 3, t: 3, alin: [], deps: [], criado: now(), por: S.uid || '', tipo: '', unidade: '', ...base, codigo});
+  if (src) await upd(src[0], src[1], {necId: id});
+  UI.toast(`${codigo} criada no inventário`);
+  return id;
+}
+const unTIC = () => unids().find(u => /tecnologia|\btic\b|\bti\b/i.test(u)) || '';
+const tipoDe = s => { const x = norm(s); return x.startsWith('info') ? 'informacao' : x.startsWith('serv') ? 'servico' : x.startsWith('infra') ? 'infraestrutura' : x.startsWith('contrat') ? 'contratacao' : x.startsWith('pess') ? 'pessoal' : ''; };
+const origemDe = s => { const x = norm(s); return /pdtic|anterior/.test(x) ? 'anterior' : x.startsWith('organ') ? 'organizacao' : x.startsWith('swot') ? 'swot' : /doc|audit|refer/.test(x) ? 'referencia' : /levant|area/.test(x) || !x ? 'levantamento' : 'outra'; };
+const unMatch = s => unids().find(u => norm(u) === norm(s)) || cut(s, 120);
+
+// IA
+const P_NEC = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro, seguindo o Guia de PDTIC do SISP. Analise a necessidade de TIC e responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"tipo":"informacao|servico|infraestrutura|contratacao|pessoal","motivoTipo":"até 25 palavras","titulo":"título claro de até 12 palavras","objetivos":[{"id":"id de um objetivo da lista","justificativa":"até 25 palavras"}],"derivadas":[{"titulo":"até 12 palavras","tipo":"um dos tipos","motivo":"até 20 palavras"}]}. Tipos: informacao = dados, relatórios ou painéis para decidir ou executar processos; servico = sistema ou serviço de TIC novo ou evoluído; infraestrutura = equipamentos, rede, nuvem, armazenamento ou ambientes; contratacao = contrato de produto ou serviço de TIC; pessoal = pessoas, perfis ou capacitação. Regras: no máximo 3 objetivos, só da lista e só com relação clara; no máximo 3 derivadas, apenas as que a necessidade exige para ser atendida; não invente fatos; escreva em português do Brasil. Dados: ';
+const P_AL = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro. Para cada necessidade, indique de 1 a 3 objetivos estratégicos da lista com relação clara e uma justificativa curta. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"sugestoes":[{"id":"id da necessidade","objetivos":[{"id":"id do objetivo","justificativa":"até 25 palavras"}]}]}. Use apenas ids fornecidos; se nenhum objetivo tiver relação clara, devolva a lista vazia. Escreva em português do Brasil. Dados: ';
+const objList = () => objs().map(o => ({id: o.id, codigo: o.codigo, descricao: o.descricao, origem: o.origem}));
+async function askJSON(prompt) { const r = await S.ai(prompt, {modelTier: 'default'}); const t = String((r && r.text) || ''), a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw {code: 'formato'}; return JSON.parse(t.slice(a, b + 1)); }
+const rgtDe = v => { const x = norm(v); return /transf/.test(x) ? 'transform' : /grow/.test(x) ? 'grow' : /run/.test(x) ? 'run' : ''; };
+const nextInic = () => 'I-' + String(Math.max(0, ...all('inic').map(i => /^I-\d+$/.test(i.codigo || '') ? +i.codigo.slice(2) : 0)) + 1).padStart(2, '0');
+async function inicAdd(base) { const id = nid(); S.focus = {id: `f-inic-${id}-titulo`, t: Date.now()}; await put('inic', id, {codigo: nextInic(), titulo: '', escopo: '', resp: '', gerente: '', rgt: '', necs: [], ...base}); return id; }
+const TEC_RES = {favoravel: 'Favorável', ressalvas: 'Favorável com ressalvas', desfavoravel: 'Desfavorável'};
+// capa, expediente e histórico de versões do modelo próprio
+const comiteL = () => String(P().comiteMembros || '').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(.+?)\s+[–—-]\s+(.+)$/); return m ? [m[1].trim(), m[2].trim()] : [x, '']; });
+const equipeOrd = () => all('equipe').sort((a, b) => (({coord: 0, subst: 1})[a.papel] ?? 2) - (({coord: 0, subst: 1})[b.papel] ?? 2) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+const dirigente = () => { const p = P(), pt = S.d.pt || {}, outro = String(pt.portAssNome || '').trim(); return outro ? {nome: outro, cargo: String(pt.portAssCargo || '').trim() || p.autoridade, art: pt.portAssArt === 'A' ? 'A' : 'O', outro: true} : {nome: p.autoridadeNome, cargo: p.autoridade, art: p.autoridadeArt === 'A' ? 'A' : 'O', outro: false}; };
+const funcaoEq = e => e.funcao || ({coord: 'Coordenador', subst: 'Coordenador-substituto'})[e.papel] || '';
+// --- 2.1 · relatório de avaliação do PDTIC anterior
+const ANT_GRP = [['atendido', 'Atendidos', ['concluida', 'absorvida']], ['parcial', 'Atendidos com pendências', ['concluida_pend']], ['pendente', 'Pendentes', ['execucao', 'nao_iniciada', 'suspensa']], ['encerrado', 'Encerrados sem atendimento', ['cancelada', 'fora']], ['avaliar', 'Sem avaliação concluída', ['', 'seminfo']]];
+const antGrp = i => (ANT_GRP.find(g => g[2].includes(antSt(i))) || ANT_GRP[4])[0];
+const antNecCods = i => { const ids = [...Object.values(antNecs(i)), i.necId].filter(id => id && S.c.nec.has(id)); return [...new Set(ids)].map(id => S.c.nec.get(id).codigo).join(', '); };
+const antNome = () => (S.d.anterior || {}).plano || `${P().sigla} anterior`;
+// --- Frentes do Diagnóstico e Caderno de Trabalho (DOCX para a equipe, importável)
+const FRE_T = {coord: 'Coordenação (sem quadros)', anterior: 'Resultados do plano anterior', referencial: 'Referencial e SWOT', organizacao: 'Organização da TIC', lev_central: 'Levantamento: unidades centrais', lev_reg: 'Levantamento: unidades regionais', consolidacao: 'Consolidação (sem quadros)'};
+const F_FRE = [['ordem', 'Nº', 'num'], ['nome', 'Frente', 'txt'], ['tipo', 'Quadros do caderno', 'sel', FRE_T], ['resp', 'Responsável', 'txt'], ['apoio', 'Apoio', 'txt'], ['entrega', 'Entrega', 'txt'], ['prazo', 'Prazo', 'date']];
+const FRE_Q = {anterior: ['ant'], referencial: ['obj', 'swot'], organizacao: ['pes', 'con', 'ati', 'comp'], lev_central: ['camp', 'nec'], lev_reg: ['camp', 'nec']};
+const frentes = () => all('frente').sort((a, b) => (+a.ordem || 99) - (+b.ordem || 99) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+const regional = u => /\bPRT\b|regi[aã]o|regional/i.test(String(u || ''));
+const keyDe = (M, v) => { const x = norm(v); if (!x) return ''; const E = Object.entries(M); const e = E.find(([k, l]) => k && (norm(k) === x || norm(l) === x)) || E.find(([k, l]) => k && x.length > 3 && (norm(l).startsWith(x) || x.startsWith(norm(l)))); return e ? e[0] : null; };
+const multiDe = (M, v) => [...new Set(String(v || '').split(/[;\n]+/).map(t => keyDe(M, t.trim())).filter(Boolean))];
+const numDe = (v, lo, hi) => { const n = brNum(v); return n === '' ? '' : Math.min(hi, Math.max(lo, Math.round(n))); };
+const dataDe = v => { const t = String(v || '').trim(); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return t.slice(0, 10); m = t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); if (!m) return ''; let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000; const d = `${y}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; return !m[3] && Date.parse(d) < Date.now() - 180 * 864e5 ? `${y + 1}${d.slice(4)}` : d; };
+const SEL = (F, k) => (F.find(x => x[0] === k) || [])[3] || {};
+const cadSet = (o, k, v) => { if (v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length)) o[k] = v; };
+Object.assign(FIRST, {ind: 'nome', indmed: 'periodo'});
+const IND_TIPO = {percentual: 'Percentual (%)', nivel: 'Nível de maturidade', numero: 'Número absoluto', indice: 'Índice'};
+const IND_POL = {maior: 'Quanto maior, melhor', menor: 'Quanto menor, melhor'};
+const IND_PER = {mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual'};
+const IND_MST = {'': 'Metas a propor', proposta: 'Metas propostas', aprovada: 'Metas aprovadas pelo comitê'};
+const inds = () => all('ind').sort(byCode);
+const indBase = x => [x.base, x.base && x.baseData ? `(${x.baseData})` : ''].filter(Boolean).join(' ');
+const petiNome = () => (S.d.peti || {}).nome || 'PETI vigente';
+const objTI = () => objs().filter(o => o.origem === 'TIC');
+const indMeds = id => all('indmed').filter(x => x.ind === id).sort((a, b) => String(a.periodo || '').localeCompare(String(b.periodo || '')));
+const indNum = v => { const m = String(v ?? '').replace(/\s/g, '').match(/-?\d+(?:[.,]\d+)?/); return m ? +m[0].replace(',', '.') : null; };
+const indSem = x => anos().filter(y => !String(x['m_' + y] || '').trim());
+function indSit(x, md) {
+  const y = String(md.periodo || md.data || '').match(/\d{4}/), mt = y ? indNum(x['m_' + y[0]]) : null, v = indNum(md.valor);
+  if (v === null || mt === null) return ['', 'sem meta para comparar'];
+  const ok = x.pol === 'menor' ? v <= mt : v >= mt; return [ok ? 'ok' : 'er', ok ? 'meta atingida' : 'abaixo da meta'];
+}
+function indChecks() {
+  const I = inds(); if (!I.length && !objTI().length) return [];
+  const ys = anos(), M = metas();
+  return [
+    {c: 'V30', t: 'Indicador de TI sem meta em algum exercício do ciclo', sev: 'b', n: I.filter(x => indSem(x).length).length, go: 'indicadores'},
+    {c: 'V31', t: 'Objetivo de TI do PETI sem indicador', sev: 'a', n: objTI().filter(o => !I.some(x => x.obj === o.id)).length, go: 'indicadores'},
+    {c: 'V32', t: 'Indicador de TI sem fórmula ou método de cálculo', sev: 'a', n: I.filter(x => !String(x.formula || '').trim()).length, go: 'indicadores'},
+    ...(I.length && M.length ? [{c: 'V33', t: 'Nenhuma meta do PDTIC vinculada a indicador de TI', sev: 'a', n: M.some(m => m.ind) ? 0 : 1, go: 'metas'}] : [])
+  ].filter(x => ys.length || x.c !== 'V30');
+}
+const nextInd = () => 'ITI ' + String(Math.max(0, ...inds().map(x => +(String(x.codigo || '').match(/(\d+)\s*$/) || [0, 0])[1])) + 1).padStart(2, '0');
+Object.assign(FIRST, {comp: 'competencia', cap: 'titulo'});
+Object.assign(DEF, {comp: {prio: 'media', origem: 'acao', atual: 2, req: 4, pessoas: 1}, cap: {tipo: 'curso', modal: 'ead', vagas: 1, sit: 'planejada'}});
+const COMP_ORIG = {acao: 'Ação ou meta do PDTIC', nec: 'Necessidade do inventário', peti: 'Objetivo do PETI', swot: 'Fraqueza da SWOT', tendencia: 'Tendência tecnológica', norma: 'Exigência normativa'};
+const PRIO = {alta: 'Alta', media: 'Média', baixa: 'Baixa'};
+const CAP_TIPO = {curso: 'Curso', certificacao: 'Certificação', evento: 'Evento técnico externo', interno: 'Treinamento interno ou multiplicação', trilha: 'Trilha EaD', pos: 'Pós-graduação'};
+const MODAL = {ead: 'EaD', presencial: 'Presencial', hibrido: 'Híbrido'};
+const CAP_SIT = {planejada: 'Planejada', contratacao: 'Em contratação', andamento: 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada'};
+const comps = () => all('comp').sort((a, b) => ({alta: 0, media: 1, baixa: 2}[a.prio] ?? 1) - ({alta: 0, media: 1, baixa: 2}[b.prio] ?? 1) || ((+b.req || 0) - (+b.atual || 0)) - ((+a.req || 0) - (+a.atual || 0)));
+const caps = () => all('cap').sort(byCode);
+const capAtivas = () => caps().filter(c => c.sit !== 'cancelada');
+const capTot = c => (+c.vagas || 0) * (+c.custoUn || 0);
+const capCusto = y => capAtivas().filter(c => String(c.ano) === String(y)).reduce((s2, c) => s2 + capTot(c), 0);
+const lacuna = c => Math.max(0, (+c.req || 0) - (+c.atual || 0));
+const compCaps = id => capAtivas().filter(c => c.comp === id);
+const nextCap = () => 'CAP-' + String(Math.max(0, ...caps().map(c => +(String(c.codigo || '').match(/(\d+)\s*$/) || [0, 0])[1])) + 1).padStart(2, '0');
+const servTIC = () => { const v = +((S.d.capcfg || {}).servidores); return v > 0 ? v : all('pes').filter(p => p.vinculo === 'servidor').reduce((s2, p) => s2 + (+p.qtd || 0), 0); };
+function capChecks() {
+  const C = comps(), K = capAtivas(), cf = S.d.capcfg || {}; if (!C.length && !K.length) return [];
+  return [
+    {c: 'V34', t: 'Lacuna de competência de prioridade alta sem ação de capacitação', sev: 'b', n: C.filter(c => c.prio === 'alta' && lacuna(c) > 0 && !compCaps(c.id).length).length, go: 'capacitacao'},
+    {c: 'V35', t: 'Ação de capacitação sem exercício, vagas ou carga horária', sev: 'a', n: K.filter(c => !c.ano || !(+c.vagas) || !(+c.carga)).length, go: 'capacitacao'},
+    {c: 'V36', t: 'Custo de capacitação acima do limite anual', sev: 'a', n: anos().filter(y => +cf['teto_' + y] && capCusto(y) > +cf['teto_' + y]).length, go: 'capacitacao'}
+  ];
+}
+Object.assign(FIRST, {reun: 'data'});
+const REU_T = {g1: 'G1 · Plano de Trabalho', ck2: 'Checkpoint do inventário', g2: 'G2 · Inventário de necessidades', tec: 'Manifestação técnica da minuta', g3: 'G3 · Minuta do PDTIC', acomp: 'Acompanhamento da execução', outra: 'Outro assunto'};
+const REU_TEC = new Set(['ck2', 'tec']);
+const REU_SIT = {agendada: 'Agendada', realizada: 'Realizada', cancelada: 'Cancelada'};
+const REU_DEC = {'': 'A registrar', ...DEC, sem: 'Sem deliberação (informativa)'};
+const REU_GATE = {g1: 'aprovacao1', g2: 'aprovacao', tec: 'aprovacao3', g3: 'aprovacao3'};
+const reuns = () => all('reun').sort((a, b) => String(a.data || '9999').localeCompare(String(b.data || '9999')) || String(a.hora || '').localeCompare(String(b.hora || '')));
+const reuInst = r => { const p = P(), t = r.inst === 'tecnica'; return {t, sig: t ? (p.tecnicaSigla || p.tecnica || 'Instância técnica') : (p.comiteSigla || p.comite), nome: t ? (p.tecnica || 'Instância técnica') : p.comite, membros: t ? p.tecnicaMembros : p.comiteMembros}; };
+const membrosL = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+function pautaPadrao(tp) {
+  const p = P(), cs = cicloS(), k = levKpi(), N = ativas().length, tec = p.tecnicaSigla || p.tecnica, I = inds();
+  return ({
+    g1: ['Abertura e verificação de quórum', `Apresentação do Plano de Trabalho para elaboração do ${cs} pela coordenação da Equipe de Elaboração`, 'Verificação de conformidade do Plano de Trabalho', 'Deliberação sobre o Plano de Trabalho (gate G1)', 'Encaminhamentos e encerramento'],
+    ck2: ['Abertura', `Situação do Diagnóstico e participação das unidades${k.alvo ? ` (${k.resp} de ${k.alvo}, ${k.part}%)` : ''}`, `Inventário consolidado de necessidades${N ? ` (${N} necessidades)` : ''}`, 'Critérios e proposta de priorização', 'Recomendações à Equipe de Elaboração', 'Encaminhamentos'],
+    g2: ['Abertura e verificação de quórum', `Resultados do ${p.sigla} anterior`, `Inventário consolidado de necessidades${N ? ` (${N} necessidades)` : ''}`, 'Critérios de priorização', 'Deliberação sobre o inventário (gate G2)', 'Encaminhamentos e encerramento'],
+    tec: ['Abertura', `Apresentação da minuta do ${cs} pela Equipe de Elaboração`, 'Análise técnica: conformidade, metas e ações, orçamento, pessoas, capacitação e riscos', ...(I.length ? [`Indicadores de TI do ${petiNome()} e metas propostas`] : []), 'Deliberação sobre a manifestação técnica', 'Encaminhamentos'],
+    g3: ['Abertura e verificação de quórum', `Apresentação da minuta do ${cs}`, ...(tec ? [`Manifestação técnica do ${tec}`] : []), ...(I.length ? [`Metas dos indicadores de TI do ${petiNome()} para ${eList(anos())}`] : []), `Deliberação sobre a minuta (gate G3) e encaminhamento ${p.autoridadeArt === 'A' ? 'à' : 'ao'} ${p.autoridade}`, 'Encaminhamentos e encerramento'],
+    acomp: ['Abertura', `Relatório de acompanhamento da execução do ${cs}`, 'Medição das metas e dos indicadores de TI', 'Riscos e ajustes propostos', 'Deliberações e encaminhamentos'],
+    outra: ['Abertura', '[Assunto]', 'Encaminhamentos']
+  })[tp] || [];
+}
+const reuEquipe = () => equipeOrd().filter(e => e.papel === 'coord' || e.papel === 'subst').map(e => `${e.nome} – ${funcaoEq(e) || PAPEL[e.papel] || ''} da Equipe de Elaboração`).join('\n');
+function gateSt(tp) { const g = tp === 'g1' ? S.d.g1 : tp === 'g2' ? S.d.g2 : tp === 'g3' ? S.d.g3 : tp === 'tec' ? S.d.tec : null; if (!g || !g.data) return ''; return tp === 'tec' ? `${TEC_RES[g.resultado] || 'Registrada'} em ${dt(g.data)}` : `${DEC[g.status] || g.status || 'Registrado'} em ${dt(g.data)}`; }
+const verifDe = tp => tp === 'g1' ? checks1() : (tp === 'ck2' || tp === 'g2') ? checks() : tp === 'tec' ? checks3().filter(c => c.c !== 'V29') : tp === 'g3' ? checks3() : [];
+// --- Cobrança e lembretes às unidades (2.6)
+const COB_ET = {l1: '1º lembrete ao ponto focal', l2: '2º contato (telefone ou Teams)', tit: 'Comunicação ao titular da unidade', val: 'Pedido de validação da lista'};
+const cobCfg = () => { const l = levCfg(); return {cob1: +l.cob1 || 7, cob2: +l.cob2 || 12, prazoVal: +l.prazoVal || 5, assin: l.assin || `${l.coord || (equipeOrd().find(e => e.papel === 'coord') || {}).nome || '[Nome]'}\nCoordenador da Equipe de Elaboração do ${cicloS()}`, cc: l.cc || ''}; };
+const cobFeitos = c => new Set((c.lembretes || []).map(x => x.e));
+const titularDe = c => c.titular || (/^PRT\b/.test(c.unidade || '') ? `Procurador(a)-Chefe da ${c.unidade}` : `Titular da unidade ${c.unidade}`);
+function cobProx(c) {
+  const st = campSt(c)[2], F = cobFeitos(c), cf = cobCfg(), hj = today();
+  if (st === 'disp' || st === 'val' || st === 'nc') return null;
+  if (st === 'resp') return F.has('val') ? null : {e: 'val', em: hj, hoje: true};
+  const pz = campPrazo(c);
+  if (pz && pz < hj) return F.has('tit') ? null : {e: 'tit', em: addDias(pz, 1), hoje: true};
+  const d1 = addDias(c.enviado, cf.cob1), d2 = addDias(c.enviado, cf.cob2);
+  if (!F.has('l1')) return {e: 'l1', em: d1, hoje: d1 <= hj};
+  if (!F.has('l2')) return {e: 'l2', em: d2, hoje: d2 <= hj};
+  return pz ? {e: 'tit', em: addDias(pz, 1), hoje: false} : null;
+}
+const primNome = t => String(t || '').split(/\s+[–—-]\s+|,|\(/)[0].trim();
+function cobTexto(c, e) {
+  const l = levCfg(), cf = cobCfg(), p = P(), pz = campPrazo(c), cs = cicloS(), hj = today(), dr = pz ? dDif(hj, pz) : null;
+  const of = l.oficio ? `, solicitado pelo Ofício-Circular nº ${l.oficio}${l.data ? ', de ' + dt(l.data) : ''},` : '';
+  const sauda = e === 'tit' ? `${c.titular ? 'Excelentíssimo(a) Senhor(a) ' + primNome(c.titular) : /^PRT\b/.test(c.unidade || '') ? 'Excelentíssimo(a) Senhor(a) Procurador(a)-Chefe' : 'Senhor(a) titular da unidade'},` : `Prezado(a) ${primNome(c.focal) || 'colega'},`;
+  const fim = `\n\nAtenciosamente,\n${cf.assin}`;
+  if (e === 'l1') return {a: `${cs} – lembrete: levantamento de necessidades de TIC (${c.unidade})`, b: `${sauda}\n\nLembramos que a resposta da ${c.unidade} ao levantamento de necessidades de tecnologia da informação e comunicação para o ${cs}${of} deve ser enviada até ${dt(pz)}${dr !== null && dr >= 0 ? ` (${dr === 0 ? 'hoje' : dr === 1 ? 'amanhã' : 'faltam ' + dr + ' dias'})` : ''}.\n\nA resposta de cada unidade é o que garante que suas necessidades entrem no inventário e na priorização do plano. Se a resposta já foi enviada, por favor desconsidere esta mensagem.\n\nSe for mais prático, podemos registrar as necessidades numa conversa rápida de 30 minutos. É só responder a este e-mail com uma sugestão de horário.${fim}`};
+  if (e === 'l2') return {a: `${cs} – levantamento de necessidades de TIC: prazo em ${dt(pz)} (${c.unidade})`, b: `${sauda}\n\nConforme nosso contato, reforçamos que o prazo para a resposta da ${c.unidade} ao levantamento de necessidades de TIC para o ${cs}${of} termina em ${dt(pz)}.\n\nPara facilitar, propomos registrar as necessidades em uma conversa de 30 minutos, por Teams, ainda nesta semana. Basta indicar o melhor horário. Nos termos do art. 8º da ${l.ato || 'portaria de designação'}, o prazo pode ser prorrogado uma única vez, mediante justificativa dirigida ao Coordenador da Equipe, mas a conversa costuma ser mais rápida.${fim}`};
+  if (e === 'tit') { const nv = addDias(hj, 5); return {a: `${cs} – levantamento de necessidades de TIC: resposta pendente da ${c.unidade}`, b: `${sauda}\n\nInformo que o prazo para a resposta da ${c.unidade} ao levantamento de necessidades de tecnologia da informação e comunicação para o ${cs}${of} encerrou-se em ${dt(pz)}, nos termos do art. 8º da ${l.ato || 'portaria de designação'}, sem que as informações tenham sido recebidas.\n\nSolicito o apoio de Vossa Excelência para que a resposta seja encaminhada até ${dt(nv)}, ou para que seja indicado um servidor para uma entrevista de 30 minutos com a Equipe de Elaboração até essa data.\n\nSem a manifestação da unidade, a Equipe registrará como necessidades presumidas, sujeitas a validação posterior, as pendências do plano anterior e as demandas já conhecidas da ${c.unidade}.${fim}`}; }
+  const N = campNecs(c.unidade), lim = addDias(hj, cf.prazoVal);
+  return {a: `${cs} – validação das necessidades da ${c.unidade}`, b: `${sauda}\n\nAgradecemos a participação da ${c.unidade} no levantamento de necessidades de TIC para o ${cs}. Segue a lista consolidada pela Equipe de Elaboração (${N.length} ${N.length === 1 ? 'necessidade' : 'necessidades'}):\n\n${N.map(n => `• ${n.codigo} – ${n.titulo || ''}`).join('\n') || '• [lista]'}\n\nPedimos a gentileza de conferir se a lista está completa e fiel ao que foi informado e de responder até ${dt(lim)}. Sem manifestação até essa data, a lista será considerada validada.${fim}`};
+}
+const cobDest = (c, e) => e === 'tit' ? (c.titularEmail || '') : (c.focalEmail || ((String(c.focal || '').match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0] || ''));
+const mailto = (to, a, b, cc) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(a)}${cc ? '&cc=' + encodeURIComponent(cc) : ''}&body=${encodeURIComponent(b)}`;
+// --- 3.10 Minuta da portaria de aprovação e publicação do PDTIC
+const pubmin = () => ({anexo: true, anexoInd: true, ...(S.d.pubmin || {})});
+async function antGerar(id) {
+  const i = S.c.ant.get(id); if (!i || ro() || locked() || !ANT_GERA.has(antDec(i))) return 0;
+  const L = itensDe(i.pendencias), ref = `${i.codigo || ''} ${i.descricao || ''}`.trim(), rec = ANT_DEC[antDec(i)], resp = i.responsavel ? ` Responsável no ciclo anterior: ${i.responsavel}.` : '';
+  if (!L.length) { if (i.necId && S.c.nec.has(i.necId)) return 0; await criarNec({titulo: cut(i.descricao, 160) || 'Pendência do PDTIC anterior', descricao: cut([i.escopo, i.justificativa].filter(Boolean).join('\n\n'), 2000), problema: `Recomendação do ciclo anterior: ${rec}.${resp}`, origem: 'anterior', origemRef: i.codigo || ''}, ['ant', id]); return 1; }
+  const m = {...antNecs(i)}; let n = 0;
+  for (const [k, t] of L.entries()) {
+    if (m[k] && S.c.nec.has(m[k])) continue;
+    m[k] = await criarNec({titulo: cut(t, 160), descricao: `Demanda pendente de ${cut(ref, 300)}.`, problema: `Recomendação do ciclo anterior: ${rec}.${resp}`, origem: 'anterior', origemRef: i.codigo || ''});
+    if (!m[k]) break; n++; if (n % 10 === 0) await sleep(300);
+  }
+  await upd('ant', id, {necs: m});
+  return n;
+}

@@ -16,3 +16,8 @@ A pasta `pdtic/` guarda o PDTICreator (sistema de apoio ao PDTIC), servido diret
 `https://profissional.kovags.com/pdtic/` enquanto o endereço definitivo `pdtic.kovags.com` não tem repositório próprio.
 Por ser um arquivo real, o GitHub Pages o entrega sem passar pela porta de entrada do cPanel.
 Login, dados e permissões ficam no Neon (projeto `pdtic`).
+
+O PDTICreator é organizado em camadas físicas (núcleo, domínio, documentos, telas e controle, mais o
+adaptador de dados do portal), em `pdtic/js/` e `pdtic/css/`. A organização e a regra de dependência
+estão em [`pdtic/ARQUITETURA.md`](pdtic/ARQUITETURA.md). O cabeçalho e a tela de login usam a marca do
+portal kovags (componente `marca-portal`, o mesmo do repositório portal-kovags).
