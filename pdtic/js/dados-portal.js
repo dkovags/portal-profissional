@@ -23,17 +23,20 @@ const back = location.origin + location.pathname;
 async function jwt() { const s = await client.auth.getSession(); return s && s.data && s.data.session && s.data.session.token; }
 const viaApi = {
   nome: 'api',
-  async chamar(ep, corpo, params) {
+  async chamar(ep, corpo, params, ms = 30000) {
     let t; try { t = await jwt(); } catch (e) { return {error: {code: 'login', message: 'Sessão expirada. Entre de novo.', amigavel: true}}; }
     const q = params ? '?' + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString() : '';
     let r;
-    try { r = await fetch(API_URL + ep + '.php' + q, {method: corpo ? 'POST' : 'GET', headers: {Authorization: 'Bearer ' + (t || ''), ...(corpo ? {'Content-Type': 'application/json'} : {})}, body: corpo ? JSON.stringify(corpo) : undefined}); }
-    catch (e) { return {error: {code: 'rede', message: 'Sem comunicação com o servidor.', rede: true}}; }
+    const ctl = new AbortController(), relogio = setTimeout(() => ctl.abort(), ms);
+    try { r = await fetch(API_URL + ep + '.php' + q, {signal: ctl.signal, method: corpo ? 'POST' : 'GET', headers: {Authorization: 'Bearer ' + (t || ''), ...(corpo ? {'Content-Type': 'application/json'} : {})}, body: corpo ? JSON.stringify(corpo) : undefined}); }
+    catch (e) { return {error: {code: ctl.signal.aborted ? 'tempo' : 'rede', message: ctl.signal.aborted ? 'O servidor demorou demais para responder.' : 'Sem comunicação com o servidor.', rede: true}}; }
+    finally { clearTimeout(relogio); }
     const d = await r.json().catch(() => null);
     if (!r.ok || !d || d.ok === false) return {error: {code: d && d.erro || 'http' + r.status, status: r.status, message: d && d.mensagem || 'Erro ' + r.status, amigavel: !!(d && d.mensagem)}};
     return {data: d};
   },
-  async eu() { const r = await this.chamar('eu'); return r.error ? r : {data: r.data.eu}; },
+  // a primeira chamada decide o transporte: espera pouco, para não segurar a entrada quando a API está com problema
+  async eu() { const r = await this.chamar('eu', null, null, 6000); return r.error ? r : {data: r.data.eu}; },
   async changes(desde) { const r = await this.chamar('mudancas', null, {desde}); return r.error ? r : {data: r.data.docs}; },
   async gravar(op, path, data) { const r = await this.chamar('gravar', {op, path, ...(data === undefined ? {} : {data})}); return r.error ? r : {data: r.data.doc}; },
   async seq(k, min) { const r = await this.chamar('sequencia', {k, min}); return r.error ? r : {data: r.data.base}; },
