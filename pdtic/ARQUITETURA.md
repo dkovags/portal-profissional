@@ -113,6 +113,25 @@ Casos que já foram corrigidos por ele: textos-modelo das seções (`defTxt`) e 
 camada de documentos; o botão PDF/A passou a ser posto pelas telas, e o pedido de PDF/A
 (`emPdfA`, `DOC_PDF_ALVOS`) fica nos documentos, em vez de o controle mexer numa variável de outra camada.
 
+## IA
+
+A IA é uma porta só, `S.ai(pedido, opções) → {text}`, e só sugere: o que volta aparece para a Equipe aceitar,
+ajustar ou recusar, e o texto da minuta redigido com IA fica marcado até ser revisado (verificação V16).
+
+- **Pedido (domínio):** `perguntarIA(tipo, prompt, dados, contexto)` monta o pedido com o formato no início
+  (`P_META`, `P_SEC`, `P_IMP`, `P_NEC`, `P_AL`), os dados no meio e, no fim, um exemplo preenchido e o lembrete
+  do formato (`IA_EX`, `IA_FIM_JSON`, `IA_FIM_TXT`). O texto da minuta volta entre `<<<INÍCIO>>>` e `<<<FIM>>>`.
+- **Conferência (domínio):** `jsonDaResposta` e `textoDaResposta` extraem a resposta (tolera blocos de código e
+  frases antes e depois); `IA_CONF` confere o conteúdo (ids enviados, tipos permitidos, prazos na vigência,
+  quantidades). Se não conferir, `pedidoCorrecao` lista os problemas e pede a resposta corrigida, até `IA_MAX`
+  (3) tentativas; depois disso as telas aproveitam só os itens que conferem.
+- **Textos longos:** `partesIA` divide o texto do PDTIC anterior em partes de até 15 mil caracteres, nos
+  limites de parágrafo.
+- **Provedores (controle):** a porta usa o provedor da plataforma, quando houver (`use('sample')`); senão, se a
+  Configuração estiver em "Por copiar e colar" (`cfg/ciclo.ia = 'manual'`), usa `iaManual`: o quadro mostra o
+  pedido para copiar, recebe a resposta colada e, nas correções, mostra só o pedido de correção, para colar na
+  mesma conversa da ferramenta. Telas e regras não sabem qual provedor está ligado.
+
 ## Convenções
 
 - Os arquivos são scripts clássicos (sem módulos ES) e compartilham o escopo global: uma declaração

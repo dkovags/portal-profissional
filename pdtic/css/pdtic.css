@@ -212,3 +212,6 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 
 /* fonte local (mesma do portal): usada quando a Raleway não puder ser carregada, por exemplo sem internet */
 @font-face { font-family: Inter; src: url(../fontes/Inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+.iam-fundo{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.5);display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto}
+.iam-fundo textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media(max-width:600px){.iam-fundo{padding:0}.iam-fundo .dlg{border-radius:0;min-height:100%}}

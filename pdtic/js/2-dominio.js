@@ -251,7 +251,7 @@ const nextMeta = () => 'M' + String(Math.max(0, ...all('meta').map(m => parseInt
 async function criarMeta(base) { const id = nid(), codigo = nextMeta(); S.focus = {id: `f-meta-${id}-descricao`, t: Date.now()}; await put('meta', id, {codigo, descricao: '', indicador: '', alvo: '', prazo: '', necs: [], ...base}); return [id, codigo]; }
 async function criarAcao(metaId, base, n, mcod) { const m = S.c.meta.get(metaId) || {}; n = n || all('acao').filter(a => a.meta === metaId).length + 1; const id = nid(); await put('acao', id, {codigo: `${mcod || m.codigo || 'M'}.${n}`, meta: metaId, descricao: '', tipo: 'projeto', resp: '', inicio: '', fim: '', horas: '', ...base}); return id; }
 const P_META = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro, seguindo o Guia de PDTIC do SISP. Para cada necessidade, proponha uma meta mensurável e de 1 a 3 ações para alcançá-la. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"propostas":[{"id":"id da necessidade","meta":{"descricao":"até 25 palavras","indicador":"até 15 palavras","alvo":"valor-alvo curto","prazo":"AAAA-MM-DD"},"acoes":[{"descricao":"até 20 palavras","tipo":"projeto|contratacao|aquisicao|capacitacao|sustentacao|outra","horas":0}]}]}. O prazo deve ficar dentro da vigência informada. Estime as horas de trabalho da equipe de TIC quando fizer sentido; caso contrário, use 0. Não invente fatos; escreva em português do Brasil. Dados: ';
-const P_SEC = 'Você redige a minuta do PDTIC de um órgão público brasileiro, seguindo o Modelo de Referência do Guia de PDTIC do SISP. Escreva a seção indicada em 2 a 4 parágrafos curtos, em linguagem administrativa clara, sem título, sem listas e sem markdown. Use apenas os dados fornecidos: não invente números, nomes, datas ou normas. Responda somente com o texto da seção. Dados: ';
+const P_SEC = 'Você redige a minuta do PDTIC de um órgão público brasileiro, seguindo o Modelo de Referência do Guia de PDTIC do SISP. Escreva a seção indicada em 2 a 4 parágrafos curtos, em linguagem administrativa clara, sem título, sem listas e sem markdown. Use apenas os dados fornecidos: não invente números, nomes, datas ou normas. Responda somente com o texto da seção, entre as marcas indicadas no fim do pedido. Dados: ';
 // ===== Preparação (1.1 a 1.8) =====
 const PAPEL = {coord: 'Coordenação', subst: 'Coordenação substituta', tic: 'Integrante da TIC', area: 'Representante de unidade', apoio: 'Apoio técnico', patrocinador: 'Patrocínio'};
 const TIPO_DOC = {lei: 'Lei', decreto: 'Decreto', portaria: 'Portaria ou instrução normativa', plano: 'Plano ou estratégia', guia: 'Guia ou manual', outro: 'Outro'};
@@ -460,7 +460,112 @@ const unMatch = s => unids().find(u => norm(u) === norm(s)) || cut(s, 120);
 const P_NEC = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro, seguindo o Guia de PDTIC do SISP. Analise a necessidade de TIC e responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"tipo":"informacao|servico|infraestrutura|contratacao|pessoal","motivoTipo":"até 25 palavras","titulo":"título claro de até 12 palavras","objetivos":[{"id":"id de um objetivo da lista","justificativa":"até 25 palavras"}],"derivadas":[{"titulo":"até 12 palavras","tipo":"um dos tipos","motivo":"até 20 palavras"}]}. Tipos: informacao = dados, relatórios ou painéis para decidir ou executar processos; servico = sistema ou serviço de TIC novo ou evoluído; infraestrutura = equipamentos, rede, nuvem, armazenamento ou ambientes; contratacao = contrato de produto ou serviço de TIC; pessoal = pessoas, perfis ou capacitação. Regras: no máximo 3 objetivos, só da lista e só com relação clara; no máximo 3 derivadas, apenas as que a necessidade exige para ser atendida; não invente fatos; escreva em português do Brasil. Dados: ';
 const P_AL = 'Você apoia a equipe que elabora o PDTIC de um órgão público brasileiro. Para cada necessidade, indique de 1 a 3 objetivos estratégicos da lista com relação clara e uma justificativa curta. Responda somente com um objeto JSON válido, sem texto antes ou depois, no formato {"sugestoes":[{"id":"id da necessidade","objetivos":[{"id":"id do objetivo","justificativa":"até 25 palavras"}]}]}. Use apenas ids fornecidos; se nenhum objetivo tiver relação clara, devolva a lista vazia. Escreva em português do Brasil. Dados: ';
 const objList = () => objs().map(o => ({id: o.id, codigo: o.codigo, descricao: o.descricao, origem: o.origem}));
-async function askJSON(prompt) { const r = await S.ai(prompt, {modelTier: 'default'}); const t = String((r && r.text) || ''), a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw {code: 'formato'}; return JSON.parse(t.slice(a, b + 1)); }
+// Pedido à IA: o formato vem no início (no próprio prompt), um exemplo e o lembrete do formato vêm no fim, depois dos dados,
+// porque ferramentas de chat tendem a esquecer instruções que ficam antes de um bloco longo de dados.
+const IA_MAX = 3;
+const IA_EX = {
+  meta: '{"propostas":[{"id":"k3x9q","meta":{"descricao":"Receber pela internet todas as solicitações de agendamento","indicador":"Solicitações recebidas pelo sistema","alvo":"100%","prazo":"2028-12-31"},"acoes":[{"descricao":"Contratar o sistema de agendamento","tipo":"contratacao","horas":120},{"descricao":"Implantar e treinar as unidades","tipo":"projeto","horas":200}]}]}',
+  imp: '{"itens":[{"codigo":"M01","descricao":"Ampliar a oferta de serviços digitais","tipo":"meta","meta":"","situacao":"parcial","execucao":"60","justificativa":""},{"codigo":"M01.1","descricao":"Contratar a plataforma de serviços","tipo":"acao","meta":"M01","situacao":"concluída","execucao":"100","justificativa":""}]}',
+  nec: '{"tipo":"servico","motivoTipo":"Pede um sistema novo para a unidade","titulo":"Sistema de agendamento de salas","objetivos":[{"id":"o7p2w","justificativa":"Leva o atendimento para a internet"}],"derivadas":[]}',
+  al: '{"sugestoes":[{"id":"k3x9q","objetivos":[{"id":"o7p2w","justificativa":"Leva o atendimento para a internet"}]},{"id":"m5t1z","objetivos":[]}]}'
+};
+const IA_FIM_JSON = 'Responda somente com o objeto JSON no formato indicado no início, sem comentários e sem texto antes ou depois. Use apenas os ids que aparecem nos dados. Os valores do exemplo são ilustrativos: não os copie.';
+const IA_FIM_TXT = 'Responda somente com o texto da seção, entre uma linha com <<<INÍCIO>>> e uma linha com <<<FIM>>>, sem comentários antes ou depois.';
+const pedidoIA = (P, dados, k) => `${P}${dados}\n\n${k === 'sec' ? IA_FIM_TXT : `Exemplo de resposta no formato certo (valores ilustrativos):\n${IA_EX[k]}\n\n${IA_FIM_JSON}`}`;
+const pedidoCorrecao = (erros, k) => `Sua resposta anterior não seguiu o formato pedido:\n- ${erros.slice(0, 15).join('\n- ')}${erros.length > 15 ? `\n- e mais ${erros.length - 15} problemas` : ''}\n\nReenvie a resposta completa, já corrigida. ${k === 'sec' ? IA_FIM_TXT : IA_FIM_JSON}`;
+function jsonDaResposta(t) {
+  const s = String(t || '').replace(/```(?:json)?/gi, ''), a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) throw {code: 'formato', erros: ['A resposta não traz um objeto JSON (o trecho entre { e }).']};
+  const j = s.slice(a, b + 1);
+  try { return JSON.parse(j); } catch (e) {
+    try { return JSON.parse(j.replace(/[“”]/g, '"')); } catch (e2) { throw {code: 'formato', erros: ['O JSON da resposta está mal formado (' + cut(e.message, 120) + ').']}; }
+  }
+}
+function textoDaResposta(t) {
+  const s = String(t || ''), m = s.match(/<<<\s*IN[IÍ]CIO\s*>>>([\s\S]*?)(?:<<<\s*FIM\s*>>>|$)/i);
+  return (m ? m[1] : s).trim();
+}
+const dataIA = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(Date.parse(s));
+const listaIA = (v, k) => Array.isArray(v && v[k]) ? v[k] : null;
+// Conferência do conteúdo: cada problema vira uma frase que a própria IA entende no pedido de correção.
+const IA_CONF = {
+  meta(v, x) {
+    const L = listaIA(v, 'propostas'); if (!L) return ['Falta a lista "propostas".'];
+    const E = [];
+    L.forEach((p, i) => {
+      const q = `propostas[${i}]`, m = (p && p.meta) || {}, A = Array.isArray(p && p.acoes) ? p.acoes : [];
+      if (!p || !x.ids.has(p.id)) E.push(`${q}: o id "${p && p.id}" não é de nenhuma necessidade enviada.`);
+      if (!String(m.descricao || '').trim()) E.push(`${q}: falta a descrição da meta.`);
+      if (!dataIA(m.prazo)) E.push(`${q}: o prazo "${m.prazo || ''}" não está no formato AAAA-MM-DD.`);
+      else if ((x.inicio && m.prazo < x.inicio) || (x.fim && m.prazo > x.fim)) E.push(`${q}: o prazo ${m.prazo} fica fora da vigência (${x.inicio} a ${x.fim}).`);
+      if (!A.length || A.length > 3) E.push(`${q}: são esperadas de 1 a 3 ações (vieram ${A.length}).`);
+      A.forEach((a, j) => { if (!a || !String(a.descricao || '').trim()) E.push(`${q}.acoes[${j}]: falta a descrição.`); if (!a || !TIPO_ACAO[a.tipo]) E.push(`${q}.acoes[${j}]: o tipo "${a && a.tipo}" não é um dos permitidos (${Object.keys(TIPO_ACAO).join(', ')}).`); });
+    });
+    return E;
+  },
+  imp(v) {
+    const L = listaIA(v, 'itens'); if (!L) return ['Falta a lista "itens".'];
+    const E = [], SIT = ['concluída', 'parcial', 'não iniciada', 'cancelada', ''];
+    L.forEach((it, i) => {
+      if (!it || !String(it.descricao || '').trim()) E.push(`itens[${i}]: falta a descrição.`);
+      if (it && !['meta', 'acao'].includes(it.tipo)) E.push(`itens[${i}]: o tipo "${it.tipo}" deve ser meta ou acao.`);
+      if (it && !SIT.includes(String(it.situacao ?? ''))) E.push(`itens[${i}]: a situação "${it.situacao}" deve ser concluída, parcial, não iniciada, cancelada ou vazia.`);
+    });
+    return E;
+  },
+  nec(v, x) {
+    const E = [];
+    if (!v || !TIPOS[v.tipo]) E.push(`o tipo "${v && v.tipo}" não é um dos permitidos (${Object.keys(TIPOS).join(', ')}).`);
+    if (!String((v && v.titulo) || '').trim()) E.push('falta o título.');
+    const O = Array.isArray(v && v.objetivos) ? v.objetivos : [], D = Array.isArray(v && v.derivadas) ? v.derivadas : [];
+    if (O.length > 3) E.push(`são no máximo 3 objetivos (vieram ${O.length}).`);
+    O.forEach((o, i) => { if (!o || !x.objs.has(o.id)) E.push(`objetivos[${i}]: o id "${o && o.id}" não está na lista de objetivos enviada.`); });
+    if (D.length > 3) E.push(`são no máximo 3 derivadas (vieram ${D.length}).`);
+    D.forEach((d, i) => { if (!d || !TIPOS[d.tipo]) E.push(`derivadas[${i}]: o tipo "${d && d.tipo}" não é um dos permitidos.`); });
+    return E;
+  },
+  al(v, x) {
+    const L = listaIA(v, 'sugestoes'); if (!L) return ['Falta a lista "sugestoes".'];
+    const E = [];
+    L.forEach((g, i) => {
+      if (!g || !x.ids.has(g.id)) E.push(`sugestoes[${i}]: o id "${g && g.id}" não é de nenhuma necessidade enviada.`);
+      const O = Array.isArray(g && g.objetivos) ? g.objetivos : [];
+      if (O.length > 3) E.push(`sugestoes[${i}]: são no máximo 3 objetivos (vieram ${O.length}).`);
+      O.forEach((o, j) => { if (!o || !x.objs.has(o.id)) E.push(`sugestoes[${i}].objetivos[${j}]: o id "${o && o.id}" não está na lista de objetivos enviada.`); });
+    });
+    return E;
+  }
+};
+// Pergunta, confere e, se a resposta não conferir, pede a correção (até IA_MAX tentativas). Depois da última,
+// devolve o que veio: as telas aproveitam só os itens que conferem. A IA por copiar e colar recebe também o
+// pedido de correção curto, para colar na mesma conversa da ferramenta.
+async function perguntarIA(k, P, dados, ctx = {}, o = {}) {
+  const pedido = pedidoIA(P, dados, k);
+  let anterior = '', erros = [], curto = '';
+  for (let n = 1; n <= IA_MAX; n++) {
+    const prompt = n === 1 ? pedido : `${pedido}\n\nSua resposta anterior foi:\n${cut(anterior, 20000)}\n\n${curto}`;
+    const r = await S.ai(prompt, {modelTier: 'default', curto, erros, tentativa: n, titulo: o.titulo || ''});
+    anterior = String((r && r.text) || '');
+    try {
+      if (k === 'sec') { const t = textoDaResposta(anterior); if (t) return t; throw {code: 'vazio', erros: ['A resposta veio vazia.']}; }
+      const v = jsonDaResposta(anterior);
+      erros = IA_CONF[k](v, ctx);
+      if (!erros.length || n === IA_MAX) return v;
+    } catch (e) { if (!e || !e.erros || n === IA_MAX) throw e; erros = e.erros; }
+    curto = pedidoCorrecao(erros, k);
+  }
+}
+// Texto longo dividido em partes, nos limites de parágrafo, para caber numa mensagem das ferramentas de chat.
+function partesIA(t, max = 15000) {
+  const P = [], B = String(t || '').split(/\n{2,}/); let atual = '';
+  for (const b of B) {
+    if (atual && (atual.length + b.length + 2) > max) { P.push(atual); atual = ''; }
+    if (b.length > max) { for (let i = 0; i < b.length; i += max) P.push(b.slice(i, i + max)); continue; }
+    atual = atual ? atual + '\n\n' + b : b;
+  }
+  if (atual) P.push(atual);
+  return P;
+}
 const rgtDe = v => { const x = norm(v); return /transf/.test(x) ? 'transform' : /grow/.test(x) ? 'grow' : /run/.test(x) ? 'run' : ''; };
 const nextInic = () => 'I-' + String(Math.max(0, ...all('inic').map(i => /^I-\d+$/.test(i.codigo || '') ? +i.codigo.slice(2) : 0)) + 1).padStart(2, '0');
 async function inicAdd(base) { const id = nid(); S.focus = {id: `f-inic-${id}-titulo`, t: Date.now()}; await put('inic', id, {codigo: nextInic(), titulo: '', escopo: '', resp: '', gerente: '', rgt: '', necs: [], ...base}); return id; }

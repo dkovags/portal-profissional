@@ -23,7 +23,7 @@ PACT.aiMeta = async () => {
   const c = cfg(), L = atender().filter(n => !metasDe(n.id).length).slice(0, 8); if (!L.length) return;
   S.busy.meta = true; render();
   try {
-    const v = await askJSON(P_META + JSON.stringify({vigencia: {inicio: c.inicio || '', fim: c.fim || ''}, necessidades: L.map(n => ({id: n.id, codigo: n.codigo, titulo: n.titulo, descricao: n.descricao || '', tipo: n.tipo || ''}))}));
+    const v = await perguntarIA('meta', P_META, JSON.stringify({vigencia: {inicio: c.inicio || '', fim: c.fim || ''}, necessidades: L.map(n => ({id: n.id, codigo: n.codigo, titulo: n.titulo, descricao: n.descricao || '', tipo: n.tipo || ''}))}), {ids: new Set(L.map(n => n.id)), inicio: c.inicio || '', fim: c.fim || ''}, {titulo: 'Sugerir metas e ações'});
     const ok = new Set(L.map(n => n.id)), dOk = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? x : '';
     S.aiMeta = (v.propostas || []).filter(p => p && ok.has(p.id) && p.meta).slice(0, 8).map(p => ({id: p.id, meta: {descricao: cut(p.meta.descricao, 300), indicador: cut(p.meta.indicador, 200), alvo: cut(p.meta.alvo, 100), prazo: dOk(p.meta.prazo)}, acoes: (p.acoes || []).filter(a => a && a.descricao).slice(0, 3).map(a => ({descricao: cut(a.descricao, 300), tipo: TIPO_ACAO[a.tipo] ? a.tipo : 'outra', horas: Math.max(0, Math.round(+a.horas || 0)) || ''}))}));
   } catch (e) { aiErr(e); } finally { S.busy.meta = false; render(); }
@@ -38,8 +38,8 @@ PACT.secIA = async b => {
   const s = b.dataset.s, sec = SECS.find(x => x[0] === s); if (!sec) return;
   S.busy['s_' + s] = true; render();
   try {
-    const c = cfg(), r = await S.ai(P_SEC + JSON.stringify({secao: sec[1], orgao: c.orgao || '', ciclo: c.ciclo || '', vigencia: [c.inicio || '', c.fim || ''], unidades: unids(), missaoTIC: (S.d.tic || {}).missao || '', necessidadesAtendidas: atender().slice(0, 30).map(n => n.titulo), metas: metas().slice(0, 20).map(m => m.descricao), totalNecessidades: ativas().length, textoAtual: minuta()['s_' + s] || ''}), {modelTier: 'default'});
-    const t = cut(String((r && r.text) || '').replace(/[#*_`>]/g, '').replace(/\u2014/g, '–'), 6000);
+    const c = cfg(), r = await perguntarIA('sec', P_SEC, JSON.stringify({secao: sec[1], orgao: c.orgao || '', ciclo: c.ciclo || '', vigencia: [c.inicio || '', c.fim || ''], unidades: unids(), missaoTIC: (S.d.tic || {}).missao || '', necessidadesAtendidas: atender().slice(0, 30).map(n => n.titulo), metas: metas().slice(0, 20).map(m => m.descricao), totalNecessidades: ativas().length, textoAtual: minuta()['s_' + s] || ''}), {}, {titulo: 'Redigir a seção ' + sec[1]});
+    const t = cut(String(r || '').replace(/[#*_`>]/g, '').replace(/\u2014/g, '–'), 6000);
     if (!t) throw {code: 'vazio'};
     await updD('minuta', {['s_' + s]: t, ['ia_' + s]: true});
     toast('Rascunho da IA inserido; revise e marque como revisado');
@@ -235,7 +235,9 @@ PACT.impIA = async () => {
   const t = (($('#imp-txt') || {}).value || '').trim(); if (t.length < 40) { toast('Cole o texto do PDTIC anterior no campo'); return; }
   S.busy.imp = true; render();
   try {
-    const v = await askJSON(P_IMP + cut(t, 60000)), it = (v.itens || []).filter(x => x && x.descricao).slice(0, 500);
+    const partes = partesIA(cut(t, 120000)), it = [];
+    for (const [i, parte] of partes.entries()) { const v = await perguntarIA('imp', P_IMP, parte, {}, {titulo: partes.length > 1 ? `Ler o PDTIC anterior (parte ${i + 1} de ${partes.length})` : 'Ler o PDTIC anterior'}); it.push(...(v.itens || []).filter(x => x && x.descricao)); }
+    it.splice(500);
     if (!it.length) { toast('A IA não encontrou metas ou ações no texto'); return; }
     const head = ['Código', 'Meta ou ação', 'Tipo', 'Meta a que pertence', 'Situação', 'Execução (%)', 'Justificativa'];
     S.imp = {head, body: it.map(x => [x.codigo, x.descricao, x.tipo, x.meta, x.situacao, x.execucao, x.justificativa].map(y => cut(String(y ?? ''), 600))), map: {codigo: 0, descricao: 1, tipo: 2, meta: 3, status: 4, execucao: 5, justificativa: 6}, st: {}, modo: 'acrescentar'};
@@ -283,7 +285,7 @@ const armKey = b => [b.dataset.a, b.dataset.id || '', b.dataset.col || '', b.dat
 function arm(b) { const k = armKey(b); if (S.armed && S.armed.k === k && Date.now() - S.armed.t < 4000) { S.armed = null; return true; } S.armed = {k, t: Date.now()}; b.textContent = b.dataset.c || 'Confirmar?'; setTimeout(() => { if (S.armed && S.armed.k === k) { S.armed = null; render(); } }, 4000); return false; }
 function reArm() { if (!S.armed || Date.now() - S.armed.t >= 4000) return; for (const b of document.querySelectorAll('[data-a][data-c]')) if (armKey(b) === S.armed.k) b.textContent = b.dataset.c || 'Confirmar?'; }
 
-function aiErr(e) { const c = e && e.code; if (c === 'not_granted') { S.ai = null; toast('IA não autorizada'); } else if (c === 'rate_limited') toast('A IA está ocupada; tente de novo em instantes'); else toast('A IA não respondeu como esperado' + (c ? ` (${c})` : '')); }
+function aiErr(e) { const c = e && e.code; if (c === 'cancelado') return; if (e && e.erros && e.erros.length) { toast('A resposta da IA continuou fora do formato: ' + e.erros[0]); return; } if (c === 'not_granted') { S.ai = null; toast('IA não autorizada'); } else if (c === 'rate_limited') toast('A IA está ocupada; tente de novo em instantes'); else toast('A IA não respondeu como esperado' + (c ? ` (${c})` : '')); }
 
 const ACT = {}, CH = {};
 async function inicSet(nec, iid) {
@@ -675,7 +677,7 @@ ACT.aiNec = async () => {
   const d = S.m.d; if (!(d.titulo || d.descricao || d.problema)) { toast('Escreva o título ou a descrição antes'); return; }
   S.busy.ai = true; renderModal();
   try {
-    const v = await askJSON(P_NEC + JSON.stringify({necessidade: {titulo: d.titulo || '', descricao: d.descricao || '', problema: d.problema || '', unidade: d.unidade || ''}, objetivos: objList()})), om = objMap();
+    const v = await perguntarIA('nec', P_NEC, JSON.stringify({necessidade: {titulo: d.titulo || '', descricao: d.descricao || '', problema: d.problema || '', unidade: d.unidade || ''}, objetivos: objList()}), {objs: new Set(objList().map(o => o.id))}, {titulo: 'Analisar a necessidade'}), om = objMap();
     if (S.m) S.m.sug = {tipo: TIPOS[v.tipo] ? v.tipo : '', motivoTipo: cut(v.motivoTipo, 200), titulo: cut(v.titulo, 160), objetivos: (v.objetivos || []).filter(x => x && om.has(x.id)).slice(0, 3).map(x => ({o: x.id, j: cut(x.justificativa, 240)})), derivadas: (v.derivadas || []).slice(0, 3).map(x => ({titulo: cut(x && x.titulo, 160), tipo: x && TIPOS[x.tipo] ? x.tipo : '', motivo: cut(x && x.motivo, 200)})).filter(x => x.titulo), used: {}};
   } catch (e) { aiErr(e); } finally { S.busy.ai = false; if (S.m) renderModal(); }
 };
@@ -701,7 +703,7 @@ ACT.alF = b => { S.f.al = b.dataset.v; render(); };
 ACT.aiAl = async () => {
   const pendL = ativas().filter(n => !(n.alin || []).length).slice(0, 12); if (!pendL.length) return;
   S.busy.al = true; render();
-  try { const v = await askJSON(P_AL + JSON.stringify({necessidades: pendL.map(n => ({id: n.id, codigo: n.codigo, titulo: n.titulo, descricao: n.descricao || '', problema: n.problema || ''})), objetivos: objList()})), om = objMap(); (v.sugestoes || []).forEach(s => { if (s && S.c.nec.has(s.id)) S.aiAl[s.id] = (s.objetivos || []).filter(x => x && om.has(x.id)).slice(0, 3).map(x => ({o: x.id, j: cut(x.justificativa, 240)})); }); toast('Sugestões prontas: aceite as que fizerem sentido'); }
+  try { const v = await perguntarIA('al', P_AL, JSON.stringify({necessidades: pendL.map(n => ({id: n.id, codigo: n.codigo, titulo: n.titulo, descricao: n.descricao || '', problema: n.problema || ''})), objetivos: objList()}), {ids: new Set(pendL.map(n => n.id)), objs: new Set(objList().map(o => o.id))}, {titulo: 'Sugerir alinhamentos'}), om = objMap(); (v.sugestoes || []).forEach(s => { if (s && S.c.nec.has(s.id)) S.aiAl[s.id] = (s.objetivos || []).filter(x => x && om.has(x.id)).slice(0, 3).map(x => ({o: x.id, j: cut(x.justificativa, 240)})); }); toast('Sugestões prontas: aceite as que fizerem sentido'); }
   catch (e) { aiErr(e); } finally { S.busy.al = false; render(); }
 };
 ACT.deliberar = async b => {
@@ -780,6 +782,27 @@ function subscribe(tmo) {
   COLS.forEach(c => db.collection(c).onSnapshot(s => { S.c[c] = new Map(s.docs.map(d => [d.id, d.data()])); ok(s); schedule(); }, bad));
   Object.entries(DOCS).forEach(([k, p]) => db.doc(p).onSnapshot(s => { S.d[k] = s.exists ? s.data() : null; ok(s); schedule(); }, bad));
 }
+// IA por copiar e colar: o pedido vai para uma ferramenta de IA autorizada pelo órgão, fora do sistema, e a resposta
+// volta colada. É outro provedor da mesma porta S.ai: telas e regras não sabem qual está ligado.
+function iaManual(pedido, o = {}) {
+  return new Promise((res, rej) => { S.iam = {pedido, curto: o.curto || '', erros: o.erros || [], tentativa: o.tentativa || 1, titulo: o.titulo || '', res, rej}; renderIAM(); });
+}
+iaManual.manual = true;
+function renderIAM() {
+  let el = $('#iam'); if (!S.iam) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'iam'; document.body.appendChild(el); }
+  el.innerHTML = iamHTML(S.iam); const t = el.querySelector('#iam-ped'); if (t) t.scrollTop = 0;
+}
+ACT.iamCopiar = async () => {
+  const m = S.iam; if (!m) return;
+  try { await navigator.clipboard.writeText(m.tentativa > 1 ? m.curto : m.pedido); toast('Pedido copiado: cole na ferramenta de IA'); }
+  catch (e) { const t = $('#iam-ped'); if (t) { t.focus(); t.select(); toast('Pedido selecionado: use Ctrl+C para copiar'); } }
+};
+ACT.iamUsar = () => { const m = S.iam, t = (($('#iam-resp') || {}).value || '').trim(); if (!m) return; if (!t) { toast('Cole a resposta da ferramenta de IA no campo'); return; } S.iam = null; renderIAM(); m.res({text: t}); };
+ACT.iamCancelar = () => { const m = S.iam; if (!m) return; S.iam = null; renderIAM(); m.rej({code: 'cancelado'}); };
+// porta da IA: o provedor da plataforma, se houver; senão, o modo copiar e colar, quando ligado na Configuração
+let aiProv = null;
+Object.defineProperty(S, 'ai', {configurable: true, enumerable: true, get: () => aiProv || (cfg().ia === 'manual' ? iaManual : null), set: v => { aiProv = v || null; }});
 addEventListener('hashchange', route);
 route();
 const tmo = setTimeout(() => { if (S.mode === 'conectando') { S.mode = 'lento'; render(); } }, 10000);
