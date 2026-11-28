@@ -202,3 +202,6 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 /* dependências entre ações */
 .dep { margin-top: 4px; min-width: 16em; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .dep select { width: auto; max-width: 16em; font-size: .85em; padding: 2px 4px; }
+
+/* caminho crítico no cronograma */
+.gantt td.gc.on.crit { background: #c0392b; }

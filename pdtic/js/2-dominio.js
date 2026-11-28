@@ -235,6 +235,7 @@ function checks3() {
     {c: 'V12', t: 'Risco alto sem resposta, responsável ou plano de contingência', sev: 'b', n: R.filter(r => nivel(r) >= 15 && (!r.resposta || !String(r.resp || '').trim() || !String(r.plano || '').trim())).length, go: 'riscos'},
     {c: 'V13', t: 'Ação de contratação sem item do PCA', sev: 'a', n: AC.filter(a => a.tipo === 'contratacao' && !String(a.pca || '').trim() && !all('pnac').some(p => p.acao === a.id)).length, go: 'orcamento'},
     {c: 'V38', t: 'Ação começa antes do término da ação de que depende, ou dependência circular', sev: 'a', n: depProblemas().length, go: 'cronoacoes'},
+    {c: 'V39', t: 'Meta cujo caminho crítico termina depois do prazo da meta (folga negativa)', sev: 'a', n: caminhos().filter(x => x.folga < 0).length, go: 'cronoacoes'},
     {c: 'V37', t: 'Contribuição à minuta ainda sem tratamento', sev: 'a', n: comPend().length, go: 'contribuicoes'},
     {c: 'V15', t: 'Seção obrigatória da minuta sem texto', sev: 'b', n: SECS.filter(s => s[4] && !secOk(s[0])).length, go: 'minuta'},
     {c: 'V16', t: 'Texto gerado por IA ainda não revisado', sev: 'b', n: SECS.filter(s => mn['ia_' + s[0]]).length, go: 'minuta'},
@@ -1027,3 +1028,41 @@ function execResumo() {
   const k = acompKpi(), AC = k.AC;
   return {n: AC.length, conc: k.conc, atr: k.atr, pct: AC.length ? Math.round(AC.reduce((s, a) => s + exPct(a), 0) / AC.length) : 0, exe: k.exe, pla: k.pla};
 }
+
+// ===== Caminho crítico e folga (3.3 e 4.2) =====
+// Para cada ação, o término mais tarde possível sem atrasar a meta: o prazo da meta (ou, sem prazo, o término
+// da última ação da meta) e, se outras ações dependem dela, o dia anterior ao início mais tarde dessas ações.
+// Folga = dias entre o término previsto e esse término mais tarde. Ação crítica: folga de 0 dia ou menos; um dia
+// de atraso nela atrasa a meta. Folga negativa: com as datas atuais, a meta já termina depois do prazo.
+// Ações canceladas e concluídas não entram (as concluídas não atrasam mais nada).
+const FOLGA_CURTA = 15;
+const difDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const cpmAtiva = a => a.inicio && a.fim && a.fim >= a.inicio && !['cancelada', 'concluida'].includes(exOf(a.id).status);
+function folgas(AC = acoes()) {
+  const A = AC.filter(cpmAtiva), M = new Map(A.map(a => [a.id, a])), mm = new Map(all('meta').map(m => [m.id, m])), c = cfg();
+  const suc = new Map(A.map(a => [a.id, []])); for (const a of A) for (const p of depIds(a)) if (suc.has(p)) suc.get(p).push(a.id);
+  const ultima = new Map(); for (const a of AC) if (a.fim && (!ultima.has(a.meta) || a.fim > ultima.get(a.meta))) ultima.set(a.meta, a.fim);
+  const limite = a => (mm.get(a.meta) || {}).prazo || ultima.get(a.meta) || c.fim || a.fim;
+  const LF = new Map(), aberto = new Set();
+  const lf = id => {
+    if (LF.has(id)) return LF.get(id); if (aberto.has(id)) return null; aberto.add(id);
+    const a = M.get(id); let v = limite(a);
+    for (const s of suc.get(id)) { const l = lf(s); if (l == null) continue; const b = M.get(s), x = addDias(l, -diasEntre(b.inicio, b.fim)); if (x < v) v = x; }
+    aberto.delete(id); LF.set(id, v); return v;
+  };
+  const out = new Map(); for (const a of A) { const l = lf(a.id); if (l != null) out.set(a.id, {lf: l, folga: difDias(a.fim, l)}); }
+  return out;
+}
+// por meta: folga mínima, ações críticas (em ordem de início) e ações com folga curta
+function caminhos(AC = acoes(), F = folgas(AC)) {
+  return metas().map(m => {
+    const A = AC.filter(a => a.meta === m.id && F.has(a.id)); if (!A.length) return null;
+    const fm = Math.min(...A.map(a => F.get(a.id).folga));
+    // a cadeia crítica inclui predecessoras de outras metas com a mesma folga
+    // críticas: sem folga ou além do prazo; se toda a meta tem folga, a cadeia de menor folga
+    const lim = Math.max(0, fm), cad = new Map(); const sobe = a => { if (cad.has(a.id)) return; cad.set(a.id, a); for (const p of depsDe(a)) if (F.has(p.id) && F.get(p.id).folga <= lim) sobe(p); };
+    A.filter(a => F.get(a.id).folga <= lim).forEach(sobe);
+    return {m, folga: fm, criticas: [...cad.values()].sort((x, y) => x.inicio.localeCompare(y.inicio)), curtas: A.filter(a => { const f = F.get(a.id).folga; return f > lim && f <= FOLGA_CURTA; })};
+  }).filter(Boolean);
+}
+const folgaTxt = f => f < 0 ? `${-f} ${f === -1 ? 'dia' : 'dias'} além do prazo` : f === 0 ? 'sem folga' : `folga de ${f} ${f === 1 ? 'dia' : 'dias'}`;
