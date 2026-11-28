@@ -264,12 +264,11 @@ document.addEventListener('submit', async e => {
   try { await window.PDTIC_ADMIN.upsert({email, nome: cut(E.nome.value.trim(), 120), papel: E.papel.value, unidade: E.unidade.value, ativo: true}); toast(`${email} autorizado`); f.reset(); } catch (err) { fail(err); }
   S.usr = null; render();
 });
-function modeTxt() { return {conectando: 'Conectando…', live: 'Compartilhado ao vivo', lento: 'Dados sem resposta; podem estar desatualizados', local: 'Modo local: dados guardados neste navegador', memoria: 'Modo local: dados só nesta aba', erro: 'Conexão encerrada; recarregue a página'}[S.mode] || ''; }
 function render() { const t0 = performance.now(); try { renderTela(); } finally { const ms = Math.round(performance.now() - t0); if (ms > 800) obs('desempenho', 'Tela lenta', {tela: S.view, ms}); } }
 function renderTela() {
   S.k = null;
   const c = cfg();
-  $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC · MVP${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
+  $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
   $('#route').innerHTML = routeHTML();
   let h; try { h = (VIEWS[S.view] || vPainel)(); } catch (e) { console.error(e); h = `<p class="banner er">Erro ao montar a tela: ${esc(e.message)}</p>`; }
   $('#view').innerHTML = inst(h); pdfBotoes($('#view')); $('#route').innerHTML = inst($('#route').innerHTML); reArm();
@@ -284,7 +283,7 @@ const armKey = b => [b.dataset.a, b.dataset.id || '', b.dataset.col || '', b.dat
 function arm(b) { const k = armKey(b); if (S.armed && S.armed.k === k && Date.now() - S.armed.t < 4000) { S.armed = null; return true; } S.armed = {k, t: Date.now()}; b.textContent = b.dataset.c || 'Confirmar?'; setTimeout(() => { if (S.armed && S.armed.k === k) { S.armed = null; render(); } }, 4000); return false; }
 function reArm() { if (!S.armed || Date.now() - S.armed.t >= 4000) return; for (const b of document.querySelectorAll('[data-a][data-c]')) if (armKey(b) === S.armed.k) b.textContent = b.dataset.c || 'Confirmar?'; }
 
-function aiErr(e) { const c = e && e.code; if (c === 'not_granted') { S.ai = null; toast('IA não autorizada nesta visualização'); } else if (c === 'rate_limited') toast('A IA está ocupada; tente de novo em instantes'); else toast('A IA não respondeu como esperado' + (c ? ` (${c})` : '')); }
+function aiErr(e) { const c = e && e.code; if (c === 'not_granted') { S.ai = null; toast('IA não autorizada'); } else if (c === 'rate_limited') toast('A IA está ocupada; tente de novo em instantes'); else toast('A IA não respondeu como esperado' + (c ? ` (${c})` : '')); }
 
 const ACT = {}, CH = {};
 async function inicSet(nec, iid) {
