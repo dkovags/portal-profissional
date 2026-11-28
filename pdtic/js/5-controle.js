@@ -554,6 +554,22 @@ PACT.comPrint = () => imprimir(inst(comMatrizHTML()), 'Matriz de tratamento das 
 PACT.pagPrev = () => { S.pagPrev = !S.pagPrev; render(); };
 PACT.pacoteZip = () => { if (!(S.d.pub || {}).data) toast('Atenção: o ato de publicação ainda não foi registrado; a página sai como documento em elaboração'); return save(`${fnm('publicacao ' + cicloS())}.zip`, pacotePublicacao()); };
 PACT.dadosCsv = () => { const D = dadosAbertos(); if (!D.length) return; return save(`${fnm('dados abertos ' + cicloS())}.zip`, zipStore(D.map(d => ({name: `${d.id}.csv`, data: csvDe(d)})), 'application/zip')); };
+PACT.audRestNao = () => { S.aud.conf = null; render(); };
+PACT.audRest = async b => {
+  const A = S.aud, id = +b.dataset.id, r = (A.rows || []).find(x => x.id === id); if (!r || !restauravel(r.path)) return;
+  if (A.conf !== id) { A.conf = id; render(); return; }
+  A.conf = null; const v = A.f.path ? versaoApos(r.path, A.rows, id) : {...(r.antes || {})}, k = docDeCaminho(r.path), [c, rid] = r.path.split('/');
+  if (k) await putD(k, v || {}); else if (v) await put(c, rid, v); else await del(c, rid);
+  toast(v ? 'Registro restaurado; a restauração também fica na trilha' : 'Registro excluído novamente'); A.rows = null; render();
+};
+PCH.indAuto = el => { const m = {...((S.d.acomp || {}).indAuto || {}), [el.dataset.id]: el.value}; return updD('acomp', {indAuto: m}); };
+PCH.indPer = el => { S.f.iper = {...(S.f.iper || {}), [el.dataset.id]: el.value.trim()}; render(); };
+PACT.indCalc = async b => {
+  const x = S.c.ind.get(b.dataset.id); if (!x) return; const xi = {...x, id: b.dataset.id}, per = (S.f.iper || {})[xi.id] || perPadrao(), r = indCalc(xi, per); if (!r) return;
+  const ex = indMeds(xi.id).find(m => String(m.periodo || '') === per), obs = `Apuração automática em ${dt(today())}: ${r.memoria}`;
+  if (ex) await upd('indmed', ex.id, {valor: r.valor, obs, auto: true}); else await put('indmed', nid(), {ind: xi.id, periodo: per, valor: r.valor, obs, auto: true});
+  (S.avOpen = S.avOpen || new Set()).add('ind:' + xi.id); toast(`${xi.codigo || 'Indicador'} em ${per}: ${r.valor}`);
+};
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

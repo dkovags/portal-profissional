@@ -839,3 +839,62 @@ function dadosAbertos() {
 const csvCampo = v => { const x = v == null ? '' : String(v); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
 const csvDe = d => [d.campos.map(c => c[0]).join(','), ...d.linhas.map(l => d.campos.map(c => csvCampo(l[c[0]])).join(','))].join('\r\n') + '\r\n';
 
+// ===== Restauração a partir da trilha de auditoria =====
+// A trilha guarda, para cada alteração, os campos que mudaram com os valores de antes e de depois. Partindo do
+// registro atual e desfazendo as alterações mais novas, uma a uma, obtém-se o registro como estava logo depois de
+// qualquer entrada da trilha. Decisões de gate, linhas de base e usuários não são restaurados por aqui.
+const NAO_RESTAURA = ['gate', 'base', 'base1', 'base3', 'usuarios'];
+const restauravel = path => !NAO_RESTAURA.includes(String(path || '').split('/')[0]);
+const docDeCaminho = path => (Object.entries(DOCS).find(([, p]) => p === path) || [])[0];
+const semMeta = d => { if (!d) return null; const o = JSON.parse(JSON.stringify(d)); delete o.id; delete o.upd; return o; };
+function dadoAtual(path) { const k = docDeCaminho(path); if (k) return S.d[k] && Object.keys(S.d[k]).length ? semMeta(S.d[k]) : null; const [c, id] = path.split('/'); const v = S.c[c] && S.c[c].get(id); return v ? semMeta(v) : null; }
+// registro como ficou logo depois da entrada idTrilha; rows: entradas da trilha desse registro, até a mais nova
+function versaoApos(path, rows, idTrilha) {
+  let d = dadoAtual(path);
+  for (const r of rows.filter(x => x.path === path && x.id > idTrilha).sort((a, b) => b.id - a.id)) {
+    if (r.acao === 'criar' || r.acao === 'restaurar') d = null;
+    else if (r.acao === 'excluir' || r.acao === 'remover') d = {...(r.antes || {})};
+    else { d = {...(d || {})}; for (const k of r.campos || []) { if (r.antes && Object.prototype.hasOwnProperty.call(r.antes, k)) d[k] = r.antes[k]; else delete d[k]; } }
+  }
+  return d;
+}
+// diferenças entre o registro atual e uma versão (para conferir antes de restaurar)
+function difVersao(atual, v) {
+  const a = atual || {}, b = v || {}, K = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => k !== 'upd' && k !== 'id').sort();
+  return K.filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => ({k, atual: a[k], versao: b[k]}));
+}
+
+// ===== Apuração automática de indicadores (Acompanhamento) =====
+// Indicadores que o próprio sistema consegue medir com os dados da execução. "Índice de execução do PDTIC" (ITI 05
+// no MPT): itens priorizados concluídos até o fim do período ÷ itens priorizados (ações do plano, ou iniciativas no
+// perfil por iniciativa); canceladas continuam no total. "Participação em eventos técnicos" (ITI 09 no MPT):
+// concluintes de eventos externos do exercício ÷ servidores da TIC, como aproximação.
+const IND_AUTO = {'': 'Manual (valor informado pela equipe)', execucao: 'Automática: execução do PDTIC', eventos: 'Automática: participação em eventos técnicos (aproximação)'};
+const indAutoSug = x => /execu[cç][aã]o do (pdtic|pdti|pdnti|plano)/i.test(x.nome || '') ? 'execucao' : /eventos? t[eé]cnicos?/i.test(x.nome || '') ? 'eventos' : '';
+const indAuto = x => { const m = (S.d.acomp || {}).indAuto || {}; return Object.prototype.hasOwnProperty.call(m, x.id) ? m[x.id] : indAutoSug(x); };
+function fimPeriodo(p) {
+  const s2 = String(p || '').trim(); let m;
+  if ((m = s2.match(/^(\d{4})$/))) return m[1] + '-12-31';
+  if ((m = s2.match(/^(\d{4})\s*-?\s*T([1-4])$/i))) return fimMes(`${m[1]}-${String(m[2] * 3).padStart(2, '0')}`);
+  if ((m = s2.match(/^(\d{4})\s*-?\s*S([12])$/i))) return m[1] + (m[2] === '1' ? '-06-30' : '-12-31');
+  if ((m = s2.match(/^(\d{4})-(\d{2})$/))) return fimMes(s2);
+  return '';
+}
+// período padrão: o ano corrente, limitado aos exercícios da vigência
+const perPadrao = () => { const ys = anos(), y = String(new Date().getFullYear()); return ys.includes(y) ? y : y < ys[0] ? ys[0] : ys[ys.length - 1]; };
+const pctTxt = v => String(Math.round(10 * v) / 10).replace('.', ',') + '%';
+function indCalc(x, periodo) {
+  const tipo = indAuto(x), ate = fimPeriodo(periodo) || today();
+  if (tipo === 'execucao') {
+    const L = rrItems(); if (!L.length) return null;
+    const C = L.filter(i => { const e = exOf(i.id); return e.status === 'concluida' && (!e.fimReal || e.fimReal <= ate); }), can = L.filter(i => exOf(i.id).status === 'cancelada').length;
+    return {valor: pctTxt(100 * C.length / L.length), num: C.length, den: L.length, memoria: `${C.length} de ${L.length} ${modoI() ? 'iniciativas priorizadas' : 'ações do plano'} concluídas até ${dt(ate)}${can ? ` (${can} ${can > 1 ? 'canceladas continuam' : 'cancelada continua'} no total)` : ''}.`};
+  }
+  if (tipo === 'eventos') {
+    const y = String(periodo || '').slice(0, 4) || String(new Date().getFullYear()), sv = servTIC(); if (!sv) return null;
+    const n = capAtivas().filter(c => c.tipo === 'evento' && c.sit === 'concluida' && String(c.ano) === y).reduce((s2, c) => s2 + (+c.conc || 0), 0);
+    return {valor: pctTxt(Math.min(100, 100 * n / sv)), num: n, den: sv, memoria: `${n} concluintes de eventos técnicos externos concluídos em ${y}, sobre ${sv} servidores da TIC. Aproximação: a mesma pessoa pode ter ido a mais de um evento.`};
+  }
+  return null;
+}
+
