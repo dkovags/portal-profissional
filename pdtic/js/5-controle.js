@@ -547,7 +547,10 @@ PCH.comArq = async el => { const f = el.files && el.files[0]; el.value = ''; if 
   const buf = await f.arrayBuffer(), xml = await unzipTxt(buf, 'word/document.xml'); if (!xml) { toast('O arquivo não parece um DOCX'); return; }
   const L = docxContribuicoes(xml, await unzipTxt(buf, 'word/comments.xml')), tem = new Set(all('coment').map(comKey)), rod = S.f.crod || rodadas()[0];
   if (!L.length) { toast('Nenhum comentário ou alteração controlada encontrado no arquivo'); return; }
-  let n = 0, k = all('coment').length; for (const x of L) { if (tem.has(comKey(x))) continue; tem.add(comKey(x)); await put('coment', nid(), {...x, status: 'aberta', rodada: rod, arquivo: f.name, origem: 'docx', ord: ++k}); n++; }
+  let n = 0, k = all('coment').length; const porChave = new Map(all('coment').map(c => [comKey(c), c])); let comp = 0;
+  for (const x of L) { const ant = porChave.get(comKey(x)); if (ant && x.de != null && ant.de == null && !ant.aplicada) { await upd('coment', ant.id, {de: x.de, para: x.para}); comp++; } }
+  if (comp) toast(`${comp} ${comp > 1 ? 'alterações já registradas ficaram prontas' : 'alteração já registrada ficou pronta'} para aplicar com um clique`);
+  for (const x of L) { if (tem.has(comKey(x))) continue; tem.add(comKey(x)); await put('coment', nid(), {...x, status: 'aberta', rodada: rod, arquivo: f.name, origem: 'docx', ord: ++k}); n++; }
   toast(n ? `${n} ${n > 1 ? 'contribuições importadas' : 'contribuição importada'}${L.length > n ? ` (${L.length - n} já registradas)` : ''}` : 'Todas as contribuições do arquivo já estavam registradas');
 } catch (e) { fail(e); } };
 PACT.comDocx = () => save(`${fnm('matriz de contribuicoes ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(comMatrizHTML()), docCab('Matriz de tratamento das contribuições'), false));
@@ -579,6 +582,15 @@ PCH.obsDias = el => { S.obsV.dias = +el.value || 30; S.obsV.rows = null; render(
 PACT.obsRecarregar = () => { S.obsV.rows = null; render(); };
 PACT.obsLimpar = async () => { try { const n = await window.PDTIC_ADMIN.limparEventos(90); toast(`${n} eventos antigos apagados`); S.obsV.rows = null; render(); } catch (e) { fail(e); } };
 PACT.obsCsv = () => { const E = window.PDTIC_ADMIN ? S.obsV.rows || [] : OBS.local; return save(`saude-do-sistema-${today()}.csv`, csv([['Quando', 'E-mail', 'Tipo', 'Tela', 'Mensagem', 'Versão', 'Sessão', 'Detalhe'], ...E.map(e => [e.em ? new Date(e.em).toLocaleString('pt-BR') : '', e.email || '', e.tipo, e.tela || '', e.mensagem || '', e.versao || '', e.sessao || '', JSON.stringify(e.detalhe || {})])])); };
+async function altGravar(L) {
+  if (lockP()) { toast('A minuta aprovada no G3 não muda: reabra o gate para aplicar alterações'); return; }
+  const r = altAplicar(L);
+  if (r.feitas.length) { await updD('minuta', Object.fromEntries(Object.entries(r.textos).flatMap(([k, t]) => [['s_' + k, cut(t, 8000)], ['ia_' + k, false]]))); for (const f of r.feitas) await upd('coment', f.x.id, {aplicada: f.reg}); }
+  toast(r.feitas.length ? `${r.feitas.length} ${r.feitas.length > 1 ? 'alterações aplicadas' : 'alteração aplicada'} à minuta${r.falhas.length ? `; ${r.falhas.length} a aplicar à mão` : ''}` : 'Nenhuma alteração pôde ser aplicada: veja a orientação em cada contribuição');
+}
+PACT.altAplicar = b => { const x = all('coment').find(c => c.id === b.dataset.id); if (x) return altGravar([x]); };
+PACT.altAplicarTodas = () => altGravar(coments().filter(x => altCandidata(x) && x.status === 'acatada'));
+PACT.altDesfazer = async b => { const x = all('coment').find(c => c.id === b.dataset.id); if (!x) return; if (lockP()) { toast('A minuta aprovada no G3 não muda: reabra o gate para desfazer'); return; } const t = altDesfazer(x); if (t == null) { toast('O parágrafo aplicado foi alterado depois: ajuste o texto da seção à mão'); return; } await updD('minuta', {['s_' + x.secao]: cut(t, 8000), ['ia_' + x.secao]: false}); await upd('coment', x.id, {aplicada: null}); toast('Alteração desfeita'); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

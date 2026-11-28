@@ -910,3 +910,43 @@ function obsResumo(E) {
     pessoas: new Set(E.map(e => e.email).filter(Boolean)).size, carga: {n: carga.length, p50: quantil(carga, .5), p95: quantil(carga, .95)}, lentas: [...lentas.values()].sort((a, b) => b.max - a.max)};
 }
 
+// ===== Aplicar à minuta as alterações acatadas (3.8) =====
+// Só valem para as seções de texto (as demais são geradas dos dados e mudam na etapa de origem). A alteração
+// importada guarda o parágrafo como estava (de) e como ficou com as mudanças daquele revisor (para); aplicar é
+// trocar, no texto atual da seção, o parágrafo igual a "de" pelo texto a aplicar ("para", ou o texto ajustado
+// pela Equipe quando a alteração foi acatada em parte). Desfazer faz a troca inversa.
+const nEsp = t => String(t || '').replace(/\s+/g, ' ').trim();
+const secEhTexto = k => (SECS.find(x => x[0] === k) || [])[3] === 'txt';
+// o DOCX sai com as trocas do perfil (inst: Comitê → sigla, PDTIC → sigla do plano...); compara dos dois jeitos
+const parIgual = (l, de) => nEsp(l) === nEsp(de) || nEsp(inst(l)) === nEsp(de);
+const secBase = k => secTxt(k) ? String(minuta()['s_' + k]) : defTxt(k);
+const altTexto = x => x.aplicar != null ? String(x.aplicar) : String(x.para || '');
+const altCandidata = x => x.tipo === 'alteracao' && ['acatada', 'parcial'].includes(x.status) && !x.aplicada;
+// situação da alteração frente ao texto atual: [código, explicação]
+function altSit(x, textos = {}) {
+  if (x.tipo !== 'alteracao') return ['nao', ''];
+  if (x.aplicada) return ['aplicada', `Aplicada à minuta em ${dt(x.aplicada.em)}`];
+  if (x.de == null) return ['manual', 'Importada antes desta função: importe de novo o DOCX revisado para aplicar com um clique, ou ajuste o texto à mão'];
+  if (!secEhTexto(x.secao)) return ['manual', 'Seção gerada dos dados: aplique a mudança na etapa de origem'];
+  if (!nEsp(x.de)) return ['manual', 'Parágrafo novo: inclua o texto à mão na seção'];
+  const L = (textos[x.secao] ?? secBase(x.secao)).split('\n');
+  if (!L.some(l => parIgual(l, x.de))) return ['nloc', 'O parágrafo original não está mais no texto da seção (foi alterado depois da revisão): ajuste à mão'];
+  return ['ok', ''];
+}
+// aplica a lista ao texto das seções, em memória; devolve os textos novos e o que foi aplicado
+function altAplicar(L) {
+  const textos = {}, feitas = [], falhas = [];
+  for (const x of L) {
+    if (altSit(x, textos)[0] !== 'ok') { falhas.push(x); continue; }
+    const k = x.secao, linhas = (textos[k] ?? secBase(k)).split('\n'), i = linhas.findIndex(l => parIgual(l, x.de)), novo = nEsp(altTexto(x));
+    if (novo) linhas[i] = novo; else linhas.splice(i, 1);
+    textos[k] = linhas.join('\n'); feitas.push({x, reg: {em: today(), antes: nEsp(x.de), depois: novo}});
+  }
+  return {textos, feitas, falhas};
+}
+// desfaz: volta o parágrafo aplicado ao texto de antes
+function altDesfazer(x) {
+  const r = x.aplicada; if (!r) return null; const linhas = secBase(x.secao).split('\n');
+  if (r.depois) { const i = linhas.findIndex(l => nEsp(l) === r.depois); if (i < 0) return null; linhas[i] = r.antes; return linhas.join('\n'); }
+  return null; // parágrafo excluído: não há onde recolocar com segurança
+}

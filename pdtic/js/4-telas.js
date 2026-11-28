@@ -1068,13 +1068,13 @@ function vContribuicoes() {
   const fsel = (k, o, v, l) => `<div><label class="f" for="cf-${k}">${l}</label><select id="cf-${k}" data-ch="comF" data-k="${k}">${opt({'': 'Todas', ...o}, v || '')}</select></div>`;
   const card = (x, i) => { const id = esc(x.id), a = k => `data-col="coment" data-id="${id}" data-k="${k}" id="f-coment-${id}-${k}"`;
     return `<div class="mcard"><div class="mh"><span><b>${i + 1}.</b> <span class="tag">${esc(COM_TIPO[x.tipo] || 'Comentário')}</span>${x.autor ? ` <b>${esc(x.autor)}</b>` : ''}${x.rodada ? ` · ${esc(x.rodada)}` : ''}${x.data ? ` · ${esc(dt(x.data))}` : ''}${x.arquivo ? ` <span class="note">(${esc(x.arquivo)})</span>` : ''}</span><button class="x" data-a="del" data-col="coment" data-id="${id}" data-c="Excluir a contribuição?" aria-label="Excluir"${d}>×</button></div>
-${x.trecho ? `<blockquote class="note">${esc(x.trecho)}</blockquote>` : ''}<p>${esc(x.texto || '')}</p>
+${x.trecho ? `<blockquote class="note">${esc(x.trecho)}</blockquote>` : ''}<p>${esc(x.texto || '')}</p>${altCard(x, d)}
 <div class="g3"><div><label class="f" for="f-coment-${id}-secao">Seção</label><select ${a('secao')}${d}>${opt(secOpts, x.secao || 'geral')}</select></div><div><label class="f" for="f-coment-${id}-status">Tratamento</label><select ${a('status')}${d}>${opt(COM_ST, x.status || 'aberta')}</select></div><div><label class="f" for="f-coment-${id}-resp">Tratada por</label><input ${a('resp')} value="${esc(x.resp || '')}"${d}></div></div>
 <label class="f" for="f-coment-${id}-resposta">Justificativa ou resposta</label><textarea rows="2" ${a('resposta')}${d}>${esc(x.resposta || '')}</textarea></div>`; };
   const grupos = [...new Set(L.map(x => x.secao || 'geral'))];
   let i = 0;
   return `${hdrP('contribuicoes')}<div class="kpis">${kpi(L0.length, 'contribuições')}${kpi(cnt('aberta'), 'em análise')}${kpi(cnt('acatada') + cnt('parcial'), 'acatadas, no todo ou em parte')}${kpi(cnt('naoacatada'), 'não acatadas')}</div>
-<div class="toolbar"><button class="btn" data-a="minDocx">Baixar a minuta para revisão (DOCX)</button> <button class="btn" data-a="comDocx">Matriz de tratamento (DOCX)</button> <button class="btn" data-a="comPrint">Imprimir a matriz</button></div>
+${altResumo(L0, d)}<div class="toolbar"><button class="btn" data-a="minDocx">Baixar a minuta para revisão (DOCX)</button> <button class="btn" data-a="comDocx">Matriz de tratamento (DOCX)</button> <button class="btn" data-a="comPrint">Imprimir a matriz</button></div>
 <div class="grid2"><section class="card"><h2>Importar o DOCX revisado</h2><p class="note">Os revisores comentam e alteram a minuta no Word, com o controle de alterações ligado. Cada comentário e cada alteração vira uma contribuição, com o autor, a data, o trecho e a seção da minuta. Importar o mesmo arquivo de novo não duplica.</p><label class="f" for="cf-rod">Rodada de revisão</label><select id="cf-rod" data-ch="comRod">${R.map(r => `<option${r === f.crod ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select><div class="toolbar"><label class="btn p${lk ? ' dis' : ''}">Importar DOCX revisado<input type="file" accept=".docx" data-ch="comArq" class="sr"${d}></label></div></section>
 <section class="card"><h2>Registrar contribuição</h2><p class="note">Para contribuições recebidas por e-mail, ofício ou em reunião.</p><div class="g2"><div><label class="f" for="cn-sec">Seção</label><select id="cn-sec"${d}>${opt(secOpts, f.csec || 'geral')}</select></div><div><label class="f" for="cn-autor">Autor</label><input id="cn-autor"${d}></div></div><label class="f" for="cn-texto">Contribuição</label><textarea id="cn-texto" rows="2"${d}></textarea><div class="toolbar"><button class="btn" data-a="comAdd"${d}>Registrar na rodada “${esc(f.crod)}”</button></div></section></div>
 <section class="card"><h2>Contribuições</h2><div class="g3">${fsel('cst', COM_ST, f.cst, 'Tratamento')}${fsel('csec', secOpts, f.csec, 'Seção')}${fsel('cfr', Object.fromEntries(R.map(r => [r, r])), f.cfr, 'Rodada')}</div>
@@ -1136,3 +1136,16 @@ ${S.busy.obs && !E.length ? '<p class="note">Carregando…</p>' : ''}
 }
 Object.assign(VIEWS, {saude: vSaude});
 
+// --- Aplicar alterações acatadas à minuta
+function altCard(x, d) {
+  if (x.tipo !== 'alteracao' || !['acatada', 'parcial'].includes(x.status)) return '';
+  const [c, msg] = altSit(x), id = esc(x.id);
+  if (c === 'aplicada') return `<p class="note"><span class="tag ok">${esc(msg)}</span> ${x.aplicada.depois ? `<button class="btn" data-a="altDesfazer" data-id="${id}"${d}>Desfazer</button>` : '(parágrafo excluído; para voltar, redija de novo na seção)'}</p>`;
+  if (c !== 'ok') return `<p class="note"><span class="tag wa">Aplicar à mão</span> ${esc(msg)}.</p>`;
+  return `<label class="f" for="f-alt-${id}">Texto do parágrafo a aplicar${x.status === 'parcial' ? ' (acatada em parte: ajuste antes de aplicar)' : ''}</label><textarea id="f-alt-${id}" rows="3" data-col="coment" data-id="${id}" data-k="aplicar"${d}>${esc(altTexto(x))}</textarea><p class="note">Deixe em branco para excluir o parágrafo.</p><div class="toolbar"><button class="btn p" data-a="altAplicar" data-id="${id}"${d}>Aplicar à minuta</button></div>`;
+}
+function altResumo(L0, d) {
+  const A = L0.filter(x => x.tipo === 'alteracao' && ['acatada', 'parcial'].includes(x.status)); if (!A.length) return '';
+  const ok = A.filter(x => !x.aplicada && altSit(x)[0] === 'ok'), so = ok.filter(x => x.status === 'acatada'), ap = A.filter(x => x.aplicada).length, man = A.length - ap - ok.length;
+  return `<section class="card"><h2>Alterações acatadas na minuta</h2><p>${ap} de ${A.length} ${A.length > 1 ? 'alterações acatadas já aplicadas' : 'alteração acatada já aplicada'} ao texto da minuta${man ? `; ${man} a aplicar à mão (seção gerada dos dados, parágrafo novo ou texto mudado depois da revisão)` : ''}.</p>${so.length ? `<div class="toolbar"><button class="btn p" data-a="altAplicarTodas"${d}>${so.length > 1 ? `Aplicar as ${so.length} acatadas no todo` : 'Aplicar a acatada no todo'}</button></div><p class="note">As acatadas em parte ficam de fora: ajuste o texto de cada uma e aplique uma a uma.</p>` : ''}</section>`;
+}

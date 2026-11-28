@@ -959,7 +959,11 @@ function docxContribuicoes(docXml, comXml) {
       else if (tg === 'w:ins' || tg === 'w:del') { const a = n.getAttribute('w:author') || '', x = alt[a] = alt[a] || {ins: '', del: '', data: (n.getAttribute('w:date') || '').slice(0, 10)}; if (tg === 'w:ins') x.ins += tx(n, 'w:t'); else x.del += tx(n, 'w:delText'); }
     }
     let orig = ''; if (Object.keys(alt).length) { const cp = p.cloneNode(true); for (const e of [...cp.getElementsByTagName('w:ins')]) e.parentNode.removeChild(e); for (const e of cp.getElementsByTagName('*')) if (e.tagName === 'w:t' || e.tagName === 'w:delText') orig += e.textContent; }
-    for (const [a, x] of Object.entries(alt)) { const i = x.ins.trim(), d = x.del.trim(); if (i || d) out.push({tipo: 'alteracao', secao: sec, autor: a, data: x.data, trecho: cut(orig.replace(/\s+/g, ' ').trim(), 400), texto: d && i ? `Substituir “${d}” por “${i}”` : i ? `Incluir “${i}”` : `Excluir “${d}”`}); }
+    // texto do parágrafo antes de qualquer alteração (de) e depois das alterações de cada autor (para)
+    const dono = (n, tag) => { for (let e = n.parentNode; e && e !== p; e = e.parentNode) if (e.tagName === tag) return e.getAttribute('w:author') || ''; return null; };
+    const depois = a => { let t = ''; for (const e of p.getElementsByTagName('*')) { if (e.tagName === 'w:t') { const o = dono(e, 'w:ins'); if (o === null || o === a) t += e.textContent; } else if (e.tagName === 'w:delText') { if (dono(e, 'w:del') !== a) t += e.textContent; } } return t.replace(/\s+/g, ' ').trim(); };
+    const de = orig.replace(/\s+/g, ' ').trim();
+    for (const [a, x] of Object.entries(alt)) { const i = x.ins.trim(), d = x.del.trim(); if (i || d) out.push({tipo: 'alteracao', secao: sec, autor: a, data: x.data, trecho: cut(de, 400), texto: d && i ? `Substituir “${d}” por “${i}”` : i ? `Incluir “${i}”` : `Excluir “${d}”`, de: cut(de, 8000), para: cut(depois(a), 8000)}); }
   }
   return out;
 }
