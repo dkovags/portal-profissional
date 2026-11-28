@@ -872,3 +872,20 @@ function avRelHTML() {
   return h;
 }
 
+// --- Cronograma das ações e carga mensal (documento)
+function cronoDocHTML() {
+  const C = cargaMes(), M = metas(), AC = acoes(), cs = cicloS();
+  let h = capaHTML('Cronograma das ações e carga da TIC', cs, `Situação em ${dt(today())}`, null), k = 0; const h2 = t => `<h2>${++k}. ${esc(t)}</h2>`;
+  h += h2('Método') + '<p>As ações do plano de metas são apresentadas mês a mês na vigência do plano. A carga de cada mês soma as horas das ações, distribuídas igualmente pelos dias entre o início e o término de cada uma, e é comparada com a capacidade efetiva mensal da TIC (horas do exercício com o fator de efetividade, divididas por 12).</p>';
+  const anosM = [...new Set(C.M.map(m => m.slice(0, 4)))];
+  for (const y of anosM) {
+    const MS = C.M.filter(m => m.startsWith(y)), rows = [];
+    for (const m of M) { const A = AC.filter(a => a.meta === m.id && a.inicio && a.fim && a.inicio <= y + '-12-31' && a.fim >= y + '-01-01'); for (const a of A) rows.push([`${a.codigo || ''} ${cut(a.descricao || '', 70)}`.trim(), ...MS.map(ms => a.inicio <= fimMes(ms) && a.fim >= ms + '-01' ? '■' : '')]); }
+    h += h2(`Cronograma de ${y}`) + (rows.length ? `<p>Colunas: meses de ${y} (1 = janeiro).</p>` + tbl(['Ação', ...MS.map(ms => String(+ms.slice(5)))], rows).replace('<table', `<table data-w="${[34, ...MS.map(() => 5.5)].join(',')}"`) : '<p><i>Sem ações no exercício.</i></p>');
+  }
+  h += h2('Carga mensal da TIC') + tbl(['Mês', 'Horas das ações', 'Capacidade efetiva', 'Situação'], C.M.map(m => [mesCurto(m), num(Math.round(C.H[m])), C.cap[m] ? num(Math.round(C.cap[m])) : '–', C.cap[m] && C.H[m] > C.cap[m] ? 'Acima da capacidade' : '']));
+  const sem = AC.filter(a => !a.inicio || !a.fim);
+  if (sem.length) h += `<p>Ações sem início ou término, fora do cronograma: ${esc(sem.map(a => a.codigo).join(', '))}.</p>`;
+  return h;
+}
+

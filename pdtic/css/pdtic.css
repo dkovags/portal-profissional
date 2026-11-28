@@ -184,3 +184,17 @@ pre.msg{white-space:pre-wrap;font:inherit;font-size:.92rem;background:var(--bg2,
 @media(max-width:560px){.marca-portal{gap:6px;height:30px;padding:0 9px}.marca-portal span{font-size:13px}.marca-portal svg{width:36px;height:17px}}
 /* mapa de cobertura */
 td.c,th.c{text-align:center}
+/* cronograma das ações e carga mensal */
+table.gantt{border-collapse:collapse;font-size:12px}
+table.gantt th.gc{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;padding:4px 2px;white-space:nowrap}
+table.gantt td.gc{min-width:16px;padding:0;border-left:1px solid var(--ln)}
+table.gantt td.gc.on{background:var(--pri)}
+table.gantt td.gl{min-width:260px}
+table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
+.carga{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
+.cb{flex:1 0 26px;display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--mut)}
+.cbv{position:relative;height:140px;width:100%;background:var(--sf2);border-radius:4px}
+.cbv i{position:absolute;left:3px;right:3px;bottom:0;background:var(--pri);border-radius:3px 3px 0 0}
+.cbv i.over{background:var(--er)}
+.cbv b{position:absolute;left:0;right:0;height:2px;background:var(--ink)}
+.cb span{margin-top:3px;white-space:nowrap}

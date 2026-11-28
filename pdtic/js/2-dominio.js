@@ -723,3 +723,62 @@ function cenTodos() {
   return R.map(x => ({...x, entram: x.L.filter(y => x.cabe.has(y.n.id) && !B.cabe.has(y.n.id)), saem: x.L.filter(y => !x.cabe.has(y.n.id) && B.cabe.has(y.n.id))}));
 }
 
+// ===== Bibliotecas de ações-padrão e de riscos (3.3 e 3.7) =====
+// Modelos de ações reutilizáveis (etapas com tipo, duração em dias corridos e horas da TIC) e riscos típicos
+// de PDTIC. A biblioteca padrão é só um ponto de partida: durações e horas são referências a ajustar.
+Object.assign(DEF, {acpad: {modelo: '', descricao: '', tipo: 'projeto', dias: 30, horas: ''}, rpad: {descricao: '', categoria: '', prob: '3', imp: '3', resposta: 'mitigar', plano: ''}});
+Object.assign(FIRST, {acpad: 'modelo', rpad: 'descricao'});
+const F_ACPAD = [['modelo', 'Modelo', 'txt'], ['ordem', 'Ordem', 'num'], ['descricao', 'Ação', 'ta'], ['tipo', 'Tipo', 'sel', TIPO_ACAO], ['dias', 'Dias corridos', 'num'], ['horas', 'Horas da TIC', 'num']];
+const RISCO_CAT = {orcamento: 'Orçamento', pessoas: 'Pessoas', contratacao: 'Contratações', governanca: 'Governança', tecnologia: 'Tecnologia', seguranca: 'Segurança da informação', externo: 'Externo'};
+const F_RPAD = [['descricao', 'Risco', 'ta'], ['categoria', 'Categoria', 'sel', {'': 'Selecione', ...RISCO_CAT}], ['prob', 'Probabilidade', 'sel', P5], ['imp', 'Impacto', 'sel', I5], ['resposta', 'Resposta', 'sel', {'': 'A definir', ...RESP}], ['plano', 'Plano de resposta e contingência', 'ta']];
+const ACPAD_PAD = {
+  'Contratação de solução de TIC (Lei nº 14.133/2021 e IN SGD/ME nº 94/2022)': [['Documento de formalização da demanda (DFD) e inclusão no PCA', 'contratacao', 10, 16], ['Estudo técnico preliminar (ETP) e mapa de riscos da contratação', 'contratacao', 45, 120], ['Pesquisa de preços', 'contratacao', 20, 40], ['Termo de referência', 'contratacao', 30, 80], ['Análise jurídica e aprovação da contratação', 'contratacao', 20, 8], ['Seleção do fornecedor (licitação, adesão a ata ou contratação direta)', 'contratacao', 60, 24], ['Assinatura do contrato e reunião inicial', 'contratacao', 15, 8], ['Implantação da solução e recebimento definitivo', 'projeto', 60, 120]],
+  'Prorrogação de contrato de TIC': [['Avaliação da execução e da vantajosidade da prorrogação', 'contratacao', 20, 16], ['Pesquisa de preços e manifestação do fornecedor', 'contratacao', 20, 16], ['Termo aditivo: análise jurídica e assinatura', 'contratacao', 30, 8]],
+  'Desenvolvimento ou evolução de sistema': [['Levantamento de requisitos com a área demandante', 'projeto', 30, 120], ['Desenho da solução e plano do projeto', 'projeto', 20, 80], ['Desenvolvimento em entregas incrementais', 'projeto', 120, 800], ['Homologação com a área demandante', 'projeto', 30, 80], ['Implantação, capacitação dos usuários e sustentação inicial', 'projeto', 30, 80]],
+  'Aquisição de equipamentos de TIC': [['Levantamento da demanda e especificação técnica', 'aquisicao', 30, 40], ['Pesquisa de preços e aquisição (adesão a ata ou licitação)', 'aquisicao', 60, 40], ['Recebimento, tombamento e distribuição', 'aquisicao', 45, 80]],
+  'Implantação de serviço de infraestrutura': [['Planejamento técnico e de capacidade', 'projeto', 20, 60], ['Aquisição ou contratação dos componentes', 'contratacao', 90, 60], ['Instalação e configuração', 'projeto', 30, 160], ['Testes, documentação e passagem para a sustentação', 'projeto', 20, 60]],
+  'Capacitação da equipe de TIC': [['Definição do conteúdo e dos participantes', 'capacitacao', 15, 8], ['Contratação do curso ou inscrição', 'capacitacao', 30, 16], ['Realização e registro da participação', 'capacitacao', 30, 8], ['Multiplicação do conhecimento na equipe', 'capacitacao', 30, 16]],
+  'Normativo ou processo de governança de TIC': [['Minuta do normativo ou desenho do processo', 'outra', 30, 60], ['Consulta às áreas e ajustes', 'outra', 30, 24], ['Aprovação pelo comitê e publicação', 'outra', 30, 8], ['Divulgação e monitoramento', 'outra', 60, 24]]
+};
+const RPAD_PAD = [
+  ['Restrição ou contingenciamento orçamentário impede a execução das ações planejadas', 'orcamento', 3, 5, 'mitigar', 'Executar pela ordem da priorização; manter o PCA atualizado; propor ao comitê a revisão do PDTIC e o adiamento das ações de menor pontuação.'],
+  ['Quadro de pessoal de TIC insuficiente ou saída de pessoas-chave', 'pessoas', 4, 4, 'mitigar', 'Documentar sistemas e procedimentos; capacitar substitutos; prever apoio contratado para atividades de sustentação.'],
+  ['Atraso nas contratações (licitação deserta ou fracassada, impugnações, demora na instrução)', 'contratacao', 4, 4, 'mitigar', 'Iniciar o processo com antecedência; usar ETP e TR de referência; acompanhar o PCA mensalmente; prever adesão a atas como alternativa.'],
+  ['Mudança das prioridades da alta administração durante a vigência', 'governanca', 3, 4, 'mitigar', 'Revisão periódica do PDTIC pelo comitê, com registro das alterações e do impacto nas metas.'],
+  ['Baixo engajamento das áreas demandantes na definição e na homologação das soluções', 'governanca', 3, 3, 'mitigar', 'Pontos focais nomeados; patrocínio do comitê; marcos de homologação no cronograma.'],
+  ['Dependência de fornecedor único ou descontinuidade de produto', 'tecnologia', 3, 4, 'mitigar', 'Cláusulas de transição contratual e de transferência de conhecimento; preferência por padrões abertos.'],
+  ['Incidente de segurança da informação que paralise serviços essenciais', 'seguranca', 2, 5, 'mitigar', 'Cópias de segurança testadas; plano de continuidade e de resposta a incidentes; gestão de vulnerabilidades.'],
+  ['Infraestrutura obsoleta ou sem suporte compromete serviços durante a vigência', 'tecnologia', 3, 4, 'mitigar', 'Renovar suporte ou substituir ativos conforme os alertas do inventário; plano de contingência para falhas.'],
+  ['Acompanhamento insuficiente da execução do PDTIC', 'governanca', 3, 3, 'mitigar', 'Relatórios trimestrais ao comitê, com indicadores e situação das metas.'],
+  ['Mudança normativa ou de plataforma de governo com impacto nas soluções planejadas', 'externo', 2, 3, 'aceitar', 'Monitorar normas e orientações do órgão central; ajustar o plano na revisão periódica.']
+];
+const acpads = () => all('acpad').sort((a, b) => String(a.modelo || '').localeCompare(String(b.modelo || ''), 'pt-BR') || (+a.ordem || 0) - (+b.ordem || 0));
+const modelosAcao = () => { const m = new Map(); for (const a of acpads()) { const k = String(a.modelo || '').trim(); if (k && String(a.descricao || '').trim()) (m.get(k) || m.set(k, []).get(k)).push(a); } return m; };
+const rpads = () => all('rpad').sort((a, b) => nivel(b) - nivel(a));
+// datas das ações de um modelo, em sequência a partir de ini (dias corridos por etapa)
+function seqModelo(etapas, ini) {
+  let d = ini; return etapas.map(a => { const dias = Math.max(1, +a.dias || 1), fim = addDias(d, dias - 1), r = {a, inicio: d, fim}; d = addDias(fim, 1); return r; });
+}
+
+// ===== Cronograma (Gantt) e carga das ações por mês (3.3) =====
+const mesesVig = () => {
+  const c = cfg(), a = String(c.inicio || anos()[0] + '-01-01').slice(0, 7), b = String(c.fim || anos().slice(-1)[0] + '-12-31').slice(0, 7), L = [];
+  let [y, m] = a.split('-').map(Number); const [yb, mb] = b.split('-').map(Number);
+  while ((y < yb || (y === yb && m <= mb)) && L.length < 72) { L.push(`${y}-${String(m).padStart(2, '0')}`); if (++m > 12) { m = 1; y++; } }
+  return L;
+};
+const mesCurto = ym => { const [y, m] = ym.split('-'); return MESES_N[+m - 1].slice(0, 3) + '/' + y.slice(2); };
+const fimMes = ym => { const [y, m] = ym.split('-').map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; };
+const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5) + 1;
+// horas de cada ação distribuídas igualmente pelos dias corridos dela
+function cargaMes() {
+  const M = mesesVig(), k = capCalc(), H = Object.fromEntries(M.map(m => [m, 0])), U = {}, sem = [];
+  for (const a of acoes()) {
+    const h = +a.horas || 0; if (!a.inicio || !a.fim || a.fim < a.inicio) { if (h) sem.push(a); continue; }
+    const tot = diasEntre(a.inicio, a.fim);
+    for (const m of M) { const i = a.inicio > m + '-01' ? a.inicio : m + '-01', f = a.fim < fimMes(m) ? a.fim : fimMes(m); if (f < i) continue; const v = h * diasEntre(i, f) / tot; H[m] += v; const u = a.resp || 'Sem unidade responsável'; (U[u] = U[u] || {})[m] = (U[u][m] || 0) + v; }
+  }
+  const capM = m => { const r = k.row(m.slice(0, 4)); return r.h ? r.h * k.fh / 100 / 12 : 0; };
+  return {M, H, U, sem, cap: Object.fromEntries(M.map(m => [m, capM(m)])), acima: M.filter(m => capM(m) && H[m] > capM(m))};
+}
+

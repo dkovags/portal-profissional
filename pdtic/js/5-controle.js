@@ -518,6 +518,26 @@ PCH.avArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (
 } catch (e) { fail(e); } };
 PACT.avRelDocx = () => save(`${fnm('consolidacao das notas dos avaliadores ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(avRelHTML()), docCab('Consolidação das notas dos avaliadores'), false));
 PACT.avRelPrint = () => imprimir(inst(avRelHTML()), 'Consolidação das notas dos avaliadores');
+PACT.bibPad = async () => {
+  let n = 0; const tem = new Set(all('acpad').map(a => norm(a.modelo) + '|' + norm(a.descricao)));
+  for (const [mod, L] of Object.entries(ACPAD_PAD)) for (const [i, [descricao, tipo, dias, horas]] of L.entries()) if (!tem.has(norm(mod) + '|' + norm(descricao))) { await put('acpad', nid(), {modelo: mod, ordem: i + 1, descricao, tipo, dias, horas}); n++; }
+  const temR = new Set(all('rpad').map(r => norm(r.descricao)));
+  for (const [descricao, categoria, prob, imp, resposta, plano] of RPAD_PAD) if (!temR.has(norm(descricao))) { await put('rpad', nid(), {descricao, categoria, prob: String(prob), imp: String(imp), resposta, plano}); n++; }
+  toast(n ? `${n} itens incluídos na biblioteca` : 'A biblioteca padrão já está completa');
+};
+PCH.metaModelo = async el => {
+  const mod = el.value, m = S.c.meta.get(el.dataset.id); el.value = ''; if (!mod || !m) return;
+  const L = modelosAcao().get(mod) || [], A = all('acao').filter(a => a.meta === el.dataset.id), ult = A.map(a => a.fim).filter(Boolean).sort().pop();
+  const ini = ult ? addDias(ult, 1) : [cfg().inicio, today()].filter(Boolean).sort().pop();
+  let n = A.length;
+  for (const x of seqModelo(L, ini)) await criarAcao(el.dataset.id, {descricao: x.a.descricao, tipo: x.a.tipo || 'projeto', horas: x.a.horas || '', inicio: x.inicio, fim: x.fim, resp: unTIC()}, ++n, m.codigo);
+  toast(`${L.length} ações do modelo incluídas em ${m.codigo}; ajuste datas e responsáveis`);
+};
+const riscoDeBib = r => ({descricao: r.descricao, acao: '', prob: String(r.prob || '3'), imp: String(r.imp || '3'), resposta: r.resposta || '', plano: r.plano || '', resp: '', bib: r.id});
+PACT.riscoBib = b => { const r = S.c.rpad.get(b.dataset.id); if (r) return put('risco', nid(), riscoDeBib(r)); };
+PACT.riscoBibTodos = async () => { const tem = new Set(all('risco').map(r => norm(r.descricao))); let n = 0; for (const r of rpads()) if (String(r.descricao || '').trim() && !tem.has(norm(r.descricao))) { await put('risco', nid(), riscoDeBib(r)); n++; } toast(`${n} riscos incluídos`); };
+PACT.cronoPrint = () => imprimir(inst(cronoDocHTML()), 'Cronograma das ações e carga da TIC');
+PACT.cronoDocx = () => save(`${fnm('cronograma das acoes ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(cronoDocHTML()), docCab('Cronograma das ações e carga da TIC'), false));
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };
