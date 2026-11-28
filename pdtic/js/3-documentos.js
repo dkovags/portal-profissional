@@ -392,7 +392,7 @@ function dossieHTML() {
 <h2>Levantamento por unidade</h2><p>Participação: ${levKpi().part}% (${levKpi().resp} de ${levKpi().alvo} unidades), meta de ${levKpi().meta}%.</p>${tb(['Unidade', 'Canal', 'Ofício', 'Envio', 'Prazo', 'Resposta', 'Situação', 'Necessidades'], all('camp').filter(x => x.unidade).map(x => [x.unidade, CANAL[campCanal(x)] || '', x.oficio || '', dt(x.enviado), dt(campPrazo(x)), dt(x.resposta || x.entrevista), campSt(x)[1], campNecs(x.unidade).length]))}
 <h2>Inventário de necessidades</h2>${tb(['Código', 'Necessidade', 'Tipo', 'Unidade', 'Origem', 'GUT', 'Custo', 'Esforço', 'Objetivos'], A.map(n => [n.codigo, n.titulo, TIPOS[n.tipo] || '', n.unidade || '', ORIGENS[n.origem] || '', gutOf(n), lbl(CUSTO, n.custo), lbl(ESF, n.esforco), (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', ')]))}
 <h2>Verificador</h2>${tb(['Regra', 'Descrição', 'Casos'], checks().map(x => [x.c, x.t, x.n]))}
-${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || g2.status)} em ${esc(dt(g2.data))}${g2.sei ? ' · SEI ' + esc(g2.sei) : ''}${g2.hash ? ' · hash ' + esc(g2.hash) : ''}</p><p>${esc(g2.ressalvas || '')}</p>` : ''}<\/body><\/html>`;
+${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || g2.status)} em ${esc(dt(g2.data))}${g2.sei ? ' · ' + esc(procNome()) + ' ' + esc(g2.sei) : ''}${g2.hash ? ' · hash ' + esc(g2.hash) : ''}</p><p>${esc(g2.ressalvas || '')}</p>` : ''}<\/body><\/html>`;
 }
 // Saída em PDF/A no lugar do DOCX: com DOC_PDF ligado, htmlDocx devolve o pedido (o mesmo HTML) e save monta o PDF/A
 let DOC_PDF = false;
@@ -535,9 +535,9 @@ function portariaAprovPTHTML() {
   let n = 0; const art = t => `<p class="art"><b>${artN(++n)}</b> ${t}</p>`, par = t => `<p class="art">${t}</p>`;
   let h = `<p class="c"><b>${esc(String(c.orgao || '').toUpperCase())}</b></p><p class="c"><b>${esc(a.numero ? String(a.numero).toUpperCase() : p.ato.toUpperCase() + ' Nº [NÚMERO]')}</b></p><p class="ementa">Aprova o Plano de Trabalho para a elaboração do ${esc(pl)}.</p>`;
   h += par(`${esc((D.art + ' ' + D.cargo).toUpperCase())}, ${esc(pt.portFund || 'no uso de suas atribuições legais e regulamentares')},`);
-  if (['aprovado', 'aprovado_ressalvas'].includes(g1.status)) h += par(`CONSIDERANDO a deliberação do ${esc(com)} de ${esc(dt(g1.data))}${g1.sei ? `, registrada no documento SEI nº ${esc(g1.sei)}` : ''}, favorável ao Plano de Trabalho;`);
+  if (['aprovado', 'aprovado_ressalvas'].includes(g1.status)) h += par(`CONSIDERANDO a deliberação do ${esc(com)} de ${esc(dt(g1.data))}${g1.sei ? `, registrada no documento ${esc(procNome())} nº ${esc(g1.sei)}` : ''}, favorável ao Plano de Trabalho;`);
   h += par('RESOLVE:');
-  h += art(`Aprovar o Plano de Trabalho para a elaboração do ${esc(pl)}, na forma do Anexo desta Portaria${a.sei ? `, constante do documento SEI nº ${esc(a.sei)}` : ''}.`);
+  h += art(`Aprovar o Plano de Trabalho para a elaboração do ${esc(pl)}, na forma do Anexo desta Portaria${a.sei ? `, constante do documento ${esc(procNome())} nº ${esc(a.sei)}` : ''}.`);
   h += art(`A Equipe de Elaboração${pt.atoEquipe ? `, designada pela ${esc(pt.atoEquipe)},` : ''} executará o Plano de Trabalho e apresentará a proposta consolidada do ${esc(pl)} à apreciação do ${esc(com)} no prazo de até ${prazo} (${extenso(prazo)}) dias, contados da publicação desta Portaria, observado o cronograma do Anexo.`);
   const m = String(pt.susp || '').match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/);
   if (m) h += par(`§ 1º A contagem do prazo fica suspensa no período de ${+m[1]} de ${MESES_N[+m[2] - 1]} a ${+m[3]} de ${MESES_N[+m[4] - 1]}.`);

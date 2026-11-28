@@ -274,6 +274,8 @@ function checks1() {
     {c: 'V24', t: 'Nenhum documento de referência ou estratégia da organização registrada', sev: 'a', n: (S.c.docref.size ? 0 : 1) + (all('obj').some(o => o.origem !== 'TIC') ? 0 : 1), go: 'documentos'}
   ];
 }
+// nome do sistema de processo eletrônico do órgão (SEI, PGEA...), usado nos rótulos
+const procNome = () => String(P().proc || 'SEI').trim() || 'SEI';
 // ===== Arquivos anexados (documentos de referência, plano de trabalho, ato de aprovação) =====
 // O registro 'arq' guarda nome, tipo, tamanho, SHA-256 e a que se refere (alvo); entra na trilha de auditoria.
 // O conteúdo vai em partes para fora dos registros e não entra na trilha.
@@ -375,7 +377,7 @@ async function cronoCalc(id) {
 }
 // ===== Gerador de proposta de cronograma =====
 const RECESSO = '20/12 a 06/01';
-function gcPadrao() { const pt = S.d.pt || {}, p = P(); return {modo: 'inicio', dia0: today(), alvo: '', prazo: +pt.prazoGlobal || 120, recesso: false, prorrog: true, entrevistas: true, oficinas: false, g2: !p.tecnica, dataG2: '', dataG3: ''}; }
+function gcPadrao() { const pt = S.d.pt || {}, p = P(); return {modo: 'inicio', dia0: pt.marco0 || today(), alvo: '', prazo: +pt.prazoGlobal || 120, recesso: false, prorrog: true, entrevistas: true, oficinas: false, g2: !p.tecnica, dataG2: '', dataG3: ''}; }
 function gcSusp(g) { return g.recesso ? suspensoesDe(String((S.d.pt || {}).susp || '').trim() || RECESSO) : []; }
 function suspensoesDe(t) { return String(t).split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
 function gcGerar(g) {
