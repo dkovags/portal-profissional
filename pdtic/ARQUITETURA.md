@@ -25,6 +25,7 @@ controle → telas → documentos → domínio     public/api/pdtic/*.php  (entr
 | `sequencia.php` | reserva códigos seguidos para necessidades |
 | `usuarios.php` | lista, autoriza e remove usuários (administrador) |
 | `auditoria.php` | consulta a trilha de auditoria (administrador e auditor) |
+| `eventos.php` | registra erros, recusas, uso e desempenho; consulta (administrador e auditor) e limpeza (administrador) |
 
 Regras de negócio no servidor (`src/Pdtic/Negocio`):
 
@@ -59,7 +60,7 @@ js/0-config.js        configuração da implantação: bibliotecas externas (pla
 js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à API PHP; na transição, Data API).
                       Entrega window.claude.use('db' | 'user' | 'downloads')
 
-js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, persistência
+js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, observabilidade (obs), persistência
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas
 js/2-dominio.js       2 DOMÍNIO: regras do ciclo do PDTIC (avaliação do plano anterior, levantamento e
                       cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização (notas de vários

@@ -898,3 +898,15 @@ function indCalc(x, periodo) {
   return null;
 }
 
+// ===== Saúde do sistema (resumo dos eventos de observabilidade) =====
+const quantil = (L, q) => { if (!L.length) return 0; const a = [...L].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(q * a.length))]; };
+function obsResumo(E) {
+  const grupo = tipo => { const m = new Map(); for (const e of E.filter(x => x.tipo === tipo)) { const k = e.mensagem || '(sem mensagem)', g = m.get(k) || {mensagem: k, n: 0, pessoas: new Set(), telas: new Set(), ultima: '', versoes: new Set(), ex: e}; g.n++; if (e.email) g.pessoas.add(e.email); if (e.tela) g.telas.add(e.tela); if (e.versao) g.versoes.add(e.versao); if (String(e.em) > g.ultima) { g.ultima = String(e.em); g.ex = e; } m.set(k, g); } return [...m.values()].sort((a, b) => b.n - a.n || b.ultima.localeCompare(a.ultima)); };
+  const uso = new Map(); for (const e of E.filter(x => x.tipo === 'uso')) { const g = uso.get(e.tela) || {tela: e.tela, sessoes: new Set(), pessoas: new Set()}; g.sessoes.add(e.sessao || e.id); if (e.email) g.pessoas.add(e.email); uso.set(e.tela, g); }
+  const des = E.filter(x => x.tipo === 'desempenho'), ms = m => des.filter(x => x.mensagem === m).map(x => +((x.detalhe || {}).ms) || 0).filter(Boolean);
+  const carga = ms('Carga inicial'), lentas = new Map();
+  for (const e of des.filter(x => x.mensagem !== 'Carga inicial')) { const k = e.mensagem + ' · ' + (e.tela || ''), g = lentas.get(k) || {k, n: 0, max: 0}; g.n++; g.max = Math.max(g.max, +((e.detalhe || {}).ms) || 0); lentas.set(k, g); }
+  return {erros: grupo('erro'), recusas: grupo('recusa'), uso: [...uso.values()].sort((a, b) => b.sessoes.size - a.sessoes.size), sessoes: new Set(E.map(e => e.sessao).filter(Boolean)).size,
+    pessoas: new Set(E.map(e => e.email).filter(Boolean)).size, carga: {n: carga.length, p50: quantil(carga, .5), p95: quantil(carga, .95)}, lentas: [...lentas.values()].sort((a, b) => b.max - a.max)};
+}
+

@@ -1,7 +1,7 @@
 // PDTICreator · camada de DADOS (adaptador do portal)
 // Login Google (Neon Auth) e acesso aos dados pela API PHP do portal (kovags.com/api/pdtic), que confere o login,
 // aplica as regras de negócio (papéis, linhas de base dos gates) e grava no Neon com as regras de acesso do banco
-// (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads').
+// (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads' | 'obs').
 // Transição: enquanto a API PHP não estiver publicada, usa a Data API do Neon diretamente.
 // Sem este adaptador, a aplicação roda em modo local.
 const API_URL = window.PDTIC_API || 'https://kovags.com/api/pdtic/';
@@ -40,6 +40,9 @@ const viaApi = {
   async usuarios() { const r = await this.chamar('usuarios'); return r.error ? r : {data: r.data.usuarios}; },
   async salvarUsuario(u) { return this.chamar('usuarios', {acao: 'salvar', usuario: u}); },
   async removerUsuario(email) { return this.chamar('usuarios', {acao: 'remover', email}); },
+  async eventosRegistrar(L) { return this.chamar('eventos', {acao: 'registrar', eventos: L}); },
+  async eventos(f) { const r = await this.chamar('eventos', null, {desde: f.desde, tipo: f.tipo, limite: f.limite}); return r.error ? r : {data: r.data.eventos}; },
+  async eventosLimpar(dias) { const r = await this.chamar('eventos', {acao: 'limpar', dias}); return r.error ? r : {data: r.data.apagados}; },
   async auditoria(f) { const r = await this.chamar('auditoria', null, {desde: f.desde, ate: f.ate, email: f.email && f.email.trim(), col: f.col, acao: f.acao, path: f.path, antesDe: f.antesDe, limite: f.limite}); return r.error ? r : {data: r.data.registros}; }
 };
 const viaDataApi = {
@@ -51,6 +54,9 @@ const viaDataApi = {
   usuarios: () => client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'),
   salvarUsuario: u => client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}),
   removerUsuario: email => client.from('usuarios').delete().eq('email', email),
+  eventosRegistrar: L => client.from('eventos').insert(L.map(e => ({tipo: e.tipo, tela: e.tela, mensagem: e.mensagem, detalhe: e.detalhe, versao: e.versao, sessao: e.sessao}))),
+  eventos(f) { let q = client.from('eventos').select('id,em,email,papel,tipo,tela,mensagem,detalhe,versao,sessao').order('id', {ascending: false}).limit(Math.min(+f.limite || 2000, 5000)); if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString()); if (f.tipo) q = q.eq('tipo', f.tipo); return q; },
+  eventosLimpar: dias => client.rpc('pdtic_eventos_limpar', {p_dias: dias}),
   auditoria(f) {
     let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
     if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
@@ -159,10 +165,13 @@ function buildCaps(eu) {
     async upsert(u) { const r = await via.salvarUsuario(u); if (r.error) throw err(r.error); },
     async remove(email) { const r = await via.removerUsuario(email); if (r.error) throw err(r.error); },
     async audit(f = {}) { const r = await via.auditoria(f); if (r.error) throw err(r.error); return r.data; },
+    async eventos(f = {}) { const r = await via.eventos(f); if (r.error) throw err(r.error); return r.data; },
+    async limparEventos(dias) { const r = await via.eventosLimpar(dias); if (r.error) throw err(r.error); return +r.data || 0; },
     via: () => via.nome
   };
   return {
     db,
+    obs: {async registrar(L) { const r = await via.eventosRegistrar(L); if (r && r.error) throw err(r.error); }},
     user: {id: async () => eu.email, can: async p => p === 'data.write' ? papel === 'admin' || papel === 'editor' || papel === 'demandante' : false, canEdit: async () => papel === 'admin'},
     downloads: {async save({filename, data}) { const t = /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : /\.docx$/.test(filename) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/html'; const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: t + ';charset=utf-8'})); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }},
     sample: null

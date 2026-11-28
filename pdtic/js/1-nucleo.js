@@ -61,7 +61,7 @@ function upd(col, id, patch) { patch = {...patch, upd: now()}; if (!db) { S.c[co
 function del(col, id) { if (!db) { S.c[col].delete(id); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).delete()); }
 function putD(k, data) { data = {...data, upd: now()}; if (!db) { S.d[k] = data; UI.schedule(); return Promise.resolve(); } return enq(DOCS[k], () => db.doc(DOCS[k]).set(data)); }
 function updD(k, patch) { patch = {...patch, upd: now()}; if (!db) { S.d[k] = deepMerge(S.d[k] || {}, patch); UI.schedule(); return Promise.resolve(); } const ref = db.doc(DOCS[k]); return enq(DOCS[k], () => S.d[k] ? ref.update(patch) : ref.set(patch)); }
-function fail(e) { console.error(e); const c = e && e.code; if (c === 'quota_exceeded') UI.toast('Limite de armazenamento atingido: exclua registros antigos'); else if (c === 'resource_exhausted') UI.toast('Muitas gravações seguidas; aguarde um instante'); else if (c === 'revoked') { S.mode = 'erro'; UI.render(); } else if (e.amigavel && e.message) UI.toast(e.message); else UI.toast('Gravação recusada' + (c ? ` (${c})` : '') + ': sem permissão ou dado inválido'); }
+function fail(e) { console.error(e); const c = e && e.code; obs(['conflito', 'permission-denied', 'pedido'].includes(c) ? 'recusa' : 'erro', (e && e.message) || String(c || e), {codigo: c || ''}); if (c === 'quota_exceeded') UI.toast('Limite de armazenamento atingido: exclua registros antigos'); else if (c === 'resource_exhausted') UI.toast('Muitas gravações seguidas; aguarde um instante'); else if (c === 'revoked') { S.mode = 'erro'; UI.render(); } else if (e.amigavel && e.message) UI.toast(e.message); else UI.toast('Gravação recusada' + (c ? ` (${c})` : '') + ': sem permissão ou dado inválido'); }
 
 const addDias = (d, n) => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const MESES = {janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12};
@@ -80,3 +80,29 @@ const eList = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e '
 const cicloS = () => { const p = P(), c = cfg(); return c.ciclo ? `${p.sigla} ${String(c.ciclo).replace(new RegExp('^' + p.sigla + '\\s*'), '')}` : p.sigla; };
 const dataExt = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3] === 1 ? '1º' : +m[3]} de ${MESES_N[+m[2] - 1]} de ${m[1]}` : '[data]'; };
 const dDif = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
+
+// ===== Observabilidade =====
+// A aplicação registra, sem atrapalhar o uso: erros (do navegador e gravações que falharam), recusas do servidor,
+// uso das telas (uma vez por tela em cada sessão) e desempenho (carga inicial, telas e arquivos lentos). Os eventos
+// vão em lotes para o adaptador de dados ('obs'); sem ele (modo local), ficam só nesta sessão. Erros repetidos na
+// mesma sessão são registrados uma vez, e há um teto por sessão.
+const OBS = {local: [], fila: [], vistos: new Set(), n: 0, sink: null, timer: 0, t0: Date.now(), sessao: Math.random().toString(36).slice(2, 12)};
+const OBS_MAX = 300;
+const obsVersao = () => { const s2 = document.querySelector('script[src*="5-controle"]'); const m = s2 && s2.getAttribute('src').match(/v=(\w+)/); return m ? m[1] : ''; };
+function obs(tipo, mensagem, detalhe = {}) {
+  try {
+    const msg = String(mensagem || '').slice(0, 300), chave = tipo + '|' + (tipo === 'uso' ? detalhe.tela || S.view : msg);
+    if (OBS.n >= OBS_MAX || (tipo !== 'desempenho' && OBS.vistos.has(chave))) return;
+    OBS.vistos.add(chave); OBS.n++;
+    const e = {tipo, tela: String(detalhe.tela || S.view || '').slice(0, 60), mensagem: msg, detalhe: {...detalhe, nav: navigator.userAgent.slice(0, 120)}, versao: obsVersao(), sessao: OBS.sessao, em: new Date().toISOString()};
+    delete e.detalhe.tela; OBS.local.push(e); if (OBS.local.length > OBS_MAX) OBS.local.shift();
+    if (OBS.sink) { OBS.fila.push(e); clearTimeout(OBS.timer); OBS.timer = setTimeout(obsEnviar, tipo === 'erro' || tipo === 'recusa' ? 1500 : 15000); }
+  } catch (x) { /* a observabilidade nunca quebra a aplicação */ }
+}
+async function obsEnviar() {
+  if (!OBS.sink || !OBS.fila.length) return;
+  const L = OBS.fila.splice(0, 50).map(({em, ...e}) => ({...e, detalhe: {...e.detalhe, cliente: em}}));
+  try { await OBS.sink.registrar(L); } catch (x) { /* falha ao registrar não vira outro evento */ }
+  if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000);
+}
+

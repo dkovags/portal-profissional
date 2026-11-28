@@ -265,7 +265,8 @@ document.addEventListener('submit', async e => {
   S.usr = null; render();
 });
 function modeTxt() { return {conectando: 'Conectando…', live: 'Compartilhado ao vivo', lento: 'Dados sem resposta; podem estar desatualizados', local: 'Modo local: dados só nesta aba', erro: 'Conexão encerrada; recarregue a página'}[S.mode] || ''; }
-function render() {
+function render() { const t0 = performance.now(); try { renderTela(); } finally { const ms = Math.round(performance.now() - t0); if (ms > 800) obs('desempenho', 'Tela lenta', {tela: S.view, ms}); } }
+function renderTela() {
   S.k = null;
   const c = cfg();
   $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC · MVP${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
@@ -277,7 +278,7 @@ function render() {
 let rq = 0, pend = false;
 const editing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(a.type)); };
 function schedule() { if (rq) return; const run = () => { if (!rq) return; rq = 0; if (editing()) { pend = true; return; } render(); }; rq = requestAnimationFrame(run) || 1; setTimeout(run, 150); }
-function route() { S.prev = false; const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'painel'; if (DEM() && !['responder', 'portal'].includes(S.view)) S.view = 'responder'; render(); window.scrollTo(0, 0); }
+function route() { S.prev = false; const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'painel'; if (DEM() && !['responder', 'portal'].includes(S.view)) S.view = 'responder'; obs('uso', 'Tela aberta', {tela: S.view}); render(); window.scrollTo(0, 0); }
 function toast(msg, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="btn s" data-a="undo">Desfazer</button>' : ''}`; t.style.display = 'flex'; S.undo = undo || null; clearTimeout(S.tt); S.tt = setTimeout(() => { t.style.display = 'none'; S.undo = null; }, 6500); }
 const armKey = b => [b.dataset.a, b.dataset.id || '', b.dataset.col || '', b.dataset.u || '', b.dataset.c || ''].join('|');
 function arm(b) { const k = armKey(b); if (S.armed && S.armed.k === k && Date.now() - S.armed.t < 4000) { S.armed = null; return true; } S.armed = {k, t: Date.now()}; b.textContent = b.dataset.c || 'Confirmar?'; setTimeout(() => { if (S.armed && S.armed.k === k) { S.armed = null; render(); } }, 4000); return false; }
@@ -570,6 +571,14 @@ PACT.indCalc = async b => {
   if (ex) await upd('indmed', ex.id, {valor: r.valor, obs, auto: true}); else await put('indmed', nid(), {ind: xi.id, periodo: per, valor: r.valor, obs, auto: true});
   (S.avOpen = S.avOpen || new Set()).add('ind:' + xi.id); toast(`${xi.codigo || 'Indicador'} em ${per}: ${r.valor}`);
 };
+PACT.obsLoad = async () => {
+  const O = S.obsV; S.busy.obs = true; render();
+  try { O.rows = await window.PDTIC_ADMIN.eventos({desde: addDias(today(), -O.dias), limite: 5000}); } catch (e) { fail(e); O.rows = O.rows || []; } finally { S.busy.obs = false; render(); }
+};
+PCH.obsDias = el => { S.obsV.dias = +el.value || 30; S.obsV.rows = null; render(); };
+PACT.obsRecarregar = () => { S.obsV.rows = null; render(); };
+PACT.obsLimpar = async () => { try { const n = await window.PDTIC_ADMIN.limparEventos(90); toast(`${n} eventos antigos apagados`); S.obsV.rows = null; render(); } catch (e) { fail(e); } };
+PACT.obsCsv = () => { const E = window.PDTIC_ADMIN ? S.obsV.rows || [] : OBS.local; return save(`saude-do-sistema-${today()}.csv`, csv([['Quando', 'E-mail', 'Tipo', 'Tela', 'Mensagem', 'Versão', 'Sessão', 'Detalhe'], ...E.map(e => [e.em ? new Date(e.em).toLocaleString('pt-BR') : '', e.email || '', e.tipo, e.tela || '', e.mensagem || '', e.versao || '', e.sessao || '', JSON.stringify(e.detalhe || {})])])); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };
@@ -711,7 +720,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.m) { S.m
 const use = n => { try { const c = window.claude; return c && typeof c.use === 'function' ? Promise.resolve(c.use(n)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
 function subscribe(tmo) {
   let live = false;
-  const ok = s => { if (!live && s.metadata && !s.metadata.fromCache) { live = true; clearTimeout(tmo); if (S.mode !== 'erro') S.mode = 'live'; } };
+  const ok = s => { if (!live && s.metadata && !s.metadata.fromCache) { live = true; clearTimeout(tmo); if (S.mode !== 'erro') S.mode = 'live'; obs('desempenho', 'Carga inicial', {ms: Date.now() - OBS.t0}); } };
   const bad = e => { console.error(e); S.mode = 'erro'; schedule(); };
   COLS.forEach(c => db.collection(c).onSnapshot(s => { S.c[c] = new Map(s.docs.map(d => [d.id, d.data()])); ok(s); schedule(); }, bad));
   Object.entries(DOCS).forEach(([k, p]) => db.doc(p).onSnapshot(s => { S.d[k] = s.exists ? s.data() : null; ok(s); schedule(); }, bad));
@@ -723,5 +732,9 @@ use('db').then(api => { if (api) { db = api; subscribe(tmo); } else { clearTimeo
 use('user').then(async u => { if (!u) return; try { S.uid = await u.id(); } catch (e) { } try { if (await u.can('data.write') === false) S.canWrite = false; } catch (e) { } try { S.admin = !!(await u.canEdit()); } catch (e) { } render(); });
 use('sample').then(a => { S.ai = a || null; if (a) render(); });
 use('downloads').then(d => { S.dl = d || null; if (d) render(); });
+use('obs').then(o => { if (!o) return; OBS.sink = o; OBS.fila.push(...OBS.local.filter(e => !e.enviado)); if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000); });
+addEventListener('error', e => obs('erro', e.message || 'Erro no navegador', {fonte: String(e.filename || '').split('/').pop().split('?')[0], linha: e.lineno || '', pilha: String((e.error && e.error.stack) || '').slice(0, 1500)}));
+addEventListener('unhandledrejection', e => { const r = e.reason || {}; obs('erro', r.message || String(r).slice(0, 300) || 'Promessa rejeitada', {pilha: String(r.stack || '').slice(0, 1500)}); });
+addEventListener('visibilitychange', () => { if (document.hidden) obsEnviar(); });
 // registra na porta de interface as implementações desta camada
-Object.assign(UI, {render, toast, schedule}); Object.assign(UI.carregar, {usuarios: () => PACT.usrLoad(), auditoria: () => PACT.audLoad()});
+Object.assign(UI, {render, toast, schedule}); Object.assign(UI.carregar, {usuarios: () => PACT.usrLoad(), auditoria: () => PACT.audLoad(), eventos: () => PACT.obsLoad()});
