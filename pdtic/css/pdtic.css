@@ -215,3 +215,8 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 .iam-fundo{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.5);display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto}
 .iam-fundo textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @media(max-width:600px){.iam-fundo{padding:0}.iam-fundo .dlg{border-radius:0;min-height:100%}}
+/* celular: tabelas editáveis viram fichas de largura inteira (campos não encolhem) */
+@media(max-width:600px){table.stack,table.stack tbody{display:block;width:100%;min-width:0!important;table-layout:auto}table.stack colgroup{display:none}table.stack tr{width:100%}table.stack td>input,table.stack td>select,table.stack td>textarea{width:100%;min-width:0;field-sizing:fixed}table.stack td textarea{min-height:64px}table.stack td>.toolbar{flex-wrap:wrap}.toolbar.tight .btn{white-space:normal}.kpi b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(20px,6.5vw,30px)}header .live{white-space:normal;text-align:center}}
+@media(max-width:600px){.fl li{grid-template-columns:minmax(0,1fr) auto}.fl li>input{grid-column:1/-1}.fl li>span:empty{display:none}}
+.arqs{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.arq{display:inline-flex;align-items:center;gap:4px;max-width:100%}.arq .x{min-width:32px;min-height:32px}.lnk{background:none;border:0;padding:4px 0;color:var(--pri);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;text-align:left;overflow-wrap:anywhere}label.btn.dis{opacity:.5;pointer-events:none}
+#gate .gbtn+.gbtn{margin-left:8px}

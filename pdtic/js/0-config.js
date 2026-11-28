@@ -2,6 +2,8 @@
 // e ponte entre o adaptador de dados (módulo) e a aplicação.
 // Versão do portal: login Google pelo Neon Auth e dados pela API PHP do portal (kovags.com/api/pdtic).
 window.PDTIC_PORTAL = true;
+// login com a conta institucional (Microsoft Entra ID): ligue depois de cadastrar o aplicativo no Entra ID e o provedor no Neon Auth
+window.PDTIC_LOGIN_MICROSOFT = false;
 // bibliotecas hospedadas junto do sistema (funcionam sem internet): pdf.js 6.2 (build legacy, Apache-2.0) em lib/pdfjs;
 // as planilhas XLSX são lidas pelo próprio sistema (3-documentos.js), sem biblioteca externa
 window.PDTIC_PDFJS = new URL('lib/pdfjs/pdf.min.mjs', document.baseURI).href;

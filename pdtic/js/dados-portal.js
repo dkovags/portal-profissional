@@ -1,7 +1,7 @@
 // PDTICreator · camada de DADOS (adaptador do portal)
 // Login Google (Neon Auth) e acesso aos dados pela API PHP do portal (kovags.com/api/pdtic), que confere o login,
 // aplica as regras de negócio (papéis, linhas de base dos gates) e grava no Neon com as regras de acesso do banco
-// (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads' | 'obs').
+// (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads' | 'obs' | 'arquivos').
 // Transição: enquanto a API PHP não estiver publicada, usa a Data API do Neon diretamente.
 // Sem este adaptador, a aplicação roda em modo local.
 const API_URL = window.PDTIC_API || 'https://kovags.com/api/pdtic/';
@@ -45,6 +45,9 @@ const viaApi = {
   async removerUsuario(email) { return this.chamar('usuarios', {acao: 'remover', email}); },
   async eventosRegistrar(L) { return this.chamar('eventos', {acao: 'registrar', eventos: L}); },
   async eventos(f) { const r = await this.chamar('eventos', null, {desde: f.desde, tipo: f.tipo, limite: f.limite}); return r.error ? r : {data: r.data.eventos}; },
+  async arqGravar(id, parte, conteudo) { return this.chamar('arquivos', {acao: 'gravar', id, parte, conteudo}, null, 120000); },
+  async arqLer(id, parte) { const r = await this.chamar('arquivos', null, {id, parte}, 120000); return r.error ? r : {data: r.data.conteudo}; },
+  async arqRemover(id) { return this.chamar('arquivos', {acao: 'remover', id}); },
   async eventosLimpar(dias) { const r = await this.chamar('eventos', {acao: 'limpar', dias}); return r.error ? r : {data: r.data.apagados}; },
   async auditoria(f) { const r = await this.chamar('auditoria', null, {desde: f.desde, ate: f.ate, email: f.email && f.email.trim(), col: f.col, acao: f.acao, path: f.path, antesDe: f.antesDe, limite: f.limite}); return r.error ? r : {data: r.data.registros}; }
 };
@@ -60,6 +63,9 @@ const viaDataApi = {
   eventosRegistrar: L => client.from('eventos').insert(L.map(e => ({tipo: e.tipo, tela: e.tela, mensagem: e.mensagem, detalhe: e.detalhe, versao: e.versao, sessao: e.sessao}))),
   eventos(f) { let q = client.from('eventos').select('id,em,email,papel,tipo,tela,mensagem,detalhe,versao,sessao').order('id', {ascending: false}).limit(Math.min(+f.limite || 2000, 5000)); if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString()); if (f.tipo) q = q.eq('tipo', f.tipo); return q; },
   eventosLimpar: dias => client.rpc('pdtic_eventos_limpar', {p_dias: dias}),
+  arqGravar: (id, parte, conteudo) => client.from('arquivos').upsert({id, parte, conteudo}, {onConflict: 'id,parte'}),
+  async arqLer(id, parte) { const r = await client.from('arquivos').select('conteudo').eq('id', id).eq('parte', parte).maybeSingle(); return r.error ? r : r.data ? {data: r.data.conteudo} : {error: {message: 'Parte do arquivo não encontrada'}}; },
+  arqRemover: id => client.from('arquivos').delete().eq('id', id),
   auditoria(f) {
     let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
     if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
@@ -73,11 +79,12 @@ const viaDataApi = {
   }
 };
 let via = viaApi;
-async function entrar() { show('<p>Abrindo o login do Google…</p>'); try { await client.auth.signIn.social({provider: 'google', callbackURL: back}); } catch (e) { console.error(e); login('Não foi possível iniciar o login.'); } }
+async function entrar(provider = 'google') { show(`<p>Abrindo o login ${provider === 'microsoft' ? 'da conta institucional (Microsoft)' : 'do Google'}…</p>`); try { await client.auth.signIn.social({provider, callbackURL: back}); } catch (e) { console.error(e); login('Não foi possível iniciar o login.'); } }
 async function sair() { try { await client.auth.signOut(); } catch (e) { } location.replace(back); }
 function login(msg) {
-  show(`<p>Sistema de apoio à elaboração e ao acompanhamento do PDTIC, conforme o Guia de PDTIC do SISP.</p>${msg ? `<p class="err">${H(msg)}</p>` : ''}<button class="gbtn" id="g-in"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>`);
-  gate.querySelector('#g-in').onclick = entrar;
+  show(`<p>Sistema de apoio à elaboração e ao acompanhamento do PDTIC, conforme o Guia de PDTIC do SISP.</p>${msg ? `<p class="err">${H(msg)}</p>` : ''}<button class="gbtn" id="g-in"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>${window.PDTIC_LOGIN_MICROSOFT ? `<button class="gbtn" id="g-ms"><svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F25022"/><rect x="11" y="1" width="9" height="9" fill="#7FBA00"/><rect x="1" y="11" width="9" height="9" fill="#00A4EF"/><rect x="11" y="11" width="9" height="9" fill="#FFB900"/></svg>Entrar com a conta institucional (Microsoft)</button>` : ''}`);
+  gate.querySelector('#g-in').onclick = () => entrar('google');
+  const ms = gate.querySelector('#g-ms'); if (ms) ms.onclick = () => entrar('microsoft');
 }
 const sess = await client.auth.getSession().catch(e => ({error: e}));
 if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
@@ -88,6 +95,8 @@ else {
     console.warn('API PHP indisponível; usando a Data API', r.error);
     via = viaDataApi; try { r = await via.eu(); } catch (e) { r = {error: e}; }
   }
+  // conta sem papel: no transporte direto, pede ao banco o acesso automático do ponto focal (a API PHP já faz isso)
+  if (via === viaDataApi && r && r.data && !r.data.papel && r.data.email) { try { const a = await client.rpc('pdtic_autorizar_pela_unidade'); if (a && a.data) r = await via.eu(); } catch (e) { console.warn(e); } }
   const eu = r && r.data;
   if (r.error) {
     const det = [r.error.code, r.error.status, r.error.message].filter(Boolean).join(' · ');
@@ -174,6 +183,11 @@ function buildCaps(eu) {
   };
   return {
     db,
+    arquivos: {
+      async gravar(id, partes) { for (let i = 0; i < partes.length; i++) { const r = await via.arqGravar(id, i, partes[i]); if (r && r.error) throw err(r.error); } },
+      async ler(id, n) { const out = []; for (let i = 0; i < n; i++) { const r = await via.arqLer(id, i); if (r.error) throw err(r.error); out.push(r.data); } return out; },
+      async remover(id) { const r = await via.arqRemover(id); if (r && r.error) throw err(r.error); }
+    },
     obs: {async registrar(L) { const r = await via.eventosRegistrar(L); if (r && r.error) throw err(r.error); }},
     user: {id: async () => eu.email, can: async p => p === 'data.write' ? papel === 'admin' || papel === 'editor' || papel === 'demandante' : false, canEdit: async () => papel === 'admin'},
     downloads: {async save({filename, data}) { const t = /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : /\.docx$/.test(filename) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/html'; const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: t + ';charset=utf-8'})); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }},

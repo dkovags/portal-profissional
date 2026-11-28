@@ -164,9 +164,9 @@ PACT.qEnviar = async () => {
 PACT.qAdd = async () => { const Q = all('quest'), n = Math.max(0, ...Q.map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)) + 1, id = nid(); S.focus = {id: `f-quest-${id}-texto`, t: Date.now()}; await put('quest', id, {...DEF.quest, codigo: 'Q' + String(n).padStart(2, '0'), ordem: Math.max(0, ...Q.map(q => +q.ordem || 0)) + 1}); };
 PACT.qPadrao = async () => { for (const [i, [codigo, bloco, texto, ajuda, tipo, opcoes, obrig, gera]] of QPAD.entries()) { await put('quest', nid(), {codigo, bloco, texto, ajuda, tipo, opcoes, obrig: obrig ? '1' : '', gera, ordem: i + 1}); if (i % 10 === 9) await sleep(300); } if (!S.d.questionario) await updD('questionario', {titulo: 'Levantamento de necessidades de TIC', intro: 'Este questionário apoia a elaboração do PDTIC. Descreva as dificuldades e oportunidades da sua unidade; a equipe de elaboração consolida as respostas e devolve a redação para a sua confirmação.', aberto: false}); toast('Roteiro padrão carregado; ajuste à vontade'); };
 PACT.qLimpar = async () => { let n = 0; for (const q of all('quest')) { await del('quest', q.id); if (++n % 15 === 0) await sleep(300); } toast(`${n} perguntas excluídas`); };
-PACT.qExp = () => S.dl ? save('questionario-perguntas.csv', csv(qRows())) : copyText(csv(qRows()));
-PACT.rModelo = () => { const t = csv([rHead(), ...unids().map(u => [u])]); return S.dl ? save('questionario-modelo-respostas.csv', t) : copyText(t); };
-PACT.rExp = () => { const Q = qAtivas(), t = csv([rHead(), ...all('resp').map(r => [r.unidade, r.respondente || '', r.email || '', dt(r.data), ...Q.map(q => fmtResp(q, (r.respostas || {})[q.id]))])]); return S.dl ? save('questionario-respostas.csv', t) : copyText(t); };
+PACT.qExp = () => S.dl ? save('questionario-perguntas.xlsx', xlsx(qRows(), 'Perguntas')) : copyText(csv(qRows()));
+PACT.rModelo = () => { const R = [rHead(), ...unids().map(u => [u])]; return S.dl ? save('questionario-modelo-respostas.xlsx', xlsx(R, 'Respostas')) : copyText(csv(R)); };
+PACT.rExp = () => { const Q = qAtivas(), R = [rHead(), ...all('resp').map(r => [r.unidade, r.respondente || '', r.email || '', dt(r.data), ...Q.map(q => fmtResp(q, (r.respostas || {})[q.id]))])]; return S.dl ? save('questionario-respostas.xlsx', xlsx(R, 'Respostas')) : copyText(csv(R)); };
 
 PCH.qIn = async el => {
   const f = el.files && el.files[0]; el.value = ''; if (!f) return;
@@ -384,6 +384,26 @@ PACT.levOficio = () => {
 PACT.gcAbrir = () => { S.gc = gcPadrao(); render(); setTimeout(() => $('#gc')?.scrollIntoView({block: 'start'})); };
 PACT.gcFechar = () => { S.gc = null; render(); };
 PCH.gc = (el, v) => { const k = el.dataset.k; S.gc[k] = k === 'prazo' ? Math.max(1, Math.round(+v) || 120) : v; render(); };
+// ===== Arquivos anexados =====
+function baixarBlob(blob, nome) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000); }
+PCH.arqEnviar = async el => {
+  const fs = [...(el.files || [])], alvo = el.dataset.alvo, k = 'arq:' + alvo; el.value = ''; if (!fs.length || !alvo) return;
+  S.busy[k] = true; render(); let n = 0;
+  try { for (const f of fs) { await arquivoGuardar(f, alvo); n++; } toast(n === 1 ? 'Arquivo anexado' : `${n} arquivos anexados`); }
+  catch (e) { console.error(e); toast(e.aviso ? e.message : 'Não foi possível anexar o arquivo: ' + (e.message || 'erro')); }
+  finally { S.busy[k] = false; render(); }
+};
+PACT.arqAbrir = async b => { try { toast('Baixando o arquivo…'); const {blob, nome} = await arquivoBlob(b.dataset.id); baixarBlob(blob, nome); } catch (e) { console.error(e); toast(e.message || 'Não foi possível abrir o arquivo'); } };
+PACT.arqExcluir = async b => { try { await arquivoExcluir(b.dataset.id); toast('Arquivo excluído'); } catch (e) { console.error(e); toast(e.message || 'Não foi possível excluir o arquivo'); } };
+// ===== 1.8: ato de aprovação do Plano de Trabalho =====
+PCH.ato1Pub = async (el, v) => { const pt = S.d.pt || {}; await updD('ato1', {publicacao: v}); if (v && !pt.marco0) { await updD('pt', {marco0: v}); const n = await cronoCalc(); toast(`Dia 0 do cronograma: ${dt(v)}${n ? ` · ${n} etapas recalculadas` : ''}`); } };
+PACT.ato1Dia0 = async () => { const v = (S.d.ato1 || {}).publicacao; if (!v) return; await updD('pt', {marco0: v}); const n = await cronoCalc(); toast(`Dia 0 do cronograma: ${dt(v)}${n ? ` · ${n} etapas recalculadas` : ''}`); };
+PACT.ato1Docx = () => save(`${fnm('minuta portaria aprovacao plano de trabalho ' + (cfg().ciclo || P().sigla))}.docx`, htmlDocx(inst(portariaAprovPTHTML()), docCab('Minuta de portaria · aprovação do Plano de Trabalho'), false));
+PACT.cronoUtil = async () => {
+  let n = 0;
+  for (const {x, k} of cronoForaDoExpediente(all('crono'))) { const cur = S.c.crono.get(x.id) || x, p = {[k]: proxUtil(cur[k])}; if (k === 'inicio' && cur.fim && cur.fim < p.inicio) p.fim = proxUtil(p.inicio); await upd('crono', x.id, p); n++; }
+  toast(n ? `${n} ${n === 1 ? 'data passou' : 'datas passaram'} para o próximo dia útil` : 'Nada a ajustar');
+};
 PACT.gcGravar = async () => {
   const g = S.gc, r = gcGerar(g); if (!r.rows.length) return; let n = 0;
   for (const x of all('crono')) { await del('crono', x.id); if (++n % 15 === 0) await sleep(300); }
@@ -393,18 +413,19 @@ PACT.gcGravar = async () => {
   S.gc = null; toast(`Cronograma com ${r.rows.length} etapas gravado; ajuste o que precisar`);
 };
 // --- importação do plano de trabalho e contagem em dias
-PCH.ptMarco = async (el, v) => { await updD('pt', {[el.dataset.k]: el.dataset.k === 'susp' ? cut(v, 400) : v}); const n = await cronoCalc(); if (n) toast(`${n} etapas recalculadas`); };
+PCH.ptMarco = async (el, v) => { await updD('pt', {[el.dataset.k]: el.dataset.k === 'susp' ? cut(v, 400) : el.dataset.k === 'naoUteis' ? cut(v, 3000) : v}); const n = await cronoCalc(); if (n) toast(`${n} etapas recalculadas`); };
 PACT.ptImpAbrir = () => { S.ptImp = {sel: {}, sub: false}; render(); setTimeout(() => $('#pti')?.scrollIntoView({block: 'start'})); };
 PACT.ptImpFechar = () => { S.ptImp = null; render(); };
 PACT.ptiLer = () => { const t = ($('#pti-txt') || {}).value || ''; if (t.trim().length < 40) { toast('Cole o texto do documento'); return; } S.ptImp = {sel: {}, sub: !S.c.crono.size, r: ptParse(t), nome: 'Texto colado'}; render(); };
 PCH.ptiArq = async el => {
   const f = el.files && el.files[0]; el.value = ''; if (!f) return; S.busy.pti = true; render();
-  try { const buf = await f.arrayBuffer(), t = /\.docx$/i.test(f.name) ? docxTexto(await unzipTxt(buf, 'word/document.xml') || '') : /\.pdf$/i.test(f.name) ? await pdfTexto(buf) : new TextDecoder().decode(buf); S.ptImp = {sel: {}, sub: !S.c.crono.size, r: ptParse(t), nome: f.name}; }
+  try { const buf = await f.arrayBuffer(), t = /\.docx$/i.test(f.name) ? docxTexto(await unzipTxt(buf, 'word/document.xml') || '') : /\.pdf$/i.test(f.name) ? await pdfTexto(buf) : new TextDecoder().decode(buf); S.ptImp = {sel: {}, sub: !S.c.crono.size, r: ptParse(t), nome: f.name, arq: f, guardar: true}; }
   catch (e) { console.error(e); toast(/\.pdf$/i.test(f.name) ? 'Não foi possível ler o PDF; copie o texto e cole no campo' : 'Não foi possível ler o arquivo'); }
   finally { S.busy.pti = false; render(); }
 };
 PCH.ptiSel = (el, v) => { S.ptImp.sel[el.dataset.k] = !!v; };
 PCH.ptiSub = (el, v) => { S.ptImp.sub = !!v; };
+PCH.ptiGuardar = (el, v) => { S.ptImp.guardar = !!v; };
 PACT.ptiGravar = async () => {
   const I = S.ptImp, r = I.r, on = k => I.sel[k] !== false; let n = 0;
   if (on('ciclo') && r.ciclo) await updD('ciclo', {ciclo: r.ciclo, inicio: r.inicio, fim: r.fim});
@@ -421,7 +442,9 @@ PACT.ptiGravar = async () => {
     for (const x of r.crono) { await put('crono', nid(), {etapa: cut(x.etapa, 200), resp: cut(x.resp, 80), marco: x.marco, diaIni: x.diaIni, diaFim: x.diaFim, inicio: x.inicio, fim: x.fim, ord: x.ord}); if (++n % 15 === 0) await sleep(300); }
     await cronoCalc();
   }
-  S.ptImp = null; toast('Importação gravada; confira 1.1, 1.2, 1.4 e o cronograma');
+  let ag = '';
+  if (I.arq && I.guardar) { try { await arquivoGuardar(I.arq, /portaria/i.test(I.arq.name) && !r.objetivo ? 'ato1' : 'pt'); ag = ' e arquivo guardado'; } catch (e) { console.error(e); ag = '; o arquivo não foi guardado: ' + (e.message || 'erro'); } }
+  S.ptImp = null; toast('Importação gravada' + ag + '; confira 1.1, 1.2, 1.4 e o cronograma');
 };
 async function impPub(f) {
   try {
@@ -814,6 +837,7 @@ use('db').then(async api => { if (api) { db = api; subscribe(tmo); } else { clea
 use('user').then(async u => { if (!u) return; try { S.uid = await u.id(); } catch (e) { } try { if (await u.can('data.write') === false) S.canWrite = false; } catch (e) { } try { S.admin = !!(await u.canEdit()); } catch (e) { } render(); });
 use('sample').then(a => { S.ai = a || null; if (a) render(); });
 use('downloads').then(d => { S.dl = d || null; if (d) render(); });
+use('arquivos').then(a => { ARQ.porta = a || null; });
 use('obs').then(o => { if (!o) return; OBS.sink = o; OBS.fila.push(...OBS.local.filter(e => !e.enviado)); if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000); });
 addEventListener('error', e => obs('erro', e.message || 'Erro no navegador', {fonte: String(e.filename || '').split('/').pop().split('?')[0], linha: e.lineno || '', pilha: String((e.error && e.error.stack) || '').slice(0, 1500)}));
 addEventListener('unhandledrejection', e => { const r = e.reason || {}; obs('erro', r.message || String(r).slice(0, 300) || 'Promessa rejeitada', {pilha: String(r.stack || '').slice(0, 1500)}); });

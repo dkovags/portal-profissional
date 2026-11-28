@@ -25,8 +25,8 @@ const mid = (L, k) => (L.find(x => x[0] === k) || [0, 0, 0])[2];
 const DEF = {frente: {tipo: ''}, ant: {status: '', execucao: '', decisao: ''}, obj: {origem: 'PEI'}, pes: {vinculo: 'servidor', qtd: 1, horas: 1600, proj: 30}, con: {}, ati: {tipo: 'sistema', situacao: 'uso'}, camp: {canal: 'oficio'}};
 const FIRST = {frente: 'nome', ant: 'codigo', obj: 'codigo', pes: 'perfil', con: 'numero', ati: 'nome', camp: 'unidade'};
 
-const COLS = ['coment', 'acpad', 'rpad', 'avl', 'aval', 'reun', 'comp', 'cap', 'ind', 'indmed', 'frente', 'inic', 'pnac', 'pnacv', 'obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
-const DOCS = {transp: 'cfg/transparencia', pubmin: 'cfg/pubmin', capcfg: 'cfg/capacitacao', peti: 'cfg/peti', tec: 'gate/tec', ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario'};
+const COLS = ['coment', 'acpad', 'rpad', 'avl', 'aval', 'reun', 'comp', 'cap', 'ind', 'indmed', 'frente', 'inic', 'pnac', 'pnacv', 'obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp', 'arq'];
+const DOCS = {transp: 'cfg/transparencia', pubmin: 'cfg/pubmin', capcfg: 'cfg/capacitacao', peti: 'cfg/peti', tec: 'gate/tec', ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario', ato1: 'cfg/ato1'};
 const S = {c: {}, d: {}, view: 'painel', f: {tipo: '', un: '', st: '', al: ''}, q: '', mode: 'conectando', canWrite: true, admin: true, uid: null, tab: nid(), ai: null, dl: null, m: null, p: {step: 1, d: {g: 3, u: 3, t: 3}}, pu: '', aiAl: {}, busy: {}, k: null, focus: null, undo: null, aiMeta: null, prev: false};
 COLS.forEach(c => S.c[c] = new Map());
 let db = null;
@@ -134,7 +134,7 @@ function locAplica(vals) {
 async function locAbrir() {
   if (!window.indexedDB) return false;
   try {
-    LOC.db = await new Promise((ok, er) => { const r = indexedDB.open('pdticreator', 1); r.onupgradeneeded = () => r.result.createObjectStore('reg'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); r.onblocked = () => er(new Error('base local bloqueada por outra aba')); });
+    LOC.db = await new Promise((ok, er) => { const r = indexedDB.open('pdticreator', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('reg')) d.createObjectStore('reg'); if (!d.objectStoreNames.contains('arq')) d.createObjectStore('arq'); }; r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); r.onblocked = () => er(new Error('base local bloqueada por outra aba')); });
     const regs = await new Promise((ok, er) => { const out = [], cur = LOC.db.transaction('reg', 'readonly').objectStore('reg').openCursor(); cur.onsuccess = () => { const c = cur.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; cur.onerror = () => er(cur.error); });
     locAplica(regs);
     if (window.BroadcastChannel) { LOC.canal = new BroadcastChannel('pdticreator'); LOC.canal.onmessage = ev => { const m = ev.data || {}; if (m.tab === S.tab || !Array.isArray(m.vals)) return; locAplica(m.vals); UI.schedule(); }; }
@@ -144,6 +144,31 @@ async function locAbrir() {
     return true;
   } catch (e) { console.error(e); LOC.db = null; return false; }
 }
+// ===== Arquivos: conteúdo em partes, fora dos registros (e da trilha de auditoria) =====
+// Porta: no servidor, o adaptador de dados entrega 'arquivos' (gravar, ler, remover); sem servidor, o conteúdo
+// fica no armazenamento local do navegador (ou só na memória da aba).
+const ARQ = {porta: null, mem: new Map()};
+const ARQ_MAX = 10 * 1024 * 1024, ARQ_PARTE = 700 * 1024;
+function b64DeBytes(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function bytesDeB64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function locArq(modo, f) { return new Promise((ok, er) => { const tx = LOC.db.transaction('arq', modo), st = tx.objectStore('arq'); let out; const r = f(st); if (r) r.onsuccess = () => { out = r.result; }; tx.oncomplete = () => ok(out); tx.onerror = tx.onabort = () => { const e = tx.error; er(new Error(e && e.name === 'QuotaExceededError' ? 'O espaço do navegador para o sistema acabou' : 'Não foi possível guardar o arquivo neste navegador')); }; }); }
+async function arqPartesGravar(id, partes) {
+  if (ARQ.porta) return ARQ.porta.gravar(id, partes);
+  if (LOC.db) return locArq('readwrite', st => { st.put(partes, id); });
+  ARQ.mem.set(id, partes);
+}
+async function arqPartesLer(id, n) {
+  if (ARQ.porta) return ARQ.porta.ler(id, n);
+  const v = LOC.db ? await locArq('readonly', st => st.get(id)) : ARQ.mem.get(id);
+  if (!v) throw new Error('O conteúdo do arquivo não está disponível aqui (foi enviado em outro navegador ou em outra base)');
+  return v;
+}
+async function arqPartesRemover(id) {
+  if (ARQ.porta) return ARQ.porta.remover(id);
+  if (LOC.db) return locArq('readwrite', st => { st.delete(id); });
+  ARQ.mem.delete(id);
+}
+async function shaBytes(u8) { const b = await crypto.subtle.digest('SHA-256', u8); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function locUso() { try { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; return e ? {usado: e.usage || 0, cota: e.quota || 0} : null; } catch (e) { return null; } }
 // forma canônica (chaves ordenadas) e SHA-256, para hashes de linhas de base e de cópias de segurança
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);

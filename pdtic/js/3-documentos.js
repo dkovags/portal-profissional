@@ -397,7 +397,7 @@ ${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || 
 // Saída em PDF/A no lugar do DOCX: com DOC_PDF ligado, htmlDocx devolve o pedido (o mesmo HTML) e save monta o PDF/A
 let DOC_PDF = false;
 // geradores de documento que têm versão PDF/A (os demais são para preencher ou editar e ficam só em DOCX)
-const DOC_PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx', 'andDocx']);
+const DOC_PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx', 'andDocx', 'ato1Docx']);
 // roda um gerador de DOCX pedindo PDF/A (a parte síncrona do gerador chama htmlDocx com o pedido ligado)
 function emPdfA(fn) { DOC_PDF = true; try { return fn(); } finally { DOC_PDF = false; } }
 async function save(filename, data) {
@@ -421,6 +421,22 @@ function zipStore(files, type) {
   return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], {type});
 }
 const xe = v => String(v).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[ch]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+// planilha XLSX simples (uma aba, texto e números), sem biblioteca: abre igual no Excel, no LibreOffice e no Google Planilhas
+function xlsx(rows, aba = 'Planilha') {
+  const col = n => { let s2 = ''; for (n++; n; n = Math.floor((n - 1) / 26)) s2 = String.fromCharCode(65 + (n - 1) % 26) + s2; return s2; };
+  const cel = (v, r, c) => { const ref = col(c) + (r + 1); if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${r ? '' : ' s="1"'}><v>${v}</v></c>`; const t = String(v ?? ''); return t === '' ? '' : `<c r="${ref}" t="inlineStr"${r ? ' s="2"' : ' s="1"'}><is><t xml:space="preserve">${xe(t)}</t></is></c>`; };
+  const W = (rows[0] || []).map((_, c) => Math.min(60, Math.max(10, ...rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))));
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cel(v, i, c)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const nome = xe(String(aba).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+  return zipStore([
+    {name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${nome}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name: 'xl/styles.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"><alignment wrapText="1" vertical="top"/></xf><xf applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
+    {name: 'xl/worksheets/sheet1.xml', data: sheet}
+  ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
 function docxRuns(node, fm = {}) {
   let o = '';
   for (const n of node.childNodes) {
@@ -510,6 +526,29 @@ function portariaHTML() {
   if (pt.portRevoga) h += art(`Fica revogada ${esc(String(pt.portRevoga).replace(/^fica revogad[ao]\s*/i, ''))}, ressalvados os atos praticados durante sua vigência.`);
   h += art('Esta Portaria entra em vigor na data de sua publicação.');
   h += `<p class="vz"></p><p class="assn"><b>${esc(String(D.nome || '[NOME DO DIRIGENTE MÁXIMO]').toUpperCase())}</b></p><p class="ass">${esc(D.cargo)}</p>`;
+  return h;
+}
+// minuta da portaria que aprova o Plano de Trabalho (1.8); o cronograma vai no anexo, em dias contados da publicação
+function portariaAprovPTHTML() {
+  const p = P(), c = cfg(), pt = S.d.pt || {}, a = S.d.ato1 || {}, g1 = S.d.g1 || {}, cic = c.ciclo ? String(c.ciclo).replace(new RegExp('^' + p.sigla + '\\s*'), '') : '', pl = `${p.sigla}${cic ? ' ' + cic : ''}`;
+  const prazo = +pt.prazoGlobal || 120, com = p.comiteSigla ? `${p.comite} – ${p.comiteSigla}` : p.comite, D = dirigente();
+  let n = 0; const art = t => `<p class="art"><b>${artN(++n)}</b> ${t}</p>`, par = t => `<p class="art">${t}</p>`;
+  let h = `<p class="c"><b>${esc(String(c.orgao || '').toUpperCase())}</b></p><p class="c"><b>${esc(a.numero ? String(a.numero).toUpperCase() : p.ato.toUpperCase() + ' Nº [NÚMERO]')}</b></p><p class="ementa">Aprova o Plano de Trabalho para a elaboração do ${esc(pl)}.</p>`;
+  h += par(`${esc((D.art + ' ' + D.cargo).toUpperCase())}, ${esc(pt.portFund || 'no uso de suas atribuições legais e regulamentares')},`);
+  if (['aprovado', 'aprovado_ressalvas'].includes(g1.status)) h += par(`CONSIDERANDO a deliberação do ${esc(com)} de ${esc(dt(g1.data))}${g1.sei ? `, registrada no documento SEI nº ${esc(g1.sei)}` : ''}, favorável ao Plano de Trabalho;`);
+  h += par('RESOLVE:');
+  h += art(`Aprovar o Plano de Trabalho para a elaboração do ${esc(pl)}, na forma do Anexo desta Portaria${a.sei ? `, constante do documento SEI nº ${esc(a.sei)}` : ''}.`);
+  h += art(`A Equipe de Elaboração${pt.atoEquipe ? `, designada pela ${esc(pt.atoEquipe)},` : ''} executará o Plano de Trabalho e apresentará a proposta consolidada do ${esc(pl)} à apreciação do ${esc(com)} no prazo de até ${prazo} (${extenso(prazo)}) dias, contados da publicação desta Portaria, observado o cronograma do Anexo.`);
+  const m = String(pt.susp || '').match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/);
+  if (m) h += par(`§ 1º A contagem do prazo fica suspensa no período de ${+m[1]} de ${MESES_N[+m[2] - 1]} a ${+m[3]} de ${MESES_N[+m[4] - 1]}.`);
+  h += par(`${m ? '§ 2º' : 'Parágrafo único.'} A entrega prevista para dia sem expediente fica transferida para o primeiro dia útil seguinte.`);
+  h += art('Esta Portaria entra em vigor na data de sua publicação.');
+  h += `<p class="vz"></p><p class="assn"><b>${esc(String(D.nome || '[NOME DO DIRIGENTE MÁXIMO]').toUpperCase())}</b></p><p class="ass">${esc(D.cargo)}</p>`;
+  const C = all('crono').sort(cronoOrd), dias = x => x.diaIni === '' || x.diaIni == null ? 'a definir' : x.diaFim === '' || x.diaFim == null ? `a partir do dia ${x.diaIni}` : +x.diaIni === +x.diaFim ? `dia ${x.diaIni}` : `dias ${x.diaIni} a ${x.diaFim}`;
+  h += `<h2 style="page-break-before:always">ANEXO<br>PLANO DE TRABALHO PARA A ELABORAÇÃO DO ${esc(pl.toUpperCase())}</h2>`;
+  if (pt.objetivo) h += `<p><b>Objetivo:</b> ${esc(pt.objetivo)}</p>`;
+  if (pt.produtos) h += `<p><b>Produtos esperados:</b> ${esc(pt.produtos)}</p>`;
+  if (C.length) h += `<p><b>Cronograma</b> (dias corridos contados da publicação desta Portaria):</p><table><thead><tr><th>Etapa ou marco</th><th>Prazo</th><th>Responsável</th></tr></thead><tbody>${C.map(x => `<tr><td>${esc(x.etapa)}</td><td>${esc(dias(x))}</td><td>${esc(x.resp || '')}</td></tr>`).join('')}</tbody></table>`;
   return h;
 }
 // --- relatório de levantamento (consolidado e por unidade)

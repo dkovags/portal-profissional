@@ -114,6 +114,33 @@ Casos que já foram corrigidos por ele: textos-modelo das seções (`defTxt`) e 
 camada de documentos; o botão PDF/A passou a ser posto pelas telas, e o pedido de PDF/A
 (`emPdfA`, `DOC_PDF_ALVOS`) fica nos documentos, em vez de o controle mexer numa variável de outra camada.
 
+## Arquivos anexados
+
+O registro do arquivo (coleção `arq`: nome, tipo, tamanho, SHA-256 e `alvo`, como `docref/<id>`, `pt` ou
+`ato1`) é um documento comum, sincronizado e auditado. O conteúdo vai em partes de 700 KB (base64) para fora
+dos registros, pela porta `ARQ` do núcleo (`arqPartesGravar`, `arqPartesLer`, `arqPartesRemover`): no
+servidor, a capacidade `arquivos` do adaptador (tabela `public.arquivos`, endpoint `arquivos.php`); em modo
+local, o depósito `arq` do IndexedDB (base `pdticreator` versão 2). O domínio (`arquivoGuardar`,
+`arquivoBlob`, `arquivoExcluir`) limita a 10 MB e confere o hash ao abrir. A trilha de auditoria guarda só o
+registro; a cópia de segurança JSON não leva o conteúdo.
+
+## Dias sem expediente
+
+`semExpediente(data)` (domínio) junta fim de semana, feriados nacionais e pontos facultativos usuais (Páscoa
+calculada), os dias do art. 62 da Lei 5.010/1966 adotados no MPU, emendas automáticas (segunda antes de
+feriado na terça, sexta depois de feriado na quinta), a lista livre `pt.naoUteis` e os períodos de
+suspensão. `diaData` e a proposta de cronograma passam início e término para o próximo dia útil; a
+contagem continua em dias corridos. Depois do G1, o servidor aceita mudar só `marco0` em `cfg/pt` e só
+`inicio`/`fim` no cronograma (o G1 aprova prazos em dias, não datas).
+
+## Acesso pela unidade
+
+Com `cfg/questionario.dominio` preenchido, a função `pdtic_autorizar_pela_unidade()` dá o papel de
+demandante a quem entra com e-mail verificado desse domínio e consta como ponto focal ou titular de uma
+unidade em 2.6 (`focalEmail`, `titularEmail`). A API PHP tenta isso em `Acesso::eu` quando a conta não tem
+papel; o transporte direto chama a mesma função. O login Microsoft fica atrás de
+`window.PDTIC_LOGIN_MICROSOFT` (0-config.js).
+
 ## IA
 
 A IA é uma porta só, `S.ai(pedido, opções) → {text}`, e só sugere: o que volta aparece para a Equipe aceitar,

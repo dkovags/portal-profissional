@@ -274,6 +274,29 @@ function checks1() {
     {c: 'V24', t: 'Nenhum documento de referência ou estratégia da organização registrada', sev: 'a', n: (S.c.docref.size ? 0 : 1) + (all('obj').some(o => o.origem !== 'TIC') ? 0 : 1), go: 'documentos'}
   ];
 }
+// ===== Arquivos anexados (documentos de referência, plano de trabalho, ato de aprovação) =====
+// O registro 'arq' guarda nome, tipo, tamanho, SHA-256 e a que se refere (alvo); entra na trilha de auditoria.
+// O conteúdo vai em partes para fora dos registros e não entra na trilha.
+const arquivosDe = alvo => all('arq').filter(a => a.alvo === alvo).sort((a, b) => String(a.em || '').localeCompare(String(b.em || '')));
+const tamTxt = n => n >= 1048576 ? (n / 1048576).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+async function arquivoGuardar(f, alvo) {
+  if (!f) return null;
+  if (f.size > ARQ_MAX) throw Object.assign(new Error(`${f.name} tem ${tamTxt(f.size)}; o limite é de ${tamTxt(ARQ_MAX)} por arquivo`), {aviso: true});
+  const u8 = new Uint8Array(await f.arrayBuffer()), id = nid(), partes = [];
+  for (let i = 0; i < u8.length || i === 0; i += ARQ_PARTE) partes.push(b64DeBytes(u8.subarray(i, i + ARQ_PARTE)));
+  const sha256 = await shaBytes(u8);
+  await arqPartesGravar(id, partes);
+  await put('arq', id, {nome: cut(f.name, 200), tipo: cut(f.type || 'application/octet-stream', 100), tamanho: f.size, sha256, partes: partes.length, alvo, em: now()});
+  return id;
+}
+async function arquivoBlob(id) {
+  const a = S.c.arq.get(id); if (!a) throw new Error('Arquivo não encontrado');
+  const P2 = await arqPartesLer(id, +a.partes || 1), u8s = P2.map(bytesDeB64), b = new Blob(u8s, {type: a.tipo || 'application/octet-stream'});
+  const h = await shaBytes(new Uint8Array(await b.arrayBuffer()));
+  if (a.sha256 && h !== a.sha256) throw new Error('O conteúdo do arquivo não confere com o registrado (hash diferente)');
+  return {blob: b, nome: a.nome};
+}
+async function arquivoExcluir(id) { await arqPartesRemover(id); await del('arq', id); }
 // ===== Cronograma em dias relativos =====
 const cronoOrd = (x, y) => String(x.inicio || '9999').localeCompare(String(y.inicio || '9999')) || ((x.diaIni === '' || x.diaIni == null ? 1e9 : +x.diaIni) - (y.diaIni === '' || y.diaIni == null ? 1e9 : +y.diaIni)) || ((+x.ord || 0) - (+y.ord || 0));
 function suspensoes() { return String((S.d.pt || {}).susp || '').split(/\n+/).map(l => l.match(/(\d{1,2})\/(\d{1,2})\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})/)).filter(Boolean).map(m => [+m[2] * 100 + +m[1], +m[4] * 100 + +m[3]]); }
@@ -284,7 +307,58 @@ function diaDataX(m0, n, S2) {
   while (c < +n && guard++ < 5000) { d.setDate(d.getDate() + 1); if (!suspenso(d, S2)) c++; }
   return d.toISOString().slice(0, 10);
 }
-const diaData = n => diaDataX((S.d.pt || {}).marco0, n, suspensoes());
+// ===== Dias sem expediente: entregas não caem em fim de semana, feriado, emenda ou suspensão =====
+function pascoa(a) { const b = a % 19, c = Math.floor(a / 100), d = a % 100, e = Math.floor(c / 4), f = c % 4, g = Math.floor((c + 8) / 25), h = Math.floor((c - g + 1) / 3), i = (19 * b + c - e - h + 15) % 30, k = Math.floor(d / 4), l = d % 4, m = (32 + 2 * f + 2 * k - i - l) % 7, n = Math.floor((b + 11 * i + 22 * m) / 451), mes = Math.floor((i + m - 7 * n + 114) / 31), dia = ((i + m - 7 * n + 114) % 31) + 1; return new Date(Date.UTC(a, mes - 1, dia)); }
+const isoU = d => d.toISOString().slice(0, 10);
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoU(d); };
+// feriados nacionais (Lei 662/1949 e alterações), pontos facultativos usuais e os dias do art. 62 da Lei 5.010/1966 adotados no MPU
+function feriadosAno(a) {
+  const F = {}, p = isoU(pascoa(a)), fx = (dm, t) => { F[`${a}-${dm}`] = t; }, mv = (n, t) => { F[somaDias(p, n)] = t; };
+  fx('01-01', 'Confraternização Universal'); fx('04-21', 'Tiradentes'); fx('05-01', 'Dia do Trabalho'); fx('09-07', 'Independência do Brasil'); fx('10-12', 'Nossa Senhora Aparecida'); fx('11-02', 'Finados'); fx('11-15', 'Proclamação da República'); fx('11-20', 'Dia Nacional de Zumbi e da Consciência Negra'); fx('12-25', 'Natal');
+  mv(-48, 'Carnaval (ponto facultativo)'); mv(-47, 'Carnaval (ponto facultativo)'); mv(60, 'Corpus Christi (ponto facultativo)');
+  mv(-4, 'Quarta-feira Santa (MPU)'); mv(-3, 'Quinta-feira Santa (MPU)'); mv(-2, 'Paixão de Cristo');
+  fx('08-11', 'Criação dos cursos jurídicos (MPU)'); fx('11-01', 'Dia de Todos os Santos (MPU)'); fx('12-08', 'Dia da Justiça (MPU)');
+  return F;
+}
+// emenda: segunda antes de feriado na terça, sexta depois de feriado na quinta
+function emendasAno(a, F) { const E = {}; for (const [d, t] of Object.entries(F)) { const w = new Date(d + 'T12:00:00Z').getUTCDay(); if (w === 2) E[somaDias(d, -1)] = `Emenda: ${t}`; if (w === 4) E[somaDias(d, 1)] = `Emenda: ${t}`; } return E; }
+// linhas livres: "07/12/2026 Emenda", "24/12 Véspera de Natal" (todo ano) ou "02/01/2027 a 05/01/2027 Expediente suspenso"
+function naoUteisExtras(t) {
+  const R = [];
+  for (const l of String(t || '').split(/\n+/)) {
+    const m = l.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?:\s*(?:a|-|até)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?)?\s*[-–:]?\s*(.*)/); if (!m) continue;
+    R.push({d1: [+m[1], +m[2], m[3] ? +m[3] : null], d2: m[4] ? [+m[4], +m[5], m[6] ? +m[6] : (m[3] ? +m[3] : null)] : null, t: m[7].trim() || 'Sem expediente'});
+  }
+  return R;
+}
+const CAL_CACHE = {k: '', m: {}};
+function calendario(a) {
+  const pt = S.d.pt || {}, k = [a, pt.feriadosAuto, pt.emendasAuto, pt.naoUteis, pt.susp].join('|');
+  if (CAL_CACHE.k !== k) { CAL_CACHE.k = k; CAL_CACHE.m = {}; }
+  if (CAL_CACHE.m[a]) return CAL_CACHE.m[a];
+  const F = pt.feriadosAuto === false ? {} : feriadosAno(a), E = pt.emendasAuto === false ? {} : emendasAno(a, F), X = {};
+  for (const r of naoUteisExtras(pt.naoUteis)) {
+    const ano1 = r.d1[2] || a, ini = `${ano1}-${String(r.d1[1]).padStart(2, '0')}-${String(r.d1[0]).padStart(2, '0')}`;
+    let fim = ini; if (r.d2) { const ano2 = r.d2[2] || (r.d1[2] ? r.d1[2] : (r.d2[1] < r.d1[1] ? a + 1 : a)); fim = `${ano2}-${String(r.d2[1]).padStart(2, '0')}-${String(r.d2[0]).padStart(2, '0')}`; }
+    for (let d = ini, g = 0; d <= fim && g < 400; d = somaDias(d, 1), g++) X[d] = r.t;
+    if (!r.d1[2] && !r.d2) { const ant = `${a - 1}-${ini.slice(5)}`; X[ant] = r.t; }
+  }
+  return (CAL_CACHE.m[a] = {...E, ...F, ...X});
+}
+// motivo de o dia não ter expediente, ou ''
+function semExpediente(iso) {
+  if (!iso) return ''; const d = new Date(iso + 'T12:00:00Z'), w = d.getUTCDay();
+  const c = calendario(d.getUTCFullYear())[iso]; if (c) return c;
+  if (w === 0) return 'Domingo'; if (w === 6) return 'Sábado';
+  if (suspenso(new Date(iso + 'T12:00:00'), suspensoes())) return 'Suspensão da contagem';
+  return '';
+}
+function proxUtil(iso) { let d = iso, g = 0; while (d && semExpediente(d) && g++ < 60) d = somaDias(d, 1); return d; }
+// dias sem expediente entre duas datas (para a tela)
+function naoUteisEntre(a, b) { const R = []; if (!a || !b) return R; for (let d = a, g = 0; d <= b && g < 800; d = somaDias(d, 1), g++) { const m = semExpediente(d), w = new Date(d + 'T12:00:00Z').getUTCDay(); if (m && w !== 0 && w !== 6) R.push([d, m]); } return R; }
+// etapas com início ou término em dia sem expediente
+function cronoForaDoExpediente(C) { return C.flatMap(x => ['inicio', 'fim'].filter(k => x[k] && semExpediente(x[k])).map(k => ({x, k, m: semExpediente(x[k])}))); }
+const diaData = n => { const d = diaDataX((S.d.pt || {}).marco0, n, suspensoes()); return d ? proxUtil(d) : d; };
 // dias contados de m0 até a data (descontada a suspensão); negativo se a data for anterior
 function diasAte(m0, dt2, S2) { if (!m0 || !dt2) return null; const a = new Date(m0 + 'T12:00:00'), b = new Date(dt2 + 'T12:00:00'), sg = b < a ? -1 : 1; let c = 0, guard = 0; const d = new Date(a); while (d.toISOString().slice(0, 10) !== b.toISOString().slice(0, 10) && guard++ < 5000) { d.setDate(d.getDate() + sg); if (!suspenso(d, S2)) c++; } return sg * c; }
 // data do dia 0 para que o dia n caia na data-alvo
@@ -367,7 +441,7 @@ function gcGerar(g) {
   if (dG3 !== null && dG3 <= envio) av.push(`A reunião do ${com} em ${dt(g.dataG3)} (dia ${dG3}) é anterior ao envio da proposta (dia ${envio}).`);
   add(`Apreciação e aprovação pelo ${com} (G3)`, dG3 !== null && dG3 > envio ? dG3 : envio + 1, dG3 !== null && dG3 > envio ? dG3 : '', com, 'G3');
   add(`Aprovação e publicação do PDTIC (${p.ato})`, '', '', p.autoridade === PERFIL_DEF.autoridade ? 'Autoridade máxima' : p.autoridade, 'pub');
-  rows.forEach((r, i) => { r.ord = i; r.inicio = diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : diaDataX(dia0, r.diaFim, S2); });
+  rows.forEach((r, i) => { r.ord = i; const u = x => x ? proxUtil(x) : x; r.inicio = i ? u(diaDataX(dia0, r.diaIni, S2)) : diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : (i ? u(diaDataX(dia0, r.diaFim, S2)) : diaDataX(dia0, r.diaFim, S2)); });
   return {av, rows, dia0, prazo: Math.max(prazo, envio), envio, S2};
 }
 // ===== Acompanhamento do PDTIC publicado =====
