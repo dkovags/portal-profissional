@@ -74,6 +74,7 @@ lib/pdfjs/            bibliotecas de terceiros hospedadas junto do sistema (pdf.
 manual/               manual do usuário (HTML estático com tutorial e telas em img/), aberto pelo item
                       "Manual do usuário" do menu; fora das camadas, não carrega nenhum script
 js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML, impressão e pacote de publicação
+                      (inclui o relatório de andamento por fase, montado com os dados que a tela calcula para o menu)
                       (página pública, CSV, JSON, datapackage); leitura de PDF, DOCX e
                       planilhas (PDNTI, PETI, Plano de Trabalho, Caderno de Trabalho)
 js/4-telas.js         4 TELAS: navegação por etapas, cabeçalhos, componentes (grid, kpi, cartões) e

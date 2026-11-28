@@ -71,7 +71,7 @@ function routeHTML() {
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
     h += `<a class="st${on ? ' on' : ''}" ${stHref(k)}><span class="dot ${s}${GATE(k) ? ' g' : ''}"></span><span><span class="num">${n}</span>${esc(t)}<small>${esc(info)}</small></span></a>`;
   }
-  return h + `<div class="grp">Apoio</div>` + [['reunioes', 'Reuniões e gates'], ['contribuicoes', 'Contribuições à minuta'], ['cobertura', 'Mapa de cobertura'], ['avaliacoes', 'Notas dos avaliadores'], ['cronoacoes', 'Cronograma das ações'], ['biblioteca', 'Bibliotecas'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : []), ...(AUD() || !window.PDTIC_ADMIN ? [['saude', 'Saúde do sistema']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('') + MANUAL_LINK;
+  return h + `<div class="grp">Apoio</div>` + [['andamento', 'Relatório de andamento'], ['reunioes', 'Reuniões e gates'], ['contribuicoes', 'Contribuições à minuta'], ['cobertura', 'Mapa de cobertura'], ['avaliacoes', 'Notas dos avaliadores'], ['cronoacoes', 'Cronograma das ações'], ['biblioteca', 'Bibliotecas'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : []), ...(AUD() || !window.PDTIC_ADMIN ? [['saude', 'Saúde do sistema']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('') + MANUAL_LINK;
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
   return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp && stOn(s)).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
@@ -989,6 +989,34 @@ function painelCob() {
   if (!k.un && !k.org) return '';
   return `<section class="card"><h2>Cobertura do Diagnóstico</h2><div class="kpis">${kpi(k.resp + '/' + k.un, 'unidades com resposta')}${kpi(k.comN + '/' + k.un, 'unidades com necessidades')}${kpi(k.objN + '/' + k.obj, 'objetivos com necessidade')}${kpi(k.org, 'alertas de contratos e ativos')}</div>${L.length ? `<p class="note">${L.map(x => `<span class="tag er">${esc(x[1])}: ${x[2].length}</span>`).join(' ')}</p>` : ''}<p><a href="#cobertura">Ver o mapa de cobertura</a></p></section>`;
 }
+// ===== Relatório de andamento =====
+const AND_FASES = ['Preparação', 'Diagnóstico', 'Planejamento', 'Acompanhamento'];
+// situação de cada etapa pela mesma regra do menu (stat), agrupada por fase, com o verificador de cada gate
+function andamentoDados(sel) {
+  const F = {}, aprov = g => !!(g && /^aprovado/.test(g.status || '')); let fase = '';
+  for (const [k, n, t, grp] of ST.filter(stOn)) {
+    if (PHASE[grp]) fase = PHASE[grp];
+    if (!sel.includes(fase)) continue;
+    const [sit, info] = stat(k);
+    (F[fase] = F[fase] || {nome: fase, etapas: []}).etapas.push({num: n, titulo: t, sit: sit || '', info: info || '', gate: GATE(k)});
+  }
+  const A = ativas(), k = levKpi(), x = acompKpi(), gate = (nome, ch, g) => ({nome, aprovado: aprov(g), data: (g || {}).data || '', versao: (g || {}).versao || '', pend: ch().filter(c => c.n && c.sev !== 'i').map(c => ({c: c.c, t: c.t, sev: c.sev, n: c.n}))});
+  const extra = {
+    'Preparação': {gate: gate('G1', checks1, S.d.g1), numeros: [['Unidades abrangidas', String(unids().length)], ['Integrantes da Equipe de Elaboração', String(all('equipe').length)], ['Etapas no cronograma da elaboração', String(all('crono').length)]]},
+    'Diagnóstico': {gate: gate('G2', checks, S.d.g2), numeros: [['Unidades que responderam ao levantamento', k.alvo ? `${k.resp} de ${k.alvo} (${k.part}%)` : 'levantamento não iniciado'], ['Necessidades ativas', String(A.length)], ['Validadas pela área', A.length ? pct(A.filter(n => n.status === 'validada').length, A.length) + '%' : '–'], ['Com alinhamento estratégico', A.length ? pct(A.filter(n => (n.alin || []).length).length, A.length) + '%' : '–']]},
+    'Planejamento': {gate: gate('G3', checks3, S.d.g3), numeros: [[modoI() ? 'Iniciativas a atender' : 'Necessidades a atender', String(atender().length)], ['Metas', String(metas().length)], ['Ações', String(acoes().length)]]},
+    'Acompanhamento': {gate: null, numeros: x.AC.length ? [['Execução média das ações', x.pctM + '%'], ['Ações concluídas', `${x.conc} de ${x.AC.length}`], ['Ações atrasadas', String(x.atr)]] : []}
+  };
+  return {ciclo: cicloS(), data: today(), fases: AND_FASES.filter(f => F[f]).map(f => ({...F[f], ...extra[f]}))};
+}
+HD.andamento = ['', 'Relatório de andamento', 'O que já foi feito e o que ainda está pendente em cada fase, com a situação de cada etapa e o que falta para a aprovação no comitê. Escolha as fases e imprima, salve em PDF/A ou baixe em DOCX.'];
+function vAndamento() {
+  const sel = S.andF || AND_FASES;
+  return `${hdr('andamento')}<section class="card"><h2>Fases do relatório</h2><div class="toolbar">${AND_FASES.map(f => `<label class="chkb"><input type="checkbox" data-ch="andFase" value="${esc(f)}"${sel.includes(f) ? ' checked' : ''}> ${esc(f)}</label>`).join(' ')}</div>
+<div class="toolbar"><button class="btn" data-a="andPrint"${sel.length ? '' : ' disabled'}>Imprimir</button> ${S.dl ? `<button class="btn" data-a="andDocx"${sel.length ? '' : ' disabled'}>Baixar DOCX</button>` : ''}</div></section>
+${sel.length ? `<article class="minprev" aria-label="Relatório de andamento">${inst(andamentoHTML(andamentoDados(sel), true))}</article>` : '<p class="empty">Escolha ao menos uma fase.</p>'}`;
+}
+Object.assign(VIEWS, {andamento: vAndamento});
 HD.cobertura = ['', 'Mapa de cobertura do Diagnóstico', 'Onde o Diagnóstico já chegou e onde ainda há lacunas: participação e necessidades por unidade e por tipo, objetivos estratégicos com e sem necessidade, origens das necessidades e alertas de contratos e ativos.'];
 function vCobertura() {
   const U = cobUnid(), O = cobObj(), k = cobKpi(), L = cobLacunas(), T = Object.keys(TIPOS);

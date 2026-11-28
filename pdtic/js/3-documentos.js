@@ -397,7 +397,7 @@ ${g2.status ? `<h2>Deliberação do Comitê (G2)</h2><p>${esc(DEC[g2.status] || 
 // Saída em PDF/A no lugar do DOCX: com DOC_PDF ligado, htmlDocx devolve o pedido (o mesmo HTML) e save monta o PDF/A
 let DOC_PDF = false;
 // geradores de documento que têm versão PDF/A (os demais são para preencher ou editar e ficam só em DOCX)
-const DOC_PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx']);
+const DOC_PDF_ALVOS = new Set(['ptDocx', 'acDocx', 'portDocx', 'levRelCons', 'levRelU', 'levRelUnids', 'antRelDocx', 'indDocx', 'capDocx', 'reuDocx', 'cobDocx', 'pmDocx', 'pmDocxSo', 'avRelDocx', 'cronoDocx', 'comDocx', 'andDocx']);
 // roda um gerador de DOCX pedindo PDF/A (a parte síncrona do gerador chama htmlDocx com o pedido ligado)
 function emPdfA(fn) { DOC_PDF = true; try { return fn(); } finally { DOC_PDF = false; } }
 async function save(filename, data) {
@@ -958,6 +958,34 @@ function cobSecHTML(completo) {
 function cobDocHTML() {
   const cs = cicloS();
   return capaHTML('Mapa de cobertura do Diagnóstico', cs, `Situação em ${dt(today())}`, null) + `<h2>1. Cobertura</h2>` + cobSecHTML(true).replace(/<p><b>([^<]+)<\/b><\/p>/g, '<h3>$1</h3>');
+}
+
+// --- Relatório de andamento: o que está feito e o que está pendente, por fase (dados montados pela tela)
+const AND_SIT = {ok: 'Concluída', pr: 'Em andamento', '': 'Não iniciada'};
+const andConta = f => ({ok: f.etapas.filter(e => e.sit === 'ok').length, pr: f.etapas.filter(e => e.sit === 'pr').length, ni: f.etapas.filter(e => !e.sit).length, tot: f.etapas.length});
+const andGate = g => !g ? '–' : g.aprovado ? `${g.nome} aprovado${g.data ? ' em ' + dt(g.data) : ''}` : g.pend.some(x => x.sev === 'b') ? `${g.nome}: ${g.pend.filter(x => x.sev === 'b').length} bloqueios` : `${g.nome}: pronto para o comitê`;
+function andamentoHTML(d, semCapa) {
+  const sit = `Situação em ${dt(d.data)} · ${d.fases.map(f => f.nome).join(', ')}`;
+  let h = semCapa ? `<p><b>${esc(d.ciclo)}</b> · ${esc(sit)}</p>` : capaHTML('Relatório de andamento do PDTIC', d.ciclo, sit, null);
+  h += '<h2>1. Resumo</h2><p>Etapas de cada fase pela situação registrada no sistema e, para as fases que terminam em aprovação do comitê, a situação do gate.</p>';
+  h += tbl(['Fase', 'Concluídas', 'Em andamento', 'Não iniciadas', 'Gate'], d.fases.map(f => { const k = andConta(f); return [f.nome, `${k.ok} de ${k.tot}`, String(k.pr), String(k.ni), andGate(f.gate)]; })).replace('<table', '<table data-w="20,15,15,15,35"');
+  d.fases.forEach((f, i) => {
+    const k = andConta(f), n = i + 2, feitas = f.etapas.filter(e => e.sit === 'ok'), pend = f.etapas.filter(e => e.sit !== 'ok');
+    h += `<h2>${n}. ${esc(f.nome)}</h2><p>${k.ok} de ${k.tot} etapas concluídas, ${k.pr} em andamento e ${k.ni} não iniciadas.</p>`;
+    if (f.numeros.length) h += `<h3>${n}.1 Números da fase</h3>` + tbl(['Indicador', 'Situação'], f.numeros).replace('<table', '<table data-w="60,40"');
+    h += `<h3>${n}.2 O que já foi feito</h3>` + (feitas.length ? tbl(['Etapa', 'Situação registrada'], feitas.map(e => [`${e.num} ${e.titulo}`, e.info])).replace('<table', '<table data-w="45,55"') : '<p>Nenhuma etapa concluída nesta fase.</p>');
+    h += `<h3>${n}.3 O que está pendente</h3>` + (pend.length ? tbl(['Etapa', 'Situação', 'O que falta ou o que há'], pend.map(e => [`${e.num} ${e.titulo}`, AND_SIT[e.sit], e.info])).replace('<table', '<table data-w="38,18,44"') : '<p>Nenhuma etapa pendente nesta fase.</p>');
+    if (f.gate) {
+      const g = f.gate, B = g.pend.filter(x => x.sev === 'b'), A = g.pend.filter(x => x.sev === 'a');
+      h += `<h3>${n}.4 Aprovação no gate ${esc(g.nome)}</h3>`;
+      if (g.aprovado) h += `<p>Aprovado pelo comitê${g.data ? ' em ' + esc(dt(g.data)) : ''}${g.versao ? `, linha de base v${esc(String(g.versao))}` : ''}.</p>`;
+      else {
+        h += B.length ? `<p>${B.length} ${B.length === 1 ? 'verificação impede' : 'verificações impedem'} a aprovação:</p>` + tbl(['Verificação', 'O que falta', 'Casos'], B.map(x => [x.c, x.t, String(x.n)])).replace('<table', '<table data-w="12,76,12"') : '<p>Sem bloqueios: a fase pode ir ao comitê.</p>';
+        if (A.length) h += '<p>Alertas, que não impedem a aprovação mas vão no dossiê da reunião:</p>' + tbl(['Verificação', 'Ponto de atenção', 'Casos'], A.map(x => [x.c, x.t, String(x.n)])).replace('<table', '<table data-w="12,76,12"');
+      }
+    }
+  });
+  return h;
 }
 
 // --- Notas dos avaliadores: formulário, leitura do formulário preenchido e relatório de consolidação
