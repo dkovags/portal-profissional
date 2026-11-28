@@ -1095,3 +1095,21 @@ function painelComite() {
   return {k, pct: k.AC.length ? Math.round(k.AC.reduce((s, a) => s + exPct(a), 0) / k.AC.length) : 0, criticas: AC.filter(a => ativa(a) && FG.has(a.id) && FG.get(a.id).folga <= 0).length,
     decisao, metas: metasRisco, risco: metasRisco.filter(x => x.c), I, revs: all('revisao').filter(r => r.status === 'proposta'), per: perAtual()};
 }
+
+// ===== Relatório de Resultados (4.6) =====
+// Dados consolidados ao fim da vigência: metas por situação, prazos das ações (desvio entre o término previsto
+// e o real), alcance dos objetivos estratégicos (objetivo → necessidades → metas), indicadores de TI por
+// exercício, orçamento e capacitação. Tudo vem do que foi registrado no Acompanhamento.
+function rrDados() {
+  const k = acompKpi(), AC = acoes(), M = metas(), nm = new Map(all('nec').map(n => [n.id, n]));
+  const prazo = AC.map(a => { const e = exOf(a.id), real = e.fimReal || ''; return {a, e, real, desvio: a.fim && real ? difDias(a.fim, real) : null}; });
+  const concl = prazo.filter(x => x.e.status === 'concluida'), comReal = concl.filter(x => x.desvio !== null), atras = comReal.filter(x => x.desvio > 0);
+  const msit = Object.entries(MSIT).map(([s, l]) => [l, M.filter(m => (ultMed(m.id) || {}).sit === s).length]).filter(x => x[1]);
+  const sem = M.filter(m => !ultMed(m.id)).length; if (sem) msit.push(['Sem medição', sem]);
+  const objsL = objs().map(o => { const N = [...nm.values()].filter(n => (n.alin || []).includes(o.id)), Mo = M.filter(m => (m.necs || []).some(i => N.some(n => n.id === i))); return {o, n: N.filter(n => Mo.some(m => (m.necs || []).includes(n.id))).length, M: Mo, ating: Mo.filter(m => (ultMed(m.id) || {}).sit === 'atingida').length}; }).filter(x => x.M.length);
+  const B = planBud(), plan = B.reduce((s, b) => s + b.c + b.i, 0);
+  const I = inds().map(x => ({x, anos: anos().map(y => { const L = indMeds(x.id).filter(m => String(m.periodo || '').startsWith(y) && String(m.valor ?? '').trim()), u = L[L.length - 1]; return {y, meta: x['m_' + y] || '', valor: u ? String(u.valor) : '', sit: u ? indSit(x, u)[1] : ''}; })}));
+  const K = caps().filter(c => c.sit !== 'cancelada'), R = all('revisao').filter(r => ['aprovada', 'aplicada'].includes(r.status));
+  const AV = rrItems().map(x => avalRec('rr', x)), dec = Object.entries(ANT_DEC).filter(([v]) => v).map(([v, l]) => [l, AV.filter(r => r.decisao === v).length]).filter(x => x[1]);
+  return {k, prazo, concl, comReal, atras, atrMed: atras.length ? Math.round(atras.reduce((s, x) => s + x.desvio, 0) / atras.length) : 0, msit, objsL, B, plan, I, K, Kc: K.filter(c => c.sit === 'concluida'), R, AV, dec, aberta: !!(cfg().fim && today() <= cfg().fim)};
+}
