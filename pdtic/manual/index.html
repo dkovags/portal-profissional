@@ -32,7 +32,7 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <body>
 <header><b>PDTICreator · Manual do usuário</b><a href="../">Abrir o sistema</a></header>
 <div class="wrap">
-<nav aria-label="Sumário"><h2>Sumário</h2><ol><li><a href="#como-usar-este-manual">Como usar este manual</a></li><li><a href="#tutorial-seu-primeiro-pdtic-em-45-minutos">Tutorial: seu primeiro PDTIC em 45 minutos</a></li><li><a href="#1-antes-de-comecar">1. Antes de começar</a></li><li><a href="#2-primeiros-passos">2. Primeiros passos</a></li><li><a href="#3-o-ciclo-em-cinco-fases">3. O ciclo em cinco fases</a></li><li><a href="#4-fase-1-preparacao">4. Fase 1: Preparação</a></li><li><a href="#5-fase-2-diagnostico">5. Fase 2: Diagnóstico</a></li><li><a href="#6-fase-3-planejamento">6. Fase 3: Planejamento</a></li><li><a href="#7-minuta-revisao-e-aprovacao-38-e-39">7. Minuta, revisão e aprovação (3.8 e 3.9)</a></li><li><a href="#8-publicacao-310">8. Publicação (3.10)</a></li><li><a href="#9-fase-4-acompanhamento">9. Fase 4: Acompanhamento</a></li><li><a href="#10-guia-rapido-para-a-unidade-demandante">10. Guia rápido para a unidade demandante</a></li><li><a href="#11-administracao">11. Administração</a></li><li><a href="#12-problemas-comuns">12. Problemas comuns</a></li><li><a href="#13-glossario">13. Glossário</a></li><li><a href="#14-arquivos-dias-sem-expediente-aprovacao-do-plano-e-navegacao">14. Arquivos, dias sem expediente, aprovação do plano e navegação</a></li></ol></nav>
+<nav aria-label="Sumário"><h2>Sumário</h2><ol><li><a href="#como-usar-este-manual">Como usar este manual</a></li><li><a href="#tutorial-seu-primeiro-pdtic-em-45-minutos">Tutorial: seu primeiro PDTIC em 45 minutos</a></li><li><a href="#1-antes-de-comecar">1. Antes de começar</a></li><li><a href="#2-primeiros-passos">2. Primeiros passos</a></li><li><a href="#3-o-ciclo-em-cinco-fases">3. O ciclo em cinco fases</a></li><li><a href="#4-fase-1-preparacao">4. Fase 1: Preparação</a></li><li><a href="#5-fase-2-diagnostico">5. Fase 2: Diagnóstico</a></li><li><a href="#6-fase-3-planejamento">6. Fase 3: Planejamento</a></li><li><a href="#7-minuta-revisao-e-aprovacao-38-e-39">7. Minuta, revisão e aprovação (3.8 e 3.9)</a></li><li><a href="#8-publicacao-310">8. Publicação (3.10)</a></li><li><a href="#9-fase-4-acompanhamento">9. Fase 4: Acompanhamento</a></li><li><a href="#10-guia-rapido-para-a-unidade-demandante">10. Guia rápido para a unidade demandante</a></li><li><a href="#11-administracao">11. Administração</a></li><li><a href="#12-problemas-comuns">12. Problemas comuns</a></li><li><a href="#13-arquivos-dias-sem-expediente-aprovacao-do-plano-e-navegacao">13. Arquivos, dias sem expediente, aprovação do plano e navegação</a></li><li><a href="#14-glossario">14. Glossário</a></li></ol></nav>
 <main>
 <h1 id="pdticreator-manual-do-usuario-para-iniciantes">PDTICreator – Manual do usuário (para iniciantes)</h1>
 <p>Atualizado em 28/11/2026</p>
@@ -771,7 +771,42 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 </tr>
 </tbody>
 </table>
-<h2 id="13-glossario">13. Glossário</h2>
+<h2 id="13-arquivos-dias-sem-expediente-aprovacao-do-plano-e-navegacao">13. Arquivos, dias sem expediente, aprovação do plano e navegação</h2>
+<h3 id="131-anexar-arquivos">13.1 Anexar arquivos</h3>
+<p>O sistema guarda arquivos de até 10 MB cada (PDF, DOCX, planilhas etc.).</p>
+<ul>
+<li><strong>1.4 Documentos de referência:</strong> na coluna Arquivos de cada documento, clique em <strong>Anexar arquivo</strong> e escolha o arquivo. O nome aparece como link; clique para baixar, ou no <strong>×</strong> para excluir.</li>
+<li><strong>1.7 Plano de trabalho:</strong> em <strong>Importar Plano de Trabalho ou portaria</strong>, escolha o arquivo pronto. O sistema mostra o que reconheceu (objetivo, cronograma, equipe etc.) para você marcar o que grava, e guarda o arquivo no quadro <strong>Plano de trabalho pronto</strong>. Também dá para só anexar, sem importar.</li>
+<li><strong>1.8 Ato de aprovação:</strong> em <strong>Arquivo do ato publicado</strong>, anexe a portaria assinada.</li>
+</ul>
+<p>Você deve ver: o nome do arquivo e o tamanho. Ao abrir, o sistema confere se o conteúdo é o mesmo que foi enviado. A trilha de auditoria registra só o nome e o código de conferência (hash), não o conteúdo.</p>
+<h3 id="132-dias-sem-expediente-no-cronograma-17">13.2 Dias sem expediente no cronograma (1.7)</h3>
+<p>Nenhuma entrega fica marcada para sábado, domingo, feriado, emenda ou período de suspensão: a data passa para o próximo dia útil. A contagem do prazo continua em dias corridos, a partir do dia seguinte ao dia 0.</p>
+<ol>
+<li>No quadro <strong>Dias sem expediente</strong>, deixe marcados os feriados e as emendas automáticas (por exemplo, segunda-feira 07/12/2026, entre o fim de semana e o Dia da Justiça).</li>
+<li>Em <strong>Outros dias sem expediente</strong>, digite um por linha os dias da portaria anual do órgão que não estão na lista, como <code>24/12 Véspera de Natal</code> ou <code>02/01/2027 a 05/01/2027 Expediente suspenso</code>.</li>
+<li>Se aparecer o aviso de datas em dia sem expediente, clique em <strong>Passar para o próximo dia útil</strong>.</li>
+</ol>
+<p>Você deve ver: em <strong>Dias úteis afetados</strong>, a lista dos feriados e emendas do período do cronograma.</p>
+<h3 id="133-ato-de-aprovacao-do-plano-de-trabalho-18">13.3 Ato de aprovação do plano de trabalho (1.8)</h3>
+<ol>
+<li>Preencha o ato (por exemplo, Portaria PGT/MPT nº 1456.2026), a data de assinatura, a data de publicação, onde foi publicado e o número do processo.</li>
+<li>A data de publicação é o dia 0. Se o cronograma ainda não tiver dia 0, o sistema usa essa data e recalcula as etapas; se tiver outro, oferece o botão <strong>Usar a data de publicação como dia 0</strong>.</li>
+<li>Para preparar o ato antes da assinatura, use <strong>Baixar a minuta (DOCX)</strong> ou <strong>(PDF/A)</strong>. A minuta traz no anexo o objetivo, os produtos e o cronograma em dias contados da publicação.</li>
+<li>Em <strong>Aprovação do plano de trabalho</strong>, registre a decisão. Quando o plano é aprovado por ato da autoridade, a data é a da assinatura do ato (o campo já vem com ela).</li>
+</ol>
+<p>Você deve ver: a faixa verde do G1 com a linha de base. Depois disso, as etapas 1.1 a 1.7 ficam travadas; só o dia 0 e as datas calculadas a partir dele continuam editáveis.</p>
+<p>No verificador do G1, a falta do marco G2, etapas "a definir" e etapas que terminam depois do início da vigência são alertas, não bloqueios. Bloqueiam a falta dos marcos G1, G3 e publicação e etapas que terminam antes de começar.</p>
+<h3 id="134-questionario-com-a-conta-institucional">13.4 Questionário com a conta institucional</h3>
+<ol>
+<li>Em <strong>2.6 Questionário › Configuração</strong>, preencha o <strong>Domínio de e-mail do órgão</strong> (por exemplo, mpt.mp.br).</li>
+<li>Em <strong>2.6 Plano de levantamento</strong>, informe o e-mail do ponto focal e do titular de cada unidade.</li>
+<li>Quem entrar com a conta institucional e estiver cadastrado como ponto focal ou titular passa a responder pela sua unidade, sem cadastro manual.</li>
+</ol>
+<p>O botão <strong>Entrar com a conta institucional (Microsoft)</strong> aparece depois que o aplicativo do órgão é cadastrado no Microsoft Entra ID e ligado ao sistema. As planilhas de perguntas, modelo e respostas saem em XLSX.</p>
+<h3 id="135-navegar-entre-as-etapas">13.5 Navegar entre as etapas</h3>
+<p>No fim de cada tela do ciclo há os botões <strong>Anterior</strong> e <strong>Próxima</strong>, com o número e o nome da etapa. Use-os para percorrer o ciclo em ordem, sem voltar ao menu.</p>
+<h2 id="14-glossario">14. Glossário</h2>
 <table>
 <thead>
 <tr>
@@ -854,41 +889,6 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 </tr>
 </tbody>
 </table>
-<h2 id="14-arquivos-dias-sem-expediente-aprovacao-do-plano-e-navegacao">14. Arquivos, dias sem expediente, aprovação do plano e navegação</h2>
-<h3 id="141-anexar-arquivos">14.1 Anexar arquivos</h3>
-<p>O sistema guarda arquivos de até 10 MB cada (PDF, DOCX, planilhas etc.).</p>
-<ul>
-<li><strong>1.4 Documentos de referência:</strong> na coluna Arquivos de cada documento, clique em <strong>Anexar arquivo</strong> e escolha o arquivo. O nome aparece como link; clique para baixar, ou no <strong>×</strong> para excluir.</li>
-<li><strong>1.7 Plano de trabalho:</strong> em <strong>Importar Plano de Trabalho ou portaria</strong>, escolha o arquivo pronto. O sistema mostra o que reconheceu (objetivo, cronograma, equipe etc.) para você marcar o que grava, e guarda o arquivo no quadro <strong>Plano de trabalho pronto</strong>. Também dá para só anexar, sem importar.</li>
-<li><strong>1.8 Ato de aprovação:</strong> em <strong>Arquivo do ato publicado</strong>, anexe a portaria assinada.</li>
-</ul>
-<p>Você deve ver: o nome do arquivo e o tamanho. Ao abrir, o sistema confere se o conteúdo é o mesmo que foi enviado. A trilha de auditoria registra só o nome e o código de conferência (hash), não o conteúdo.</p>
-<h3 id="142-dias-sem-expediente-no-cronograma-17">14.2 Dias sem expediente no cronograma (1.7)</h3>
-<p>Nenhuma entrega fica marcada para sábado, domingo, feriado, emenda ou período de suspensão: a data passa para o próximo dia útil. A contagem do prazo continua em dias corridos, a partir do dia seguinte ao dia 0.</p>
-<ol>
-<li>No quadro <strong>Dias sem expediente</strong>, deixe marcados os feriados e as emendas automáticas (por exemplo, segunda-feira 07/12/2026, entre o fim de semana e o Dia da Justiça).</li>
-<li>Em <strong>Outros dias sem expediente</strong>, digite um por linha os dias da portaria anual do órgão que não estão na lista, como <code>24/12 Véspera de Natal</code> ou <code>02/01/2027 a 05/01/2027 Expediente suspenso</code>.</li>
-<li>Se aparecer o aviso de datas em dia sem expediente, clique em <strong>Passar para o próximo dia útil</strong>.</li>
-</ol>
-<p>Você deve ver: em <strong>Dias úteis afetados</strong>, a lista dos feriados e emendas do período do cronograma.</p>
-<h3 id="143-ato-de-aprovacao-do-plano-de-trabalho-18">14.3 Ato de aprovação do plano de trabalho (1.8)</h3>
-<ol>
-<li>Preencha o ato (por exemplo, Portaria PGT/MPT nº 1456.2026), a data de assinatura, a data de publicação, onde foi publicado e o número do processo.</li>
-<li>A data de publicação é o dia 0. Se o cronograma ainda não tiver dia 0, o sistema usa essa data e recalcula as etapas; se tiver outro, oferece o botão <strong>Usar a data de publicação como dia 0</strong>.</li>
-<li>Para preparar o ato antes da assinatura, use <strong>Baixar a minuta (DOCX)</strong> ou <strong>(PDF/A)</strong>. A minuta traz no anexo o objetivo, os produtos e o cronograma em dias contados da publicação.</li>
-<li>Em <strong>Aprovação do plano de trabalho</strong>, registre a decisão. Quando o plano é aprovado por ato da autoridade, a data é a da assinatura do ato (o campo já vem com ela).</li>
-</ol>
-<p>Você deve ver: a faixa verde do G1 com a linha de base. Depois disso, as etapas 1.1 a 1.7 ficam travadas; só o dia 0 e as datas calculadas a partir dele continuam editáveis.</p>
-<p>No verificador do G1, a falta do marco G2, etapas "a definir" e etapas que terminam depois do início da vigência são alertas, não bloqueios. Bloqueiam a falta dos marcos G1, G3 e publicação e etapas que terminam antes de começar.</p>
-<h3 id="144-questionario-com-a-conta-institucional">14.4 Questionário com a conta institucional</h3>
-<ol>
-<li>Em <strong>2.6 Questionário › Configuração</strong>, preencha o <strong>Domínio de e-mail do órgão</strong> (por exemplo, mpt.mp.br).</li>
-<li>Em <strong>2.6 Plano de levantamento</strong>, informe o e-mail do ponto focal e do titular de cada unidade.</li>
-<li>Quem entrar com a conta institucional e estiver cadastrado como ponto focal ou titular passa a responder pela sua unidade, sem cadastro manual.</li>
-</ol>
-<p>O botão <strong>Entrar com a conta institucional (Microsoft)</strong> aparece depois que o aplicativo do órgão é cadastrado no Microsoft Entra ID e ligado ao sistema. As planilhas de perguntas, modelo e respostas saem em XLSX.</p>
-<h3 id="145-navegar-entre-as-etapas">14.5 Navegar entre as etapas</h3>
-<p>No fim de cada tela do ciclo há os botões <strong>Anterior</strong> e <strong>Próxima</strong>, com o número e o nome da etapa. Use-os para percorrer o ciclo em ordem, sem voltar ao menu.</p>
 </main>
 </div>
 </body>

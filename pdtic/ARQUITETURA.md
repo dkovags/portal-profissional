@@ -141,6 +141,19 @@ unidade em 2.6 (`focalEmail`, `titularEmail`). A API PHP tenta isso em `Acesso::
 papel; o transporte direto chama a mesma função. O login Microsoft fica atrás de
 `window.PDTIC_LOGIN_MICROSOFT` (0-config.js).
 
+## Navegação entre etapas
+
+`navEtapas(view)` (telas) monta, no fim de cada tela do ciclo, os links para a etapa anterior e a próxima,
+na ordem de `ST` filtrada por `stOn` (o perfil por iniciativa inclui a 3.0). O controle acrescenta o bloco ao
+HTML de cada tela em `renderTela`; não aparece para o demandante.
+
+## Verificador do G1 (cronograma)
+
+Bloqueiam (tela e servidor, `Verificador::g1`): falta dos marcos G1, G3 e publicação e etapa com término antes do
+início. São só alertas na tela: falta do marco G2 (V40; o G2 é opcional), etapa com data a definir (V41) e etapa
+que termina depois do início da vigência (V42). A data do G1 aprovado por ato da autoridade é a da assinatura;
+o dia 0 é a publicação.
+
 ## IA
 
 A IA é uma porta só, `S.ai(pedido, opções) → {text}`, e só sugere: o que volta aparece para a Equipe aceitar,
