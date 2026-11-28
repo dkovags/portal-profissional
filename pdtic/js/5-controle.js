@@ -272,7 +272,7 @@ function renderTela() {
   const c = cfg();
   $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
   $('#route').innerHTML = routeHTML();
-  let h; try { h = (VIEWS[S.view] || vPainel)(); } catch (e) { console.error(e); h = `<p class="banner er">Erro ao montar a tela: ${esc(e.message)}</p>`; }
+  let h; try { h = (VIEWS[S.view] || vPainel)() + navEtapas(S.view); } catch (e) { console.error(e); h = `<p class="banner er">Erro ao montar a tela: ${esc(e.message)}</p>`; }
   $('#view').innerHTML = inst(h); pdfBotoes($('#view')); $('#route').innerHTML = inst($('#route').innerHTML); reArm();
   if (S.focus) { const el = document.getElementById(S.focus.id); if (el) { el.focus(); S.focus = null; } else if (Date.now() - S.focus.t > 4000) S.focus = null; }
 }

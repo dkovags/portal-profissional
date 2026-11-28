@@ -41,6 +41,13 @@ const ST = [
   ['acomp', '4.1', 'Plano de acompanhamento', 'Monitoramento'], ['execucao', '4.2', 'Execução das ações', 'Monitoramento'], ['medicao', '4.3', 'Medição das metas', 'Monitoramento'], ['painelacomp', '4.4', 'Painel para o Comitê', 'Monitoramento'], ['relatorio', '4.4', 'Relatórios ao Comitê', 'Monitoramento'], ['transpexec', '4.4', 'Transparência da execução', 'Monitoramento'],
   ['revisao', '4.5', 'Revisão do PDTIC', 'Revisão e resultados'], ['resultados', '4.6', 'Relatório de resultados', 'Revisão e resultados']
 ];
+// navegação sequencial entre as etapas do ciclo (anterior e próxima), no fim de cada tela
+function navEtapas(view) {
+  if (DEM()) return '';
+  const L = ST.filter(stOn), i = L.findIndex(s => s[0] === view); if (i < 0) return '';
+  const a = L[i - 1], b = L[i + 1], lk = (s, dir) => s ? `<a class="btn${dir > 0 ? ' p' : ''}" href="#${esc(s[0])}" rel="${dir > 0 ? 'next' : 'prev'}">${dir < 0 ? '← ' : ''}<span><small>${dir < 0 ? 'Anterior' : 'Próxima'}</small> ${esc(s[1])} ${esc(s[2])}</span>${dir > 0 ? ' →' : ''}</a>` : '<span></span>';
+  return `<nav class="navet" aria-label="Etapas do ciclo">${lk(a, -1)}${lk(b, 1)}</nav>`;
+}
 const PHASE = {'Definições': 'Preparação', 'Análise': 'Diagnóstico', 'Priorização': 'Planejamento', 'Monitoramento': 'Acompanhamento'};
 const GATE = k => ['aprovacao1', 'aprovacao', 'aprovacao3', 'publicacao'].includes(k);
 function stat(key) {
@@ -583,7 +590,7 @@ function vMetodologia() {
 function vDocumentos() {
   const D = all('docref'), lk = lockPrep(), have = new Set(D.map(x => norm(x.titulo)));
   const FD = [['titulo', 'Documento', 'txt'], ['tipo', 'Tipo', 'sel', TIPO_DOC], ['uso', 'Como orienta o PDTIC', 'ta'], ['link', 'Endereço (https)', 'txt']];
-  const cat = DOC_CAT.filter(([t]) => !have.has(norm(t)));
+  const cat = DOC_CAT.filter(([t]) => !have.has(norm(t)) && (cfg().decreto || !/12\.198|6\.618/.test(t)));
   return `${hdrPrep('documentos')}<section class="card"><h2>Catálogo</h2><div class="toolbar">${cat.map(([t, k], i) => `<button class="btn s" data-a="docAdd" data-i="${i}" data-t="${esc(t)}" data-k="${k}"${dis(lk)}>+ ${esc(t)}</button>`).join('') || '<span class="note">Todos incluídos.</span>'}</div></section>
 ${grid('docref', FD, D, {lock: lk, empty: 'Nenhum documento registrado.', acts: r => arqLista('docref/' + r.id, lk, {curto: true}), actsL: 'Arquivos'})}<button class="btn" data-a="add" data-col="docref"${dis(lk)}>Adicionar documento</button><p class="note">Anexe o próprio documento (PDF, DOCX, planilha etc., até 10 MB cada) para a equipe consultar sem sair do sistema. O conteúdo fica guardado à parte; a trilha de auditoria registra só o nome e o hash.</p>`;
 }
@@ -596,7 +603,7 @@ ${grid('obj', F_OBJ, O, {lock: lk, empty: 'Cadastre os objetivos do PEI, da EFGD
 function vPrincipios() {
   const P = all('princ'), lk = lockPrep(), falta = EFGD_P.filter(t => !P.some(p => norm(p.texto) === norm(t)));
   const FP = [['texto', 'Princípio ou diretriz', 'ta'], ['tipo', 'Tipo', 'sel', {principio: 'Princípio', diretriz: 'Diretriz'}], ['fonte', 'Fonte', 'txt']];
-  return `${hdrPrep('principios')}${falta.length ? `<div class="toolbar"><button class="btn" data-a="princEfgd"${dis(lk)}>Incluir os princípios da EFGD 2024 a 2027</button></div>` : ''}
+  return `${hdrPrep('principios')}${cfg().decreto && falta.length ? `<div class="toolbar"><button class="btn" data-a="princEfgd"${dis(lk)}>Incluir os princípios da EFGD 2024 a 2027</button></div>` : ''}
 ${grid('princ', FP, P.sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '')), {lock: lk, empty: 'Nenhum princípio ou diretriz registrado.'})}<button class="btn" data-a="add" data-col="princ"${dis(lk)}>Adicionar princípio ou diretriz</button>`;
 }
 function gantt(C) {
