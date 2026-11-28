@@ -264,7 +264,7 @@ document.addEventListener('submit', async e => {
   try { await window.PDTIC_ADMIN.upsert({email, nome: cut(E.nome.value.trim(), 120), papel: E.papel.value, unidade: E.unidade.value, ativo: true}); toast(`${email} autorizado`); f.reset(); } catch (err) { fail(err); }
   S.usr = null; render();
 });
-function modeTxt() { return {conectando: 'Conectando…', live: 'Compartilhado ao vivo', lento: 'Dados sem resposta; podem estar desatualizados', local: 'Modo local: dados só nesta aba', erro: 'Conexão encerrada; recarregue a página'}[S.mode] || ''; }
+function modeTxt() { return {conectando: 'Conectando…', live: 'Compartilhado ao vivo', lento: 'Dados sem resposta; podem estar desatualizados', local: 'Modo local: dados guardados neste navegador', memoria: 'Modo local: dados só nesta aba', erro: 'Conexão encerrada; recarregue a página'}[S.mode] || ''; }
 function render() { const t0 = performance.now(); try { renderTela(); } finally { const ms = Math.round(performance.now() - t0); if (ms > 800) obs('desempenho', 'Tela lenta', {tela: S.view, ms}); } }
 function renderTela() {
   S.k = null;
@@ -789,7 +789,7 @@ function subscribe(tmo) {
 addEventListener('hashchange', route);
 route();
 const tmo = setTimeout(() => { if (S.mode === 'conectando') { S.mode = 'lento'; render(); } }, 10000);
-use('db').then(api => { if (api) { db = api; subscribe(tmo); } else { clearTimeout(tmo); S.mode = 'local'; } render(); });
+use('db').then(async api => { if (api) { db = api; subscribe(tmo); } else { clearTimeout(tmo); S.mode = (await locAbrir()) ? 'local' : 'memoria'; if (S.mode === 'local') locUso().then(u => { S.locUso = u; render(); }); } render(); });
 use('user').then(async u => { if (!u) return; try { S.uid = await u.id(); } catch (e) { } try { if (await u.can('data.write') === false) S.canWrite = false; } catch (e) { } try { S.admin = !!(await u.canEdit()); } catch (e) { } render(); });
 use('sample').then(a => { S.ai = a || null; if (a) render(); });
 use('downloads').then(d => { S.dl = d || null; if (d) render(); });

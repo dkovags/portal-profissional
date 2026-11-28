@@ -56,11 +56,11 @@ const dis = x => (ro() || x) ? ' disabled' : '';
 const Q = new Map();
 function enq(path, fn) { const p = (Q.get(path) || Promise.resolve()).then(fn, fn).catch(fail); Q.set(path, p); return p; }
 function deepMerge(a, b) { const o = {...a}; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) && a && typeof a[k] === 'object' && !Array.isArray(a[k]) ? deepMerge(a[k], v) : v; return o; }
-function put(col, id, data) { data = {...data, upd: now()}; if (!db) { S.c[col].set(id, data); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).set(data)); }
-function upd(col, id, patch) { patch = {...patch, upd: now()}; if (!db) { S.c[col].set(id, {...(S.c[col].get(id) || {}), ...patch}); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).update(patch)); }
-function del(col, id) { if (!db) { S.c[col].delete(id); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).delete()); }
-function putD(k, data) { data = {...data, upd: now()}; if (!db) { S.d[k] = data; UI.schedule(); return Promise.resolve(); } return enq(DOCS[k], () => db.doc(DOCS[k]).set(data)); }
-function updD(k, patch) { patch = {...patch, upd: now()}; if (!db) { S.d[k] = deepMerge(S.d[k] || {}, patch); UI.schedule(); return Promise.resolve(); } const ref = db.doc(DOCS[k]); return enq(DOCS[k], () => S.d[k] ? ref.update(patch) : ref.set(patch)); }
+function put(col, id, data) { data = {...data, upd: now()}; if (!db) { S.c[col].set(id, data); locMarca(col + '/' + id); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).set(data)); }
+function upd(col, id, patch) { patch = {...patch, upd: now()}; if (!db) { S.c[col].set(id, {...(S.c[col].get(id) || {}), ...patch}); locMarca(col + '/' + id); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).update(patch)); }
+function del(col, id) { if (!db) { S.c[col].delete(id); locMarca(col + '/' + id); UI.schedule(); return Promise.resolve(); } return enq(col + '/' + id, () => db.collection(col).doc(id).delete()); }
+function putD(k, data) { data = {...data, upd: now()}; if (!db) { S.d[k] = data; locMarca('@' + k); UI.schedule(); return Promise.resolve(); } return enq(DOCS[k], () => db.doc(DOCS[k]).set(data)); }
+function updD(k, patch) { patch = {...patch, upd: now()}; if (!db) { S.d[k] = deepMerge(S.d[k] || {}, patch); locMarca('@' + k); UI.schedule(); return Promise.resolve(); } const ref = db.doc(DOCS[k]); return enq(DOCS[k], () => S.d[k] ? ref.update(patch) : ref.set(patch)); }
 function fail(e) { console.error(e); const c = e && e.code; obs(['conflito', 'permission-denied', 'pedido'].includes(c) ? 'recusa' : 'erro', (e && e.message) || String(c || e), {codigo: c || ''}); if (c === 'quota_exceeded') UI.toast('Limite de armazenamento atingido: exclua registros antigos'); else if (c === 'resource_exhausted') UI.toast('Muitas gravações seguidas; aguarde um instante'); else if (c === 'revoked') { S.mode = 'erro'; UI.render(); } else if (e.amigavel && e.message) UI.toast(e.message); else UI.toast('Gravação recusada' + (c ? ` (${c})` : '') + ': sem permissão ou dado inválido'); }
 
 const addDias = (d, n) => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -106,3 +106,42 @@ async function obsEnviar() {
   if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000);
 }
 
+// ===== Modo local persistente (IndexedDB) =====
+// Sem banco compartilhado, os registros ficam guardados no próprio navegador (IndexedDB, base "pdticreator"):
+// sobrevivem a fechar a aba e a reiniciar o computador. Gravação em lote (250 ms depois da última alteração e ao
+// sair da página); as outras abas abertas recebem as mudanças pelo BroadcastChannel. Chaves: "coleção/id" para
+// registros e "@chave" para documentos (cfg, gates, referenciais). Sem IndexedDB, volta ao modo só em memória.
+const LOC = {db: null, pend: new Set(), t: 0, canal: null, persist: null, ultima: ''};
+function locMarca(ch) { if (!LOC.db) return; LOC.pend.add(ch); clearTimeout(LOC.t); LOC.t = setTimeout(locGrava, 250); }
+function locValor(ch) { if (ch[0] === '@') return S.d[ch.slice(1)] ?? null; const i = ch.indexOf('/'), c = ch.slice(0, i), id = ch.slice(i + 1); return S.c[c] && S.c[c].has(id) ? S.c[c].get(id) : null; }
+function locGrava() {
+  clearTimeout(LOC.t); if (!LOC.db || !LOC.pend.size) return Promise.resolve();
+  const vals = [...LOC.pend].map(ch => [ch, locValor(ch)]); LOC.pend.clear();
+  return new Promise(ok => {
+    const tx = LOC.db.transaction('reg', 'readwrite'), st = tx.objectStore('reg');
+    for (const [ch, v] of vals) if (v == null) st.delete(ch); else st.put(JSON.parse(JSON.stringify(v)), ch);
+    tx.oncomplete = () => { LOC.ultima = new Date().toISOString(); try { if (LOC.canal) LOC.canal.postMessage({tab: S.tab, vals}); } catch (e) { /* outra aba fechada */ } ok(true); };
+    tx.onerror = tx.onabort = () => { const e = tx.error; for (const [ch] of vals) LOC.pend.add(ch); fail(Object.assign(new Error(e && e.name === 'QuotaExceededError' ? 'O espaço do navegador para o sistema acabou: baixe uma cópia de segurança e exclua registros antigos' : 'Não foi possível guardar no navegador: ' + ((e && e.message) || 'erro desconhecido')), {code: e && e.name === 'QuotaExceededError' ? 'quota_exceeded' : 'local', amigavel: 1})); ok(false); };
+  });
+}
+function locAplica(vals) {
+  for (const [ch, v] of vals) {
+    if (ch[0] === '@') { if (ch.slice(1) in DOCS) S.d[ch.slice(1)] = v; continue; }
+    const i = ch.indexOf('/'), c = ch.slice(0, i), id = ch.slice(i + 1); if (!S.c[c]) continue;
+    if (v == null) S.c[c].delete(id); else S.c[c].set(id, v);
+  }
+}
+async function locAbrir() {
+  if (!window.indexedDB) return false;
+  try {
+    LOC.db = await new Promise((ok, er) => { const r = indexedDB.open('pdticreator', 1); r.onupgradeneeded = () => r.result.createObjectStore('reg'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); r.onblocked = () => er(new Error('base local bloqueada por outra aba')); });
+    const regs = await new Promise((ok, er) => { const out = [], cur = LOC.db.transaction('reg', 'readonly').objectStore('reg').openCursor(); cur.onsuccess = () => { const c = cur.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; cur.onerror = () => er(cur.error); });
+    locAplica(regs);
+    if (window.BroadcastChannel) { LOC.canal = new BroadcastChannel('pdticreator'); LOC.canal.onmessage = ev => { const m = ev.data || {}; if (m.tab === S.tab || !Array.isArray(m.vals)) return; locAplica(m.vals); UI.schedule(); }; }
+    addEventListener('pagehide', () => { locGrava(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) locGrava(); });
+    try { if (navigator.storage && navigator.storage.persist) LOC.persist = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) { LOC.persist = null; }
+    return true;
+  } catch (e) { console.error(e); LOC.db = null; return false; }
+}
+async function locUso() { try { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; return e ? {usado: e.usage || 0, cota: e.quota || 0} : null; } catch (e) { return null; } }

@@ -61,6 +61,7 @@ js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à 
                       Entrega window.claude.use('db' | 'user' | 'downloads')
 
 js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, observabilidade (obs), persistência
+                      (banco compartilhado ou, no modo local, IndexedDB com aviso às outras abas)
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas
 js/2-dominio.js       2 DOMÍNIO: regras do ciclo do PDTIC (avaliação do plano anterior, levantamento e
                       cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização (notas de vários
