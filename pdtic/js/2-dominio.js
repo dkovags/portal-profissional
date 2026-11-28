@@ -36,8 +36,8 @@ const antSem = it => it.filter(i => !antDec(i) && antSt(i) !== 'concluida').leng
 const lbls = (M, a) => (Array.isArray(a) ? a : []).map(k => M[k]).filter(Boolean).join('; ');
 const F_OBJ = [['codigo', 'Código', 'txt'], ['descricao', 'Objetivo', 'ta'], ['origem', 'Origem', 'sel', OBJ_ORIG]];
 const F_PES = [['perfil', 'Perfil', 'txt'], ['vinculo', 'Vínculo', 'sel', {servidor: 'Servidor', terceirizado: 'Terceirizado', estagiario: 'Estagiário', outro: 'Outro'}], ['qtd', 'Pessoas', 'num'], ['horas', 'Horas úteis/ano', 'num'], ['proj', '% em projetos', 'num']];
-const F_CON = [['numero', 'Contrato', 'txt'], ['objeto', 'Objeto', 'ta'], ['fornecedor', 'Fornecedor', 'txt'], ['termino', 'Término', 'date'], ['valor', 'Valor anual (R$)', 'num']];
-const F_ATI = [['nome', 'Sistema ou ativo', 'txt'], ['tipo', 'Tipo', 'sel', {sistema: 'Sistema', infraestrutura: 'Infraestrutura'}], ['situacao', 'Situação', 'sel', {uso: 'Em uso, sem problemas', suporte: 'Sem suporte do fabricante', responsavel: 'Sem responsável técnico', obsoleto: 'Obsoleto'}]];
+const F_CON = [['numero', 'Contrato', 'txt'], ['objeto', 'Objeto', 'ta'], ['fornecedor', 'Fornecedor', 'txt'], ['termino', 'Término', 'date'], ['prorroga', 'Prorrogável?', 'sel', {'': 'Não informado', sim: 'Sim', nao: 'Não'}], ['limite', 'Limite das prorrogações', 'date'], ['valor', 'Valor anual (R$)', 'num']];
+const F_ATI = [['nome', 'Sistema ou ativo', 'txt'], ['tipo', 'Tipo', 'sel', {sistema: 'Sistema', infraestrutura: 'Infraestrutura'}], ['situacao', 'Situação', 'sel', {uso: 'Em uso, sem problemas', suporte: 'Sem suporte do fabricante', responsavel: 'Sem responsável técnico', obsoleto: 'Obsoleto'}], ['fimSuporte', 'Fim do suporte ou garantia', 'date']];
 const F_CAMP = [['tecnica', 'Técnica', 'sel', {formulario: 'Formulário', entrevista: 'Entrevista', oficina: 'Oficina'}], ['responsavel', 'Responsável', 'txt'], ['prazo', 'Prazo', 'date'], ['status', 'Situação', 'sel', {planejada: 'Planejada', andamento: 'Em andamento', concluida: 'Concluída'}]];
 const necs = () => all('nec').sort(byCode);
 const ativas = () => necs().filter(ATIVA);
@@ -605,3 +605,70 @@ async function antGerar(id) {
   await upd('ant', id, {necs: m});
   return n;
 }
+
+// ===== Contratos e ativos: alertas (2.3) =====
+// Contrato que termina até o fim da vigência do PDTIC pede prorrogação (se ainda couber) ou nova contratação, com o
+// processo iniciado com antecedência (padrão: 180 dias); ativo sem suporte, obsoleto, sem responsável ou com suporte
+// terminando na vigência pede atualização ou substituição (renovar o suporte também exige contratação com antecedência). O alerta some quando vira necessidade do inventário.
+const conAntec = () => { const v = +cfg().antecContr; return v > 0 ? v : 180; };
+const ATI_ALERTA = {suporte: ['Sem suporte do fabricante', 'Atualizar ou substituir'], responsavel: ['Sem responsável técnico', 'Designar responsável técnico'], obsoleto: ['Obsoleto', 'Modernizar ou substituir']};
+function conAlerta(c) {
+  const t = c.termino, fim = cfg().fim || '', hoje = today(), ant = conAntec();
+  if (!t || (fim && t > fim)) return null;
+  if (t < hoje) return {sev: 'er', rot: 'Vencido em ' + dt(t), acao: 'Regularizar a contratação', ate: ''};
+  const pror = c.prorroga === 'sim' && (!c.limite || c.limite > t), lim = pror ? c.limite || '' : t;
+  if (pror && (!lim || (fim && lim > fim))) return {sev: 'in', rot: 'Prorrogável' + (lim ? ' até ' + dt(lim) : ''), acao: 'Prever a prorrogação e o custo no orçamento', ate: addDias(t, -ant)};
+  const ate = addDias(lim, -ant);
+  return {sev: ate < hoje ? 'er' : 'wa', rot: (pror ? 'Prorrogações acabam em ' : 'Termina em ') + dt(lim), acao: 'Nova contratação', ate};
+}
+function atiAlerta(a) {
+  const fim = cfg().fim || '', fs = a.fimSuporte || '';
+  if (fs && fs < today()) return {sev: 'er', rot: 'Suporte encerrado em ' + dt(fs), acao: 'Atualizar ou substituir', ate: ''};
+  if (ATI_ALERTA[a.situacao]) return {sev: 'wa', rot: ATI_ALERTA[a.situacao][0], acao: ATI_ALERTA[a.situacao][1], ate: ''};
+  if (fs && (!fim || fs <= fim)) { const ate = addDias(fs, -conAntec()); return {sev: ate < today() ? 'er' : 'wa', rot: 'Suporte termina em ' + dt(fs), acao: 'Renovar o suporte ou substituir', ate}; }
+  return null;
+}
+const temNec = r => !!(r.necId && S.c.nec.has(r.necId));
+function orgAlertas() {
+  const L = [], ord = {er: 0, wa: 1, in: 2};
+  for (const c of all('con')) { const a = conAlerta(c); if (a) L.push({col: 'con', r: c, a, nome: [c.numero, c.objeto].filter(Boolean).join(' · ') || 'Contrato sem número', nec: temNec(c)}); }
+  for (const x of all('ati')) { const a = atiAlerta(x); if (a) L.push({col: 'ati', r: x, a, nome: x.nome || 'Ativo sem nome', nec: temNec(x)}); }
+  return L.sort((p, q) => ord[p.a.sev] - ord[q.a.sev] || String(p.a.ate || '').localeCompare(String(q.a.ate || '')));
+}
+const orgPend = () => orgAlertas().filter(x => !x.nec && x.a.sev !== 'in');
+
+// ===== Mapa de cobertura do Diagnóstico =====
+// Cruza as unidades abrangidas com a participação no levantamento e as necessidades (por tipo e situação), e os
+// objetivos estratégicos com as necessidades alinhadas, para mostrar onde o Diagnóstico ainda tem lacunas.
+const campDe = u => all('camp').find(c => c.unidade === u);
+const COB_OK = ['resp', 'val', 'disp'];
+function cobUnid() {
+  const A = ativas(), U = unids(), extra = [...new Set(A.map(n => n.unidade).filter(u => u && !U.includes(u)))].sort();
+  return [...U, ...extra].map(u => {
+    const c = campDe(u), N = A.filter(n => n.unidade === u), fora = !U.includes(u);
+    return {u, fora, st: c ? campSt(c) : ['', fora ? '' : 'Não registrada', 'nr'], canal: c ? CANAL[campCanal(c)] || '' : '', ent: !!(c && c.entrevista),
+      n: N.length, val: N.filter(n => n.status === 'validada').length, tipos: Object.fromEntries(Object.keys(TIPOS).map(t => [t, N.filter(n => n.tipo === t).length]))};
+  });
+}
+function cobObj() {
+  const A = ativas();
+  return objs().map(o => { const N = A.filter(n => (n.alin || []).some(a => a.o === o.id)); return {o, n: N.length, un: new Set(N.map(n => n.unidade).filter(Boolean)).size}; });
+}
+const cobOrig = () => { const A = ativas(); return Object.entries(ORIGENS).map(([k, l]) => [l, A.filter(n => n.origem === k).length]); };
+function cobLacunas() {
+  const U = cobUnid().filter(x => !x.fora), O = cobObj(), A = ativas(), L = [], nome = o => o.codigo || cut(o.descricao || '', 50);
+  const add = (sev, t, itens = []) => itens.length !== 0 || sev === 'x' ? L.push([sev, t, itens]) : 0;
+  add('er', 'Unidades sem resposta e sem necessidades', U.filter(x => !x.n && !COB_OK.includes(x.st[2])).map(x => x.u));
+  add('er', 'Unidades com prazo vencido', U.filter(x => x.st[2] === 'venc').map(x => x.u));
+  add('wa', 'Unidades que responderam sem nenhuma necessidade (confirmar se não há demanda)', U.filter(x => ['resp', 'val'].includes(x.st[2]) && !x.n).map(x => x.u));
+  add('wa', 'Objetivos estratégicos sem necessidade associada', O.filter(x => !x.n).map(x => nome(x.o)));
+  add('wa', 'Necessidades sem alinhamento estratégico', A.filter(n => !(n.alin || []).length).map(n => n.codigo || cut(n.titulo || '', 40)));
+  add('wa', 'Contratos e ativos com alerta e sem necessidade', orgPend().map(x => x.nome));
+  if (A.length) add('in', 'Tipos de necessidade sem nenhum registro', Object.entries(TIPOS).filter(([t]) => !A.some(n => n.tipo === t)).map(x => x[1]));
+  return L;
+}
+function cobKpi() {
+  const U = cobUnid().filter(x => !x.fora), O = cobObj();
+  return {un: U.length, resp: U.filter(x => COB_OK.includes(x.st[2])).length, comN: U.filter(x => x.n).length, obj: O.length, objN: O.filter(x => x.n).length, org: orgPend().length};
+}
+

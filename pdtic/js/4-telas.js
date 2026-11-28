@@ -49,7 +49,7 @@ function routeHTML() {
     const on = k === S.view || (k.startsWith('t:') && S.view === 'necessidades' && S.f.tipo === k.slice(2));
     h += `<a class="st${on ? ' on' : ''}" ${stHref(k)}><span class="dot ${s}${GATE(k) ? ' g' : ''}"></span><span><span class="num">${n}</span>${esc(t)}<small>${esc(info)}</small></span></a>`;
   }
-  return h + `<div class="grp">Apoio</div>` + [['reunioes', 'Reuniões e gates'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
+  return h + `<div class="grp">Apoio</div>` + [['reunioes', 'Reuniões e gates'], ['cobertura', 'Mapa de cobertura'], ['necessidades', 'Todas as necessidades'], ['responder', 'Questionário da unidade'], ['portal', 'Portal do demandante'], ['configuracao', 'Configuração'], ...(window.PDTIC_PORTAL && S.admin ? [['usuarios', 'Usuários e acesso']] : []), ...(AUD() ? [['auditoria', 'Trilha de auditoria']] : [])].map(([k, t]) => `<a class="st aux${S.view === k && !(k === 'necessidades' && S.f.tipo) ? ' on' : ''}" href="#${k}"${k === 'necessidades' ? ' data-a="tipo" data-t=""' : ''}><span class="dot hm"></span><span>${t}</span></a>`).join('');
 }
 function metroHTML(G = ['Análise', 'Levantamento', 'Consolidação']) {
   return G.map(gp => `<div class="leg"><h3>${gp}</h3><ol>${ST.filter(s => s[3] === gp && stOn(s)).map(([k, n, t]) => { const [s, info] = stat(k); return `<li><a class="ms ${s}${GATE(k) ? ' g' : ''}" ${stHref(k)}><span class="mc">${n}</span><span class="mt">${esc(t)}</span><span class="mi">${esc(info)}</span></a></li>`; }).join('')}</ol></div>`).join('');
@@ -60,7 +60,7 @@ const exBanner = () => exCount() ? '<p class="banner">Os dados abertos são de e
 const HD = {
   anterior: ['2.1', 'Resultados do PDTIC anterior', 'Avalie o que o ciclo anterior entregou: situação final, motivos, resultados e a recomendação para o próximo ciclo. Insumo: Relatório de Resultados (RR-PDTIC) ou a planilha de avaliação.'],
   referencial: ['2.2', 'Referencial estratégico de TIC', 'Revise missão, visão, valores e objetivos de TIC e mantenha o catálogo de objetivos usado no alinhamento (2.13).'],
-  organizacao: ['2.3', 'Organização da TIC', 'Registre pessoas, contratos, sistemas e ativos. Contratos que vencem na vigência e ativos com problema viram necessidades candidatas.'],
+  organizacao: ['2.3', 'Organização da TIC', 'Registre pessoas, contratos, sistemas e ativos. Contratos que terminam até o fim da vigência e ativos sem suporte ou com problema geram alertas, que viram necessidades candidatas.'],
   swot: ['2.4', 'Análise SWOT da TIC', 'Forças e fraquezas do ambiente interno; oportunidades e ameaças do externo. Fatores relevantes podem virar necessidades.'],
   capacidade: ['2.5', 'Capacidade de execução da TIC', 'Horas e orçamento disponíveis por ano. Este envelope será a linha de corte da priorização no Planejamento.'],
   levantamento: ['2.6', 'Levantamento por unidade', 'Controle da consulta a cada unidade: ofício, prazo e prorrogação, resposta, entrevista e validação. As necessidades entram pelo questionário, pela tabela colada da resposta ou pelo registro da entrevista.'],
@@ -102,7 +102,7 @@ function vPainel() {
 ${painelPrep()}<h2>Diagnóstico</h2><div class="metro">${metroHTML()}</div>
 <div class="kpis">${kpi(A.length, 'necessidades ativas')}${kpi(pct(val, A.length) + '%', 'validadas pela área')}${kpi(pct(ali, A.length) + '%', 'com alinhamento')}${kpi(comN + '/' + U.length, 'unidades com necessidades')}${kpi(K().pairs.length, 'suspeitas de duplicidade')}</div>
 <div class="grid2"><section class="card"><h2>Por tipo</h2>${bars(Object.keys(TIPOS).map(t => [TIPO_ATV[t] + ' ' + TIPOS[t], A.filter(n => n.tipo === t).length]))}</section><section class="card"><h2>Por unidade demandante</h2>${bars(U.map(u => [u, A.filter(n => n.unidade === u).length]).sort((a, b) => b[1] - a[1]))}</section></div>
-<section class="card"><h2>O que falta para o G2</h2>${checkList(ch)}</section>${painelPlan()}${painelAcomp()}`;
+${painelCob()}<section class="card"><h2>O que falta para o G2</h2>${checkList(ch)}</section>${painelPlan()}${painelAcomp()}`;
 }
 function vAnterior() {
   const it = all('ant').sort(byCode), a = S.d.anterior || {};
@@ -145,11 +145,11 @@ function vReferencial() {
 ${grid('obj', F_OBJ, O, {empty: 'Cadastre os objetivos do PEI, da EFGD, do PTD e da TIC.'})}${addBtn('obj', 'Adicionar objetivo')}`;
 }
 function vOrganizacao() {
-  const pes = all('pes'), con = all('con').sort((a, b) => String(a.termino || '').localeCompare(String(b.termino || ''))), ati = all('ati'), fim = cfg().fim || '';
+  const pes = all('pes'), con = all('con').sort((a, b) => String(a.termino || '9999').localeCompare(String(b.termino || '9999'))), ati = all('ati'), fim = cfg().fim || '';
   const tot = pes.reduce((a, p) => a + (+p.qtd || 0), 0), hh = capCalc().base;
   return `${hdr('organizacao')}<h2>Pessoal de TIC</h2><p class="note">${num(tot)} pessoas · ${num(hh)} horas por ano para projetos, que alimentam a capacidade (2.5)</p>${grid('pes', F_PES, pes)}${addBtn('pes', 'Adicionar perfil')}
-<h2>Contratos de TIC vigentes</h2>${grid('con', F_CON, con, {acts: c => c.termino && fim && c.termino <= fim ? `<span class="tag wa">Vence na vigência</span> ${necLink(c, 'conNec')}` : ''})}${addBtn('con', 'Adicionar contrato')}
-<h2>Sistemas e ativos</h2>${grid('ati', F_ATI, ati, {acts: a => a.situacao && a.situacao !== 'uso' ? `<span class="tag wa">Atenção</span> ${necLink(a, 'atiNec')}` : ''})}${addBtn('ati', 'Adicionar sistema ou ativo')}`;
+${orgAlertCard()}<h2>Contratos de TIC vigentes</h2>${grid('con', F_CON, con, {cols: ['10%', '25%', '14%', '13%', '11%', '13%', '12%', '']})}${addBtn('con', 'Adicionar contrato')}
+<h2>Sistemas e ativos</h2>${grid('ati', F_ATI, ati)}${addBtn('ati', 'Adicionar sistema ou ativo')}`;
 }
 function vSwot() {
   const sw = all('swot');
@@ -949,3 +949,35 @@ function apresCard(kind) {
   const n = apresSlides(kind).length;
   return `<section class="card"><h2>Apresentação executiva</h2><p class="note">${n} slides gerados com os dados atuais: elaboração, diagnóstico, resultados do plano anterior, priorização, o que será atendido, metas, indicadores, orçamento, pessoas, riscos e proposta de deliberação. Slides sem dados ficam de fora. O PPTX é editável no PowerPoint.</p><div class="toolbar">${S.dl ? `<button class="btn p" data-a="apresPptx" data-k="${kind}">Baixar apresentação (PPTX)</button>` : ''}<button class="btn" data-a="apresPdf" data-k="${kind}">Imprimir ou salvar em PDF</button><button class="btn" data-a="apresVer" data-k="${kind}">${S.apresVer === kind ? 'Ocultar prévia' : 'Pré-visualizar'}</button></div>${S.apresVer === kind ? `<style>${SL_CSS}.slw{width:320px;height:180px;overflow:hidden;border:1px solid #d8dde6;border-radius:6px}.slw .sl{transform:scale(.25);transform-origin:0 0}.slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}</style><div class="slg">${apresSlides(kind).map(P0 => `<div class="slw">${slideHTML(P0)}</div>`).join('')}</div>` : ''}</section>`;
 }
+
+// --- Contratos e ativos: alertas (2.3) e mapa de cobertura do Diagnóstico
+function orgAlertCard() {
+  const L = orgAlertas(), pend = L.filter(x => !x.nec && x.a.sev !== 'in'), d = dis(locked());
+  const lin = x => `<tr><td><span class="tag ${x.a.sev}">${esc(x.a.rot)}</span></td><td>${x.col === 'con' ? 'Contrato' : 'Ativo'}</td><td>${esc(x.nome)}</td><td>${esc(x.a.acao)}</td><td>${x.a.ate ? `<span class="${x.a.ate < today() ? 'tag er' : ''}">${esc(dt(x.a.ate))}</span>` : ''}</td><td>${necLink(x.r, x.col === 'con' ? 'conNec' : 'atiNec')}</td></tr>`;
+  return `<section class="card"><h2>Alertas de contratos e ativos</h2><p class="note">${L.length ? `${pend.length ? `${pend.length} ${pend.length > 1 ? 'alertas ainda não viraram' : 'alerta ainda não virou'} necessidade.` : 'Todos os alertas já têm necessidade no inventário.'} Contratos que terminam até ${esc(dt(cfg().fim) || 'o fim da vigência')} pedem prorrogação ou nova contratação, e ativos com suporte terminando pedem renovação ou substituição; a data para iniciar o processo desconta a antecedência informada.` : 'Nenhum contrato termina na vigência e nenhum ativo tem problema registrado.'}</p>
+<div class="toolbar"><label class="f" for="f-antec">Antecedência para iniciar a contratação (dias)</label> <input id="f-antec" type="number" min="30" max="720" style="width:90px" data-dk="ciclo" data-k="antecContr" value="${esc(cfg().antecContr || '')}" placeholder="180"${dis()}></div>
+${L.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Item</th><th>Identificação</th><th>Providência</th><th>Iniciar o processo até</th><th>Necessidade</th></tr></thead><tbody>${L.map(lin).join('')}</tbody></table></div>` : ''}</section>`;
+}
+function painelCob() {
+  const k = cobKpi(), L = cobLacunas().filter(x => x[0] === 'er');
+  if (!k.un && !k.org) return '';
+  return `<section class="card"><h2>Cobertura do Diagnóstico</h2><div class="kpis">${kpi(k.resp + '/' + k.un, 'unidades com resposta')}${kpi(k.comN + '/' + k.un, 'unidades com necessidades')}${kpi(k.objN + '/' + k.obj, 'objetivos com necessidade')}${kpi(k.org, 'alertas de contratos e ativos')}</div>${L.length ? `<p class="note">${L.map(x => `<span class="tag er">${esc(x[1])}: ${x[2].length}</span>`).join(' ')}</p>` : ''}<p><a href="#cobertura">Ver o mapa de cobertura</a></p></section>`;
+}
+HD.cobertura = ['', 'Mapa de cobertura do Diagnóstico', 'Onde o Diagnóstico já chegou e onde ainda há lacunas: participação e necessidades por unidade e por tipo, objetivos estratégicos com e sem necessidade, origens das necessidades e alertas de contratos e ativos.'];
+function vCobertura() {
+  const U = cobUnid(), O = cobObj(), k = cobKpi(), L = cobLacunas(), T = Object.keys(TIPOS);
+  const cel = v => `<td class="c"${v ? ` style="background:color-mix(in srgb, var(--pri) ${Math.min(60, 12 + v * 8)}%, transparent);font-weight:700"` : ''}>${v || ''}</td>`;
+  const tot = t => U.reduce((s2, x) => s2 + (t ? x.tipos[t] : x.n), 0);
+  const lac = L.length ? `<ul class="chk">${L.map(([sv, t, it]) => `<li><span class="tag ${sv}">${sv === 'er' ? 'Lacuna' : sv === 'wa' ? 'Atenção' : 'Informação'}</span> <b>${esc(t)}</b>${it.length ? ` (${it.length}): ${esc(it.slice(0, 12).join(', '))}${it.length > 12 ? ` e mais ${it.length - 12}` : ''}` : ''}</li>`).join('')}</ul>` : '<p class="note">Nenhuma lacuna encontrada.</p>';
+  return `${hdr('cobertura')}<div class="toolbar"><button class="btn" data-a="cobPrint">Imprimir</button> <button class="btn" data-a="cobDocx">Baixar DOCX</button></div>
+<div class="kpis">${kpi(k.resp + '/' + k.un, 'unidades com resposta')}${kpi(k.comN + '/' + k.un, 'unidades com necessidades')}${kpi(k.objN + '/' + k.obj, 'objetivos com necessidade')}${kpi(ativas().length, 'necessidades ativas')}${kpi(k.org, 'alertas de contratos e ativos')}</div>
+<section class="card"><h2>Lacunas</h2>${lac}</section>
+<section class="card"><h2>Unidades × necessidades</h2>${U.length ? `<div class="scroll"><table><thead><tr><th>Unidade</th><th>Levantamento</th><th>Canal</th>${T.map(t => `<th class="c" title="${esc(TIPOS[t])}">${esc(TIPOS[t].split(' ')[0])}</th>`).join('')}<th class="c">Total</th><th class="c">Validadas</th></tr></thead><tbody>
+${U.map(x => `<tr><td>${esc(x.u)}${x.fora ? ' <span class="tag">fora da abrangência</span>' : ''}</td><td>${x.st[1] ? `<span class="tag ${x.st[0]}">${esc(x.st[1])}</span>` : ''}${x.ent ? ' <span class="tag">entrevista</span>' : ''}</td><td>${esc(x.canal)}</td>${T.map(t => cel(x.tipos[t])).join('')}<td class="c"><b>${x.n || (COB_OK.includes(x.st[2]) ? '0' : '<span class="tag er">0</span>')}</b></td><td class="c">${x.n ? `${x.val}/${x.n}` : ''}</td></tr>`).join('')}
+<tr><td><b>Total</b></td><td></td><td></td>${T.map(t => `<td class="c"><b>${tot(t)}</b></td>`).join('')}<td class="c"><b>${tot('')}</b></td><td></td></tr></tbody></table></div>` : '<p class="note">Defina as unidades abrangidas (1.3) e registre o levantamento (2.6).</p>'}</section>
+<div class="grid2"><section class="card"><h2>Objetivos estratégicos × necessidades</h2>${O.length ? bars(O.map(x => [`${x.o.codigo || ''} ${cut(x.o.descricao || '', 60)}`.trim(), x.n, !x.n])) : '<p class="note">Sem objetivos cadastrados (2.2).</p>'}</section>
+<section class="card"><h2>Origem das necessidades</h2>${bars(cobOrig())}</section></div>
+${orgAlertCard()}`;
+}
+Object.assign(VIEWS, {cobertura: vCobertura});
+

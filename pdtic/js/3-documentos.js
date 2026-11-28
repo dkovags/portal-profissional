@@ -638,6 +638,7 @@ function reuDossieHTML(r) {
     h += h2('Participação das unidades') + (kk.alvo ? `<p>Responderam ${kk.resp} de ${kk.alvo} unidades consultadas (${kk.part}%), frente à meta de ${kk.meta}%.${kk.venc ? ` ${kk.venc} estão com prazo vencido.` : ''}</p>` + tbl(['Unidade', 'Situação'], kk.cs.map(c => [c.unidade, campSt(c)[1] || ''])) : '<p><i>Levantamento ainda não registrado.</i></p>');
     if (ant.length) h += h2(`Resultados do ${p.sigla} anterior`) + tbl(['Situação', 'Itens'], ANT_GRP.map(g => [g[1], ant.filter(x => antGrp(x) === g[0]).length]).filter(x => x[1]));
     h += h2('Inventário consolidado de necessidades') + (A.length ? `<p>${A.length} necessidades ativas.</p>` + tbl(['Tipo', 'Necessidades'], Object.entries(TIPOS).map(([t, l]) => [l, A.filter(n => n.tipo === t).length]).filter(x => x[1])) + tbl(['Código', 'Necessidade', 'Unidade', 'Tipo', 'GUT'], A.map(n => [n.codigo, n.titulo || '', n.unidade || '', TIPOS[n.tipo] || '', (+n.g || 0) * (+n.u || 0) * (+n.t || 0) || ''])) : '<p><i>Inventário ainda vazio.</i></p>');
+    h += h2('Cobertura do Diagnóstico') + cobSecHTML(false);
     const L = ranking().L; if (L.length) h += h2('Proposta de priorização') + tbl(['Ordem', 'Código', 'Item', 'Pontuação', 'Sugestão'], L.slice(0, 40).map((x, j) => [j + 1, x.n.codigo || '', x.n.titulo || '', Math.round(x.s * 10) / 10, x.sug === 'atender' ? 'Atender' : 'Adiar'])) + (L.length > 40 ? `<p>e mais ${L.length - 40} itens.</p>` : '');
   }
   if (tp === 'tec' || tp === 'g3') {
@@ -813,3 +814,20 @@ function pptxBlob(slides, titulo) {
   return zipStore(files, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }
 const apresTit = kind => `Apresentação executiva · ${kind === 'diag' ? 'Diagnóstico do ' : ''}${cicloS()}`;
+
+// --- Mapa de cobertura do Diagnóstico (documento próprio e seção do dossiê do checkpoint e do G2)
+function cobSecHTML(completo) {
+  const U = cobUnid(), O = cobObj(), k = cobKpi(), L = cobLacunas(), T = Object.keys(TIPOS), A = orgAlertas();
+  let h = `<p>${k.resp} de ${k.un} unidades abrangidas responderam ao levantamento ou foram dispensadas; ${k.comN} têm necessidades registradas. ${k.objN} de ${k.obj} objetivos estratégicos têm ao menos uma necessidade associada.${k.org ? ` Há ${k.org} ${k.org > 1 ? 'alertas' : 'alerta'} de contratos ou ativos sem necessidade correspondente.` : ''}</p>`;
+  h += L.length ? '<p><b>Lacunas e pontos de atenção</b></p><ul>' + L.map(([, t, it]) => `<li>${esc(t)}${it.length ? ` (${it.length}): ${esc(it.slice(0, completo ? 60 : 15).join(', '))}${it.length > (completo ? 60 : 15) ? '…' : ''}` : ''}</li>`).join('') + '</ul>' : '<p>Não foram encontradas lacunas.</p>';
+  if (U.length) h += '<p><b>Unidades e necessidades</b></p>' + tbl(['Unidade', 'Levantamento', ...T.map(t => TIPOS[t].split(' ')[0]), 'Total'], U.map(x => [x.u + (x.fora ? ' (fora da abrangência)' : ''), x.st[1] || '', ...T.map(t => x.tipos[t] || ''), x.n]));
+  if (completo && O.length) h += '<p><b>Objetivos estratégicos e necessidades</b></p>' + tbl(['Objetivo', 'Necessidades', 'Unidades'], O.map(x => [`${x.o.codigo || ''} ${x.o.descricao || ''}`.trim(), x.n, x.un]));
+  if (completo) h += '<p><b>Origem das necessidades</b></p>' + tbl(['Origem', 'Necessidades'], cobOrig().filter(x => x[1]));
+  if (A.length) h += '<p><b>Contratos e ativos com alerta</b></p>' + tbl(['Alerta', 'Item', 'Providência', 'Iniciar até', 'Necessidade'], A.map(x => [x.a.rot, x.nome, x.a.acao, dt(x.a.ate), x.nec ? S.c.nec.get(x.r.necId).codigo || 'sim' : (x.a.sev === 'in' ? '' : 'pendente')]));
+  return h;
+}
+function cobDocHTML() {
+  const cs = cicloS();
+  return capaHTML('Mapa de cobertura do Diagnóstico', cs, `Situação em ${dt(today())}`, null) + `<h2>1. Cobertura</h2>` + cobSecHTML(true).replace(/<p><b>([^<]+)<\/b><\/p>/g, '<h3>$1</h3>');
+}
+

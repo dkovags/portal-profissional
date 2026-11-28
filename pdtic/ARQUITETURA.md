@@ -62,7 +62,7 @@ js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à 
 js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, persistência
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas
 js/2-dominio.js       2 DOMÍNIO: regras do ciclo do PDTIC (avaliação do plano anterior, levantamento e
-                      cobrança, inventário, priorização, capacidade, metas, orçamento, indicadores,
+                      cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização, capacidade, metas, orçamento, indicadores,
                       capacitação, cronograma, reuniões, verificador de conformidade)
 js/3-modelo-pptx.js   3 DOCUMENTOS: modelo mínimo de PowerPoint
 js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML e impressão; leitura de PDF, DOCX e
