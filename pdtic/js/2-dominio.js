@@ -269,7 +269,9 @@ function checks1() {
     {c: 'V22', t: 'Órgão, vigência ou unidades abrangidas não definidos', sev: 'b', n: [c.orgao, c.inicio, c.fim, U.length].filter(x => !x).length, go: 'abrangencia'},
     {c: 'V23', t: 'Equipe de elaboração sem coordenação', sev: 'b', n: E.some(e => e.papel === 'coord' && String(e.nome || '').trim()) ? 0 : 1, go: 'equipe'},
     {c: 'V18', t: 'Unidade abrangida sem representante na equipe', sev: 'a', n: U.filter(u => !E.some(e => e.unidade === u)).length, go: 'equipe'},
-    {c: 'V17', t: 'Cronograma sem os marcos G1, G2, G3 e publicação, com datas inválidas ou terminando depois do início da vigência', sev: 'b', n: ['G1', 'G2', 'G3', 'pub'].filter(m => !mk.has(m)).length + C.filter(x => !x.inicio || !x.fim || x.fim < x.inicio || (c.inicio && x.fim > c.inicio)).length, go: 'plano'},
+    {c: 'V17', t: 'Cronograma sem os marcos G1, G3 e publicação, com datas inválidas ou terminando depois do início da vigência', sev: 'b', n: ['G1', 'G3', 'pub'].filter(m => !mk.has(m)).length + C.filter(x => (x.inicio && x.fim && x.fim < x.inicio) || (c.inicio && x.fim && x.fim > c.inicio)).length, go: 'plano'},
+    {c: 'V26', t: 'Cronograma sem o marco G2 (aprovação do inventário pelo comitê); opcional, conforme o processo do órgão', sev: 'a', n: mk.has('G2') ? 0 : 1, go: 'plano'},
+    {c: 'V27', t: 'Etapas do cronograma com data a definir', sev: 'a', n: C.filter(x => !x.inicio || !x.fim).length, go: 'plano'},
     {c: 'V25', t: 'Plano de trabalho sem objetivo', sev: 'b', n: String(pt.objetivo || '').trim() ? 0 : 1, go: 'plano'},
     {c: 'V24', t: 'Nenhum documento de referência ou estratégia da organização registrada', sev: 'a', n: (S.c.docref.size ? 0 : 1) + (all('obj').some(o => o.origem !== 'TIC') ? 0 : 1), go: 'documentos'}
   ];
