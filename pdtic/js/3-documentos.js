@@ -47,6 +47,7 @@ function minutaBody() {
     : tbl(['Posição', 'Código', 'Necessidade', 'Tipo', 'Unidade', 'Pontos', 'Decisão'], L.map((x, i) => [(i + 1) + 'º', x.n.codigo, x.n.titulo, TIPOS[x.n.tipo] || '', x.n.unidade || '', x.s, DECP[x.p.dec] || 'Sem decisão'])));
   s += h('11. Capacidade estimada de execução') + `<p>${esc(num(k.hEf))} horas efetivas na vigência (fator histórico de ${esc(k.fh)}%) e ${esc(brl(k.tot.r))} de orçamento previsto.</p>` + tbl(['Exercício', 'Custeio', 'Investimento'], ys.map(y => { const r = k.row(y); return [y, brl(r.c), brl(r.i)]; }));
   s += h(modoI() ? '12. Plano de iniciativas, metas e ações' : '12. Plano de metas e ações') + (modoI() ? '<h3>Iniciativas priorizadas</h3>' + tbl(['Código', 'Iniciativa', 'Escopo', 'Responsável', 'Gerente', 'RGT'], inicAt().sort(byCode).map(i => [i.codigo, i.titulo || '', i.escopo || '', i.resp || '', i.gerente || '', RGT_S[i.rgt || '']])) + (M.length ? '<h3>Metas e ações</h3>' : '') : '') + (M.map(m => `<h3>${esc(m.codigo)} · ${esc(m.descricao || '')}</h3><p>Indicador: ${esc([m.ind && S.c.ind.has(m.ind) ? S.c.ind.get(m.ind).codigo + ' ' + S.c.ind.get(m.ind).nome : '', m.indicador || ''].filter(Boolean).join(' · '))} · valor-alvo: ${esc(m.alvo || '')} · prazo: ${esc(dt(m.prazo))} · necessidades: ${esc((m.necs || []).map(id => (nm.get(id) || {}).codigo).filter(Boolean).join(', '))}.</p>` + tbl(['Código', 'Ação', 'Tipo', 'Responsável', 'Início', 'Término', 'Horas'], AC.filter(a => a.meta === m.id).map(a => [a.codigo, a.descricao, TIPO_ACAO[a.tipo] || '', a.resp || '', dt(a.inicio), dt(a.fim), a.horas || '']))).join('') || (modoI() ? '' : '<p><i>Sem metas.</i></p>'));
+  s += cronoMinuta();
   s += indMinuta();
   s += h('13. Plano de gestão de pessoas') + ((S.d.prior || {}).semPessoal && !S.c.pplan.size ? '<p>Não há ações de pessoal previstas neste ciclo.</p>' : tbl(['Perfil ou competência', 'Pessoas', 'Forma', 'Ação apoiada', 'Exercício', 'Custo'], all('pplan').map(p => [p.perfil, p.qtd, FORMA[p.forma] || '', ac(p.acao), p.ano || '', p.custo ? brl(p.custo) : ''])));
   s += capMinuta();
@@ -752,6 +753,35 @@ function bulletsP(x, y, w, lines, sz = 16) { return {k: 'box', x, y, w, h: Math.
 function tblP(x, y, w, head, rows, ws, max) { const lim = max || Math.floor((6.8 - y) / 0.4) - 1, R = rows.slice(0, lim), tw = ws.reduce((a, b) => a + b, 0), out = [{k: 'tbl', x, y, w, cols: ws.map(v => w * v / tw), rows: [head, ...R]}]; if (rows.length > lim) out.push({k: 'box', x, y: Math.min(6.65, y + 0.4 * (R.length + 1) + 0.05), w, h: 0.3, paras: [T(`e mais ${rows.length - lim} itens`, {sz: 11, c: CINZA})]}); return out; }
 function barsP(x, y, w, items, fmt = v => num(v)) { const mx = Math.max(1, ...items.map(i => +i.v || 0)), lw = 3.4, bw = w - lw - 1.6; const out = []; items.forEach((it, i) => { const yy = y + i * 0.46, ww = Math.max(0.04, bw * (+it.v || 0) / mx); out.push({k: 'box', x, y: yy, w: lw - 0.15, h: 0.38, anchor: 'ctr', paras: [T(it.l, {sz: 12, al: 'r', c: '374151'})]}, {k: 'box', x: x + lw, y: yy + 0.05, w: ww, h: 0.28, fill: it.cor || AZ2}, {k: 'box', x: x + lw + ww + 0.1, y: yy, w: 1.5, h: 0.38, anchor: 'ctr', paras: [T(fmt(it.v), {sz: 12, b: 1, c: AZ})]}); }); return out; }
 function flowP(y, labels) { const n = labels.length, aw = 0.45, g = 0.15, w = (12.133 - n * (aw + 2 * g) + aw + 2 * g) / n, out = []; labels.forEach((l, i) => { const x = 0.6 + i * (w + aw + 2 * g); out.push({k: 'box', x, y, w, h: 1.1, fill: i === n - 1 ? AZ : CLARO, geom: 'roundRect', anchor: 'ctr', paras: [T(l[0], {sz: 15, b: 1, al: 'ctr', c: i === n - 1 ? 'FFFFFF' : AZ}), ...(l[1] ? [T(l[1], {sz: 11, al: 'ctr', c: i === n - 1 ? 'E5ECF8' : '374151'})] : [])]}); if (i < n - 1) out.push({k: 'box', x: x + w + g, y: y + 0.38, w: aw, h: 0.34, fill: '9FB3D9', geom: 'rightArrow'}); }); return out; }
+// Gantt em formas: rótulos à esquerda, meses da vigência no topo, barras do início ao término e linha de hoje
+function ganttP(rows, M, y0) {
+  const x0 = 0.6, lw = 3.7, gx = x0 + lw, gw = 12.733 - gx, mw = gw / M.length, rh = 0.4, yb = y0 + 0.6, out = [];
+  const pos = d => { const ym = d.slice(0, 7), i = M.indexOf(ym); if (i < 0) return ym < M[0] ? gx : gx + gw; const [y, m] = ym.split('-').map(Number); return gx + mw * (i + (+d.slice(8, 10) - 1) / new Date(y, m, 0).getDate()); };
+  [...new Set(M.map(m => m.slice(0, 4)))].forEach((y, k) => { const i = M.findIndex(m => m.startsWith(y)), n = M.filter(m => m.startsWith(y)).length; out.push({k: 'box', x: gx + i * mw, y: y0, w: n * mw, h: 0.3, fill: k % 2 ? CLARO : 'DCE6F5', anchor: 'ctr', paras: [T(y, {sz: 12, b: 1, c: AZ, al: 'ctr'})]}); });
+  if (mw >= 0.22) M.forEach((m, i) => out.push({k: 'box', x: gx + i * mw, y: y0 + 0.3, w: mw, h: 0.26, anchor: 'ctr', paras: [T(MESES_N[+m.slice(5) - 1][0].toUpperCase(), {sz: 9, c: CINZA, al: 'ctr'})]}));
+  rows.forEach((r, j) => { if (j % 2 === 0) out.push({k: 'box', x: x0, y: yb + j * rh, w: 12.133, h: rh, fill: 'F5F7FB'}); });
+  M.forEach((m, i) => { if (i && +m.slice(5) % 3 === 1) out.push({k: 'box', x: gx + i * mw, y: yb, w: 0.012, h: rows.length * rh, fill: +m.slice(5) === 1 ? '9CA3AF' : LINHA}); });
+  rows.forEach((r, j) => { const yy = yb + j * rh, a = pos(r.ini), b = pos(addDias(r.fim, 1));
+    out.push({k: 'box', x: x0 + 0.05, y: yy, w: lw - 0.15, h: rh, anchor: 'ctr', paras: [T(r.l, {sz: 11})]}, {k: 'box', x: a, y: yy + 0.09, w: Math.max(0.06, b - a), h: rh - 0.18, fill: r.cor || AZ2}); });
+  const hj = today();
+  if (hj.slice(0, 7) >= M[0] && hj.slice(0, 7) <= M[M.length - 1]) { const x = pos(hj); out.push({k: 'box', x: x - 0.01, y: y0 + 0.3, w: 0.025, h: rows.length * rh + 0.3, fill: 'C0392B'}, {k: 'box', x: x - 0.5, y: yb + rows.length * rh + 0.02, w: 1, h: 0.25, paras: [T('hoje', {sz: 9, c: 'C0392B', al: 'ctr'})]}); }
+  return out;
+}
+// uma linha por meta: do início da primeira ação ao término da última
+function ganttMetas() {
+  const AC = acoes();
+  return metas().map(m => { const A = AC.filter(a => a.meta === m.id && a.inicio && a.fim && a.fim >= a.inicio); if (!A.length) return null; const ini = A.map(a => a.inicio).sort()[0], fim = A.map(a => a.fim).sort().slice(-1)[0], ok = A.every(a => exOf(a.id).status === 'concluida'); return {l: cut(`${m.codigo || ''} ${m.descricao || ''}`.trim(), 46), ini, fim, n: A.length, cor: ok ? '2E7D32' : AZ2}; }).filter(Boolean).sort((a, b) => a.ini.localeCompare(b.ini) || a.l.localeCompare(b.l));
+}
+function cronoSlides() {
+  const R = ganttMetas(), M = mesesVig(), c = cfg(), C = cargaMes(), out = []; if (!R.length || !M.length) return out;
+  const POR = 10, pags = Math.min(3, Math.ceil(R.length / POR)), semM = metas().length - R.length;
+  const nota = [C.acima.length ? `Carga da TIC acima da capacidade em ${C.acima.length} ${C.acima.length === 1 ? 'mês' : 'meses'}: ${C.acima.slice(0, 8).map(mesCurto).join(', ')}${C.acima.length > 8 ? ' e outros' : ''}.` : Object.values(C.cap).some(Boolean) ? 'Carga mensal da TIC dentro da capacidade efetiva em toda a vigência.' : '', semM > 0 ? `${semM} ${semM === 1 ? 'meta sem ações datadas' : 'metas sem ações datadas'}.` : '', R.length > POR * pags ? `e mais ${R.length - POR * pags} metas no documento do cronograma.` : ''].filter(Boolean).join(' ');
+  for (let p2 = 0; p2 < pags; p2++) {
+    const L = R.slice(p2 * POR, (p2 + 1) * POR);
+    out.push([...slBase(`Cronograma das metas${pags > 1 ? ` (${p2 + 1}/${pags})` : ''}`, `${R.length} metas com ações datadas · vigência de ${dt(c.inicio)} a ${dt(c.fim)}`), ...ganttP(L, M, Y0), ...(nota && p2 === pags - 1 ? [{k: 'box', x: 0.6, y: 6.55, w: 12.1, h: 0.4, paras: [T(nota, {sz: 12, c: C.acima.length ? 'B45309' : CINZA})]}] : [])]);
+  }
+  return out;
+}
 function apresSlides(kind, reu) {
   const p = P(), c = cfg(), cs = cicloS(), k = levKpi(), A = ativas(), ant = all('ant'), L = ranking().L, at = L.filter(x => x.p.dec === 'atender'), M = metas(), AC = acoes(), I = inds(), B = planBud(), ys = anos(), kc = capCalc(), K = capAtivas(), R = all('risco').sort((a, b) => nivel(b) - nivel(a)), w = prior(), pt = S.d.pt || {};
   const ocas = reu ? `${reu.inst === 'tecnica' ? (p.tecnicaSigla || p.tecnica) : (p.comiteSigla || p.comite)}${reu.data ? ' · ' + dt(reu.data) : ''}` : `${p.comiteSigla || p.comite}`;
@@ -768,6 +798,7 @@ function apresSlides(kind, reu) {
     if (at.length) S2.push([...slBase('O que será atendido', `${at.length} itens, em ordem de prioridade`), ...tblP(0.6, Y0, 12.13, ['Ordem', 'Código', 'Item', 'Unidade', 'Pontuação'], at.map((x, i) => [String(i + 1), x.n.codigo || '', cut(x.n.titulo || '', 90), cut(x.n.unidade || '', 40), String(Math.round(x.s))]), [0.8, 1.4, 6.2, 2.6, 1.2], 12)]); }
   if (kind !== 'diag') {
     if (M.length) S2.push([...slBase('Metas e ações', `${M.length} metas e ${AC.length} ações`), ...kpisP(Y0, [{v: num(M.length), l: 'metas'}, {v: num(AC.length), l: 'ações'}, {v: `${pct(M.filter(m => m.ind).length, M.length)}%`, l: 'das metas ligadas a indicador de TI'}, {v: num(AC.reduce((s3, a) => s3 + (+a.horas || 0), 0)) + ' h', l: 'de esforço estimado'}]), ...tblP(0.6, Y0 + 1.55, 12.13, ['Código', 'Meta', 'Indicador', 'Valor-alvo', 'Prazo'], M.map(m => [m.codigo, cut(m.descricao || '', 80), cut([m.ind && S.c.ind.has(m.ind) ? S.c.ind.get(m.ind).codigo : '', m.indicador || ''].filter(Boolean).join(' · '), 50), cut(m.alvo || '', 20), dt(m.prazo)]), [1.1, 5.6, 3.2, 1.3, 1.2], 9)]);
+    S2.push(...cronoSlides());
     if (I.length) S2.push([...slBase(`Indicadores de TI do ${petiNome()}`, I.every(x => x.mst === 'aprovada') ? 'Metas aprovadas' : `Metas para deliberação do ${p.comiteSigla || p.comite}`), ...tblP(0.6, Y0, 12.13, ['Código', 'Indicador', 'Linha de base', ...ys.map(y => 'Meta ' + y)], I.map(x => [x.codigo, cut(x.nome || '', 70), indBase(x) || '–', ...ys.map(y => x['m_' + y] || 'a definir')]), [1.1, 6, 1.7, ...ys.map(() => 1.4)], 11)]);
     const tot = B.reduce((s3, b) => s3 + b.c + b.i, 0);
     if (tot) S2.push([...slBase('Orçamento planejado', `${brl(tot)} na vigência`), ...kpisP(Y0, [{v: brlK(tot), l: 'total na vigência'}, {v: brlK(B.reduce((s3, b) => s3 + b.c, 0)), l: 'custeio'}, {v: brlK(B.reduce((s3, b) => s3 + b.i, 0)), l: 'investimento'}, {v: brlK(K.reduce((s3, x) => s3 + capTot(x), 0)), l: 'capacitação (incluída)'}]), {k: 'box', x: 0.6, y: Y0 + 1.6, w: 12, h: 0.4, paras: [T('Por exercício', {sz: 14, b: 1, c: AZ})]}, ...barsP(0.6, Y0 + 2.05, 12.1, B.map(b => ({l: String(b.y), v: b.c + b.i})), brlK)]);
@@ -875,16 +906,34 @@ function avRelHTML() {
 }
 
 // --- Cronograma das ações e carga mensal (documento)
+// tabela ação × meses de um exercício (■ = ação em andamento no mês), usada no documento do cronograma e na minuta
+function cronoAnoTab(y, maxDesc) {
+  const MS = mesesVig().filter(m => m.startsWith(y)), rows = [];
+  for (const m of metas()) for (const a of acoes().filter(a => a.meta === m.id && a.inicio && a.fim && a.inicio <= y + '-12-31' && a.fim >= y + '-01-01')) rows.push([`${a.codigo || ''} ${cut(a.descricao || '', maxDesc)}`.trim(), ...MS.map(ms => a.inicio <= fimMes(ms) && a.fim >= ms + '-01' ? '■' : '')]);
+  return rows.length ? `<p>Colunas: meses de ${y} (1 = janeiro).</p>` + tbl(['Ação', ...MS.map(ms => String(+ms.slice(5)))], rows).replace('<table', `<table data-w="${[34, ...MS.map(() => 5.5)].join(',')}"`) : '<p><i>Sem ações no exercício.</i></p>';
+}
+// carga trimestral da TIC frente à capacidade efetiva
+function cargaTrim() {
+  const C = cargaMes(), T0 = new Map();
+  for (const m of C.M) { const k = `${m.slice(0, 4)}-T${Math.ceil(+m.slice(5) / 3)}`, t = T0.get(k) || {k, h: 0, cap: 0}; t.h += C.H[m]; t.cap += C.cap[m]; T0.set(k, t); }
+  return [...T0.values()];
+}
+// seção 12 da minuta: cronograma das ações e carga da TIC
+function cronoMinuta() {
+  const AC = acoes(), dat = AC.filter(a => a.inicio && a.fim && a.fim >= a.inicio);
+  if (!dat.length) return '';
+  const anosM = [...new Set(mesesVig().map(m => m.slice(0, 4)))], T0 = cargaTrim(), cap = T0.some(t => t.cap), sem = AC.filter(a => !a.inicio || !a.fim);
+  return '<h3>Cronograma das ações</h3><p>As ações são apresentadas mês a mês na vigência do plano. A carga considera as horas de cada ação distribuídas igualmente pelos dias entre o início e o término' + (cap ? ', comparadas com a capacidade efetiva da TIC (seção 11)' : '') + '.</p>'
+    + anosM.map(y => `<h3>Cronograma de ${y}</h3>` + cronoAnoTab(y, 60)).join('')
+    + '<h3>Carga trimestral da TIC</h3>' + tbl(['Trimestre', 'Horas das ações', ...(cap ? ['Capacidade efetiva', 'Situação'] : [])], T0.map(t => [t.k.replace('-T', ' · ') + 'º trimestre', num(Math.round(t.h)), ...(cap ? [t.cap ? num(Math.round(t.cap)) : '–', t.cap && t.h > t.cap ? 'Acima da capacidade' : 'Dentro da capacidade'] : [])]))
+    + (sem.length ? `<p>Ações sem início ou término, fora do cronograma: ${esc(sem.map(a => a.codigo).join(', '))}.</p>` : '');
+}
 function cronoDocHTML() {
   const C = cargaMes(), M = metas(), AC = acoes(), cs = cicloS();
   let h = capaHTML('Cronograma das ações e carga da TIC', cs, `Situação em ${dt(today())}`, null), k = 0; const h2 = t => `<h2>${++k}. ${esc(t)}</h2>`;
   h += h2('Método') + '<p>As ações do plano de metas são apresentadas mês a mês na vigência do plano. A carga de cada mês soma as horas das ações, distribuídas igualmente pelos dias entre o início e o término de cada uma, e é comparada com a capacidade efetiva mensal da TIC (horas do exercício com o fator de efetividade, divididas por 12).</p>';
   const anosM = [...new Set(C.M.map(m => m.slice(0, 4)))];
-  for (const y of anosM) {
-    const MS = C.M.filter(m => m.startsWith(y)), rows = [];
-    for (const m of M) { const A = AC.filter(a => a.meta === m.id && a.inicio && a.fim && a.inicio <= y + '-12-31' && a.fim >= y + '-01-01'); for (const a of A) rows.push([`${a.codigo || ''} ${cut(a.descricao || '', 70)}`.trim(), ...MS.map(ms => a.inicio <= fimMes(ms) && a.fim >= ms + '-01' ? '■' : '')]); }
-    h += h2(`Cronograma de ${y}`) + (rows.length ? `<p>Colunas: meses de ${y} (1 = janeiro).</p>` + tbl(['Ação', ...MS.map(ms => String(+ms.slice(5)))], rows).replace('<table', `<table data-w="${[34, ...MS.map(() => 5.5)].join(',')}"`) : '<p><i>Sem ações no exercício.</i></p>');
-  }
+  for (const y of anosM) h += h2(`Cronograma de ${y}`) + cronoAnoTab(y, 70);
   h += h2('Carga mensal da TIC') + tbl(['Mês', 'Horas das ações', 'Capacidade efetiva', 'Situação'], C.M.map(m => [mesCurto(m), num(Math.round(C.H[m])), C.cap[m] ? num(Math.round(C.cap[m])) : '–', C.cap[m] && C.H[m] > C.cap[m] ? 'Acima da capacidade' : '']));
   const sem = AC.filter(a => !a.inicio || !a.fim);
   if (sem.length) h += `<p>Ações sem início ou término, fora do cronograma: ${esc(sem.map(a => a.codigo).join(', '))}.</p>`;
