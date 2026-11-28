@@ -634,6 +634,7 @@ function reuDossieHTML(r) {
   h += h2('Objeto') + `<p>Esta reunião do ${esc(i.nome)} tem por objeto ${esc(obj)}.</p>` + (ch.length ? `<p>${bl.length ? `O verificador de conformidade aponta ${bl.length} ${bl.length > 1 ? 'pendências bloqueantes' : 'pendência bloqueante'} e ${al.length} ${al.length === 1 ? 'alerta' : 'alertas'} (seção final).` : `O verificador de conformidade não aponta pendência bloqueante${al.length ? `; há ${al.length} ${al.length === 1 ? 'alerta' : 'alertas'} para conhecimento` : ''}.`}</p>` : '');
   h += '<p><b>Pauta</b></p><ol>' + membrosL(r.pauta).map(x => `<li>${esc(x)}</li>`).join('') + '</ol>';
   h += h2('Situação do processo') + situacaoProc(r);
+  if (tp === 'acomp') h += h2('Painel de acompanhamento') + painelHTML(true);
   if (tp === 'g1') h += h2('Plano de Trabalho') + ptHTML().replace(/<h1>[\s\S]*?<\/h1>/, '').replace(/<h2>/g, '<h3>').replace(/<\/h2>/g, '</h3>');
   if (tp === 'ck2' || tp === 'g2') {
     const A = ativas(), kk = levKpi(), ant = all('ant');
@@ -782,11 +783,40 @@ function cronoSlides() {
   }
   return out;
 }
+// --- Painel de acompanhamento (tela, impressão, dossiê e apresentação)
+function spark(L, pol) {
+  if (L.length < 2) return '';
+  const v = L.map(x => x.v), mn = Math.min(...v), mx = Math.max(...v), w = 110, h = 26, sx = i => 3 + i * (w - 6) / (L.length - 1), sy = y => mx === mn ? h / 2 : h - 3 - (y - mn) * (h - 6) / (mx - mn);
+  const pts = v.map((y, i) => `${sx(i).toFixed(1)},${sy(y).toFixed(1)}`).join(' '), d = v[v.length - 1] - v[v.length - 2], bom = pol === 'menor' ? d <= 0 : d >= 0;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Série: ${esc(L.map(x => x.m.valor).join(', '))}"><polyline points="${pts}" fill="none" stroke="#1e5aa8" stroke-width="1.8"/><circle cx="${sx(v.length - 1).toFixed(1)}" cy="${sy(v[v.length - 1]).toFixed(1)}" r="3" fill="${bom ? '#1d6b2c' : '#a32020'}"/></svg>`;
+}
+function painelHTML(doc) {
+  const R = painelComite(), p = P(), mm = new Map(metas().map(m => [m.id, m])), tg = (c, t) => doc ? esc(t) : `<span class="tag ${c}">${esc(t)}</span>`;
+  const T0 = (h, rows) => doc ? tbl(h, rows.map(r => r.map(x => String(x).replace(/<[^>]+>/g, '')))) : `<div class="scroll"><table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const H = t => doc ? `<h3>${esc(t)}</h3>` : `<h2>${esc(t)}</h2>`, sec = (t, body) => doc ? H(t) + body : `<section class="card">${H(t)}${body}</section>`;
+  let h = doc ? '' : `<div class="kpis">${kpi(R.pct + '%', 'execução média das ações')}${kpi(R.k.conc + '/' + R.k.AC.length, 'ações concluídas')}${kpi(R.k.atr, 'ações atrasadas')}${kpi(R.criticas, 'no caminho crítico')}${kpi(R.risco.length + '/' + R.metas.length, 'metas em risco')}${R.k.pla ? kpi(brl(R.k.exe), 'executado de ' + brl(R.k.pla)) : ''}</div>`;
+  if (doc) h += `<p>Situação em ${esc(dt(today()))}${R.per ? `, período ${esc(R.per.label)}` : ''}: execução média de ${R.pct}% das ações; ${R.k.conc} de ${R.k.AC.length} ações concluídas; ${R.k.atr} ${R.k.atr === 1 ? 'atrasada' : 'atrasadas'}; ${R.criticas} no caminho crítico; ${R.risco.length} de ${R.metas.length} metas em risco${R.k.pla ? `; executados ${esc(brl(R.k.exe))} de ${esc(brl(R.k.pla))} planejados` : ''}.</p>`;
+  h += sec('Metas', R.metas.length ? T0(['Meta', 'Execução', 'Ações', 'Situação', 'Pontos de atenção'], R.metas.sort((a, b) => (b.c === 'er') - (a.c === 'er') || (b.c === 'wa') - (a.c === 'wa')).map(x => [`<b>${esc(x.m.codigo)}</b> ${esc(cut(x.m.descricao || '', 70))}`, doc ? x.pct + '%' : `<div class="bar" title="${x.pct}%"><i style="width:${x.pct}%"></i></div>${x.pct}%`, `${x.conc}/${x.n}`, x.sit ? tg(MSIT_C[Object.keys(MSIT).find(k => MSIT[k] === x.sit)] || '', x.sit) : 'sem medição', x.mot.map(m => tg(m[0], m[1])).join(doc ? '; ' : ' ') || '–'])) : '<p>Sem metas.</p>');
+  h += sec('Ações que pedem decisão', R.decisao.length ? (doc ? '' : '<p class="note">Atrasadas, suspensas ou no caminho crítico (um dia de atraso nelas atrasa a meta). As que pedem decisão vêm primeiro.</p>') + T0(['Ação', 'Meta', 'Responsável', 'Término previsto', 'Execução', 'Motivo'], R.decisao.map(x => [`<b>${esc(x.a.codigo)}</b> ${esc(cut(x.a.descricao || '', 60))}`, esc((mm.get(x.a.meta) || {}).codigo || ''), esc(x.a.resp || ''), esc(dt(x.a.fim)), x.pct + '%', x.mot.map(m => tg(m[0], m[1])).join(doc ? '; ' : ' ')])) : '<p>Nenhuma ação atrasada, suspensa ou no caminho crítico.</p>');
+  if (R.I.length) h += sec(`Indicadores de TI do ${petiNome()}`, T0(['Indicador', 'Última apuração', 'Meta do exercício', 'Situação', 'Tendência', ...(doc ? [] : ['Série'])], R.I.map(t => [`<b>${esc(t.x.codigo || '')}</b> ${esc(cut(t.x.nome || '', 60))}`, t.ultima ? `${esc(t.ultima.m.valor)} (${esc(t.ultima.p)})` : '–', esc(t.meta || '–'), t.ultima ? tg(t.c, t.sit) : 'sem apuração', t.tend ? tg(t.tend === 'piorando' ? 'er' : t.tend === 'melhorando' ? 'ok' : '', t.tend) : '–', ...(doc ? [] : [spark(t.serie, t.x.pol)])])));
+  h += sec(`Para deliberação do ${p.comiteSigla || p.comite}`, (R.revs.length ? `<p>${R.revs.length} ${R.revs.length > 1 ? 'propostas de revisão do plano aguardam' : 'proposta de revisão do plano aguarda'} deliberação:</p><ul>${R.revs.map(r => `<li>${esc(REVT[r.tipo] || '')}: ${esc(r.descricao || '')}</li>`).join('')}</ul>` : '<p>Nenhuma proposta de revisão do plano pendente.</p>') + (R.decisao.some(x => x.c === 'er') ? `<p>Ações atrasadas ou além do prazo da meta pedem uma decisão: reprogramar (por revisão do plano), reforçar a execução ou aceitar o novo prazo.</p>` : ''));
+  return h;
+}
+function painelSlides() {
+  const R = painelComite(), p = P(), mm = new Map(metas().map(m => [m.id, m])), sub = `Situação em ${dt(today())}${R.per ? ` · período ${R.per.label}` : ''}`, out = [];
+  out.push([...slBase('Situação da execução', sub), ...kpisP(Y0, [{v: R.pct + '%', l: 'execução média das ações'}, {v: `${R.k.conc}/${R.k.AC.length}`, l: 'ações concluídas'}, {v: String(R.k.atr), l: 'ações atrasadas'}, {v: `${R.risco.length}/${R.metas.length}`, l: 'metas em risco'}]), ...barsP(0.6, Y0 + 1.7, 12.1, R.metas.slice(0, 9).map(x => ({l: cut(`${x.m.codigo} ${x.m.descricao || ''}`, 40), v: x.pct, cor: x.c === 'er' ? 'C0392B' : x.c === 'wa' ? 'C58B00' : AZ2})), v => v + '%')]);
+  if (R.risco.length) out.push([...slBase('Metas em risco', `${R.risco.length} de ${R.metas.length} metas`), ...tblP(0.6, Y0, 12.1, ['Meta', 'Execução', 'Pontos de atenção'], R.risco.map(x => [cut(`${x.m.codigo} ${x.m.descricao || ''}`, 60), x.pct + '%', x.mot.map(m => m[1]).join('; ')]), [4, 1.1, 5])]);
+  if (R.decisao.length) out.push([...slBase('Ações que pedem decisão', 'Atrasadas, suspensas ou no caminho crítico'), ...tblP(0.6, Y0, 12.1, ['Ação', 'Responsável', 'Término', 'Exec.', 'Motivo'], R.decisao.map(x => [cut(`${x.a.codigo} ${x.a.descricao || ''}`, 50), x.a.resp || '', dt(x.a.fim), x.pct + '%', x.mot.map(m => m[1]).join('; ')]), [4, 1.6, 1.3, 0.8, 3.4])]);
+  if (R.I.length) out.push([...slBase('Indicadores de TI', petiNome()), ...tblP(0.6, Y0, 12.1, ['Indicador', 'Última apuração', 'Meta', 'Situação', 'Tendência'], R.I.map(t => [cut(`${t.x.codigo || ''} ${t.x.nome || ''}`, 55), t.ultima ? `${t.ultima.m.valor} (${t.ultima.p})` : '–', t.meta || '–', t.sit, t.tend || '–']), [4.4, 2, 1.4, 2, 1.4])]);
+  out.push([...slBase(`Para deliberação do ${p.comiteSigla || p.comite}`), bulletsP(0.6, Y0, 12.1, [...(R.revs.length ? R.revs.slice(0, 8).map(r => `Revisão do plano (${(REVT[r.tipo] || '').toLowerCase()}): ${cut(r.descricao || '', 110)}`) : ['Nenhuma proposta de revisão do plano pendente']), ...(R.decisao.some(x => x.c === 'er') ? [`Decidir sobre ${R.decisao.filter(x => x.c === 'er').length} ações atrasadas ou além do prazo: reprogramar, reforçar a execução ou aceitar o novo prazo`] : [])], 18)]);
+  return out;
+}
 function apresSlides(kind, reu) {
   const p = P(), c = cfg(), cs = cicloS(), k = levKpi(), A = ativas(), ant = all('ant'), L = ranking().L, at = L.filter(x => x.p.dec === 'atender'), M = metas(), AC = acoes(), I = inds(), B = planBud(), ys = anos(), kc = capCalc(), K = capAtivas(), R = all('risco').sort((a, b) => nivel(b) - nivel(a)), w = prior(), pt = S.d.pt || {};
   const ocas = reu ? `${reu.inst === 'tecnica' ? (p.tecnicaSigla || p.tecnica) : (p.comiteSigla || p.comite)}${reu.data ? ' · ' + dt(reu.data) : ''}` : `${p.comiteSigla || p.comite}`;
   const S2 = [];
-  S2.push([{k: 'box', x: 0, y: 0, w: 13.333, h: 7.5, fill: AZ}, {k: 'box', x: 0, y: 5.9, w: 13.333, h: 0.08, fill: '4F7AD1'}, {k: 'box', x: 0.8, y: 0.9, w: 11.7, h: 0.5, paras: [T(String(c.orgao || '').toUpperCase(), {sz: 16, b: 1, c: 'C9D6EE'})]}, {k: 'box', x: 0.8, y: 2.1, w: 11.7, h: 1.3, anchor: 'b', paras: [T(kind === 'diag' ? `Diagnóstico do ${cs}` : cs, {sz: 46, b: 1, c: 'FFFFFF'})]}, {k: 'box', x: 0.8, y: 3.45, w: 11.7, h: 0.9, paras: [T(p.nome, {sz: 20, c: 'E5ECF8'})]}, {k: 'box', x: 0.8, y: 4.6, w: 11.7, h: 0.5, paras: [T(`Apresentação executiva · ${ocas}`, {sz: 16, c: 'C9D6EE'})]}, {k: 'box', x: 0.8, y: 6.2, w: 11.7, h: 0.5, paras: [T(p.unidadeEmissora || '', {sz: 13, c: 'C9D6EE'})]}]);
+  S2.push([{k: 'box', x: 0, y: 0, w: 13.333, h: 7.5, fill: AZ}, {k: 'box', x: 0, y: 5.9, w: 13.333, h: 0.08, fill: '4F7AD1'}, {k: 'box', x: 0.8, y: 0.9, w: 11.7, h: 0.5, paras: [T(String(c.orgao || '').toUpperCase(), {sz: 16, b: 1, c: 'C9D6EE'})]}, {k: 'box', x: 0.8, y: 2.1, w: 11.7, h: 1.3, anchor: 'b', paras: [T(kind === 'diag' ? `Diagnóstico do ${cs}` : kind === 'acomp' ? `Execução do ${cs}` : cs, {sz: 46, b: 1, c: 'FFFFFF'})]}, {k: 'box', x: 0.8, y: 3.45, w: 11.7, h: 0.9, paras: [T(p.nome, {sz: 20, c: 'E5ECF8'})]}, {k: 'box', x: 0.8, y: 4.6, w: 11.7, h: 0.5, paras: [T(`${kind === 'acomp' ? 'Painel de acompanhamento' : 'Apresentação executiva'} · ${ocas}`, {sz: 16, c: 'C9D6EE'})]}, {k: 'box', x: 0.8, y: 6.2, w: 11.7, h: 0.5, paras: [T(p.unidadeEmissora || '', {sz: 13, c: 'C9D6EE'})]}]);
+  if (kind === 'acomp') return [...S2, ...painelSlides()];
   const fl = [['Equipe de Elaboração', 'elabora a proposta'], ...(p.tecnica ? [[p.tecnicaSigla || p.tecnica, 'manifestação técnica']] : []), [p.comiteSigla || p.comite, 'aprecia e delibera'], [p.autoridade, 'aprova e publica']];
   S2.push([...slBase(`Como o ${p.sigla} foi elaborado`, `Guia de PDTIC do SISP${S.d.peti && S.d.peti.nome ? ` · alinhado ao ${petiNome()}` : ''}`), ...flowP(Y0 + 0.1, fl), bulletsP(0.6, Y0 + 1.6, 12.1, [...(c.inicio && c.fim ? [`Vigência: ${dt(c.inicio)} a ${dt(c.fim)}${ys.length ? ` (exercícios de ${eList(ys)})` : ''}.`] : []), ...(pt.atoEquipe ? [`Equipe de Elaboração designada pela ${String(pt.atoEquipe).replace(/\s*\([^)]*\)\s*$/, '')}.`] : []), ...(k.alvo ? [`${k.alvo} unidades consultadas; ${k.resp} responderam (${k.part}% de participação, meta de ${k.meta}%).`] : []), ...(pt.marco0 && pt.prazoGlobal ? [`Prazo de ${pt.prazoGlobal} dias corridos contados de ${dt(pt.marco0)}.`] : [])], 16)]);
   const tp = Object.entries(TIPOS).map(([t, l]) => ({l, v: A.filter(n => n.tipo === t).length})).filter(x => x.v), atd = ant.filter(x => ['atendido', 'parcial'].includes(antGrp(x))).length;
@@ -848,7 +878,7 @@ function pptxBlob(slides, titulo) {
   ];
   return zipStore(files, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }
-const apresTit = kind => `Apresentação executiva · ${kind === 'diag' ? 'Diagnóstico do ' : ''}${cicloS()}`;
+const apresTit = kind => kind === 'acomp' ? `Painel de acompanhamento · ${cicloS()}` : `Apresentação executiva · ${kind === 'diag' ? 'Diagnóstico do ' : ''}${cicloS()}`;
 
 // --- Mapa de cobertura do Diagnóstico (documento próprio e seção do dossiê do checkpoint e do G2)
 function cobSecHTML(completo) {

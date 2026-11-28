@@ -602,6 +602,7 @@ PACT.depAjustar = b => { const M = depMapa(), mud = depAjuste(), alvo = b.datase
 PACT.execPrev = () => { S.execPrev = !S.execPrev; render(); };
 PACT.execZip = async () => { await save(`${fnm('execucao ' + cicloS() + ' ' + today())}.zip`, pacoteExecucao()); if (!ro()) await updD('transp', {exUltimo: today()}); };
 PACT.execCsv = () => save(`${fnm('dados execucao ' + cicloS() + ' ' + today())}.zip`, zipStore(execAberta().map(d => ({name: `${d.id}.csv`, data: csvDe(d)})), 'application/zip'));
+PACT.painelPrint = () => imprimir(`<h1>Painel de acompanhamento · ${esc(cicloS())}</h1><p>${esc(cfg().orgao || '')} · situação em ${esc(dt(today()))}</p>` + painelHTML(true), `Painel de acompanhamento ${cicloS()}`);
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

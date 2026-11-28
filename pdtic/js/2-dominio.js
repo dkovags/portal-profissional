@@ -502,7 +502,7 @@ const indSem = x => anos().filter(y => !String(x['m_' + y] || '').trim());
 function indSit(x, md) {
   const y = String(md.periodo || md.data || '').match(/\d{4}/), mt = y ? indNum(x['m_' + y[0]]) : null, v = indNum(md.valor);
   if (v === null || mt === null) return ['', 'sem meta para comparar'];
-  const ok = x.pol === 'menor' ? v <= mt : v >= mt; return [ok ? 'ok' : 'er', ok ? 'meta atingida' : 'abaixo da meta'];
+  const ok = x.pol === 'menor' ? v <= mt : v >= mt; return [ok ? 'ok' : 'er', ok ? 'meta atingida' : x.pol === 'menor' ? 'acima do limite da meta' : 'abaixo da meta'];
 }
 function indChecks() {
   const I = inds(); if (!I.length && !objTI().length) return [];
@@ -1066,3 +1066,32 @@ function caminhos(AC = acoes(), F = folgas(AC)) {
   }).filter(Boolean);
 }
 const folgaTxt = f => f < 0 ? `${-f} ${f === -1 ? 'dia' : 'dias'} além do prazo` : f === 0 ? 'sem folga' : `folga de ${f} ${f === 1 ? 'dia' : 'dias'}`;
+
+// ===== Painel de acompanhamento para o Comitê (4.4) =====
+// Reúne o que o Comitê precisa decidir numa reunião de acompanhamento: metas em risco (medição, atraso, prazo),
+// ações que pedem decisão (atrasadas, no caminho crítico, suspensas), tendência dos indicadores de TI e revisões
+// do plano propostas. Severidade: 'er' pede decisão; 'wa' pede atenção.
+const MSIT_RUIM = {critico: 'er', nao_atingida: 'er', atencao: 'wa'};
+function indTendencia(x) {
+  const S2 = indMeds(x.id).map(m => ({p: m.periodo, v: indNum(m.valor), m})).filter(m => m.v !== null);
+  const u = S2[S2.length - 1], a = S2[S2.length - 2], ano = u ? String(u.p || '').slice(0, 4) : String(new Date().getFullYear()), meta = x['m_' + ano] || '';
+  let tend = ''; if (u && a) { const d = u.v - a.v, bom = x.pol === 'menor' ? d < 0 : d > 0; tend = Math.abs(d) < 1e-9 ? 'estável' : bom ? 'melhorando' : 'piorando'; }
+  const [c, sit] = u ? indSit(x, u.m) : ['', 'sem apuração'];
+  return {x, serie: S2.slice(-8), ultima: u, meta, tend, c: u ? (c === 'er' && tend === 'piorando' ? 'er' : c === 'er' ? 'wa' : c) : '', sit};
+}
+function painelComite() {
+  const AC = acoes(), FG = folgas(AC), Cm = new Map(caminhos(AC, FG).map(x => [x.m.id, x])), k = acompKpi();
+  const ativa = a => !['concluida', 'cancelada'].includes(exOf(a.id).status);
+  const motivos = a => { const L = [], st = sitAcao(a)[1], f = FG.get(a.id); if (/trasad/.test(st)) L.push(['er', st]); if (exOf(a.id).status === 'suspensa') L.push(['wa', 'Suspensa']); if (f && f.folga <= 0) L.push([f.folga < 0 ? 'er' : 'wa', f.folga < 0 ? `Caminho crítico: ${folgaTxt(f.folga)}` : 'Caminho crítico']); return L; };
+  const decisao = AC.filter(ativa).map(a => ({a, mot: motivos(a), pct: exPct(a)})).filter(x => x.mot.length).map(x => ({...x, c: x.mot.some(m => m[0] === 'er') ? 'er' : 'wa'})).sort((x, y) => (x.c === y.c ? 0 : x.c === 'er' ? -1 : 1) || String(x.a.fim || '').localeCompare(String(y.a.fim || '')));
+  const metasRisco = metas().map(m => {
+    const u = medicoes(m.id)[0], A = AC.filter(a => a.meta === m.id && exOf(a.id).status !== 'cancelada'), cm = Cm.get(m.id), mot = [];
+    if (u && MSIT_RUIM[u.sit]) mot.push([MSIT_RUIM[u.sit], `Medição de ${dt(u.data)}: ${MSIT[u.sit]}${u.valor ? ` (${u.valor})` : ''}`]);
+    if (cm && cm.folga < 0 && m.prazo) mot.push(['er', `Termina ${folgaTxt(cm.folga)} (${dt(m.prazo)})`]);
+    const atr = A.filter(a => ativa(a) && /trasad/.test(sitAcao(a)[1])).length; if (atr) mot.push(['wa', `${atr} ${atr > 1 ? 'ações atrasadas' : 'ação atrasada'}`]);
+    return {m, mot, pct: A.length ? Math.round(A.reduce((s, a) => s + exPct(a), 0) / A.length) : 0, n: A.length, conc: A.filter(a => exOf(a.id).status === 'concluida').length, sit: u ? MSIT[u.sit] : '', c: mot.some(x => x[0] === 'er') ? 'er' : mot.length ? 'wa' : ''};
+  });
+  const I = inds().map(indTendencia);
+  return {k, pct: k.AC.length ? Math.round(k.AC.reduce((s, a) => s + exPct(a), 0) / k.AC.length) : 0, criticas: AC.filter(a => ativa(a) && FG.has(a.id) && FG.get(a.id).folga <= 0).length,
+    decisao, metas: metasRisco, risco: metasRisco.filter(x => x.c), I, revs: all('revisao').filter(r => r.status === 'proposta'), per: perAtual()};
+}
