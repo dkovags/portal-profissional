@@ -33,7 +33,7 @@ Regras de negócio no servidor (`src/Pdtic/Negocio`):
 - **Papéis** (`Acesso`): admin, editor, leitura, auditor e demandante (só a própria unidade).
 - **Linhas de base** (`LinhaDeBase`): o que um gate aprovado congelou não muda até a reabertura (G1: equipe,
   referências, objetivos do órgão, princípios, cronograma, plano de trabalho, metodologia; G2: necessidades;
-  G3: priorização, metas, ações, planos, riscos, indicadores, objetivos de TI, minuta).
+  G3: priorização com avaliadores e notas, metas, ações, planos, riscos, indicadores, objetivos de TI, minuta).
 - **Gates** (`Gates`): a linha de base é gravada uma vez e não muda; o resumo SHA-256 precisa conferir com o
   retrato; a aprovação exige a linha de base correspondente; a reabertura exige motivo; a publicação exige o G3.
 - **Verificador** (`Verificador`, `Ciclo`, `Semelhanca`): os bloqueios do verificador de conformidade de cada
@@ -62,7 +62,8 @@ js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à 
 js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, persistência
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas
 js/2-dominio.js       2 DOMÍNIO: regras do ciclo do PDTIC (avaliação do plano anterior, levantamento e
-                      cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização, capacidade, metas, orçamento, indicadores,
+                      cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização (notas de vários
+                      avaliadores, cenários de capacidade), capacidade, metas, orçamento, indicadores,
                       capacitação, cronograma, reuniões, verificador de conformidade)
 js/3-modelo-pptx.js   3 DOCUMENTOS: modelo mínimo de PowerPoint
 js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML e impressão; leitura de PDF, DOCX e

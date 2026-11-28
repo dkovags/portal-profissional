@@ -196,7 +196,7 @@ const ix = (L, k) => Math.max(0, L.findIndex(x => x[0] === k));
 function score(n) { return scoreBase(n) + ajOf(n.id); }
 function scoreBase(n) {
   const w = prior(), W = [+w.wg || 0, +w.wa || 0, +w.wc || 0, +w.we || 0], T = W.reduce((a, b) => a + b, 0) || 1, ci = ix(CUSTO, n.custo), ei = ix(ESF, n.esforco);
-  const x = [gutOf(n) / 125, Math.min((n.alin || []).length, 3) / 3, ci ? 1 - (ci - 1) / 3 : 0.5, ei ? 1 - (ei - 1) / 3 : 0.5];
+  const x = [gutFinal(n) / 125, Math.min((n.alin || []).length, 3) / 3, ci ? 1 - (ci - 1) / 3 : 0.5, ei ? 1 - (ei - 1) / 3 : 0.5];
   return Math.round(100 * x.reduce((a, v, i) => a + v * W[i], 0) / T);
 }
 function ranking() {
@@ -670,5 +670,56 @@ function cobLacunas() {
 function cobKpi() {
   const U = cobUnid().filter(x => !x.fora), O = cobObj();
   return {un: U.length, resp: U.filter(x => COB_OK.includes(x.st[2])).length, comN: U.filter(x => x.n).length, obj: O.length, objN: O.filter(x => x.n).length, org: orgPend().length};
+}
+
+// ===== Notas de vários avaliadores (3.1 e 3.2) =====
+// Cada avaliador dá G, U e T (1 a 5) a cada necessidade; a nota consolidada de cada critério é a mediana (ou a
+// média) das notas dadas, e o GUT final entra na pontuação no lugar do GUT preliminar do inventário. Há
+// divergência quando, num critério, a maior e a menor nota se afastam pelo limite configurado (padrão: 2).
+Object.assign(DEF, {avl: {nome: '', funcao: ''}});
+Object.assign(FIRST, {avl: 'nome'});
+const F_AVL = [['nome', 'Avaliador', 'txt'], ['funcao', 'Função ou unidade', 'txt']];
+const avls = () => all('avl').sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+const avKey = (av, nec) => av + '--' + nec;
+const avMetodo = () => (S.d.prior || {}).avMetodo === 'media' ? 'media' : 'mediana';
+const avDiv = () => { const v = +(S.d.prior || {}).avDiv; return v > 0 ? v : 2; };
+const avUsar = () => (S.d.prior || {}).avUsar !== false;
+const notaOk = v => { const x = +v; return x >= 1 && x <= 5 ? x : 0; };
+const notasDe = id => { const A = new Set(all('avl').map(a => a.id)); return all('aval').filter(x => x.nec === id && A.has(x.av) && ['g', 'u', 't'].some(k => notaOk(x[k]))); };
+function consolida(v) {
+  const L = v.filter(Boolean).sort((a, b) => a - b); if (!L.length) return null;
+  if (avMetodo() === 'media') return Math.round(10 * L.reduce((s2, x) => s2 + x, 0) / L.length) / 10;
+  const m = L.length >> 1; return L.length % 2 ? L[m] : (L[m - 1] + L[m]) / 2;
+}
+function gutAval(n) {
+  const N = notasDe(n.id); if (!N.length) return null;
+  const r = {n: N.length, div: []};
+  for (const k of ['g', 'u', 't']) { const v = N.map(x => notaOk(x[k])).filter(Boolean); r[k] = consolida(v); r['d' + k] = v.length ? Math.max(...v) - Math.min(...v) : 0; if (v.length > 1 && r['d' + k] >= avDiv()) r.div.push(k); }
+  r.gut = r.g && r.u && r.t ? Math.round(10 * r.g * r.u * r.t) / 10 : 0;
+  return r;
+}
+const gutFinal = n => { if (avUsar() && S.c.aval.size) { const a = gutAval(n); if (a && a.gut) return a.gut; } return gutOf(n); };
+const gutFonte = n => avUsar() && S.c.aval.size && (gutAval(n) || {}).gut ? 'avaliadores' : 'preliminar';
+const avDivergencias = () => ativas().map(n => ({n, a: gutAval(n)})).filter(x => x.a && x.a.div.length);
+function avProgresso() {
+  const A = ativas();
+  return avls().map(v => { const N = new Set(all('aval').filter(x => x.av === v.id && ['g', 'u', 't'].every(k => notaOk(x[k]))).map(x => x.nec)); return {v, feitas: A.filter(n => N.has(n.id)).length, total: A.length}; });
+}
+
+// ===== Cenários de capacidade (3.2) =====
+// A mesma ordem da pontuação, cortada por capacidades diferentes de horas e de orçamento (percentuais da
+// capacidade efetiva de 2.5): mostra o que cabe em cada cenário e que decisões de atender ficariam em risco.
+const CEN_PAD = [['Conservador', 80, 80], ['Base', 100, 100], ['Otimista', 120, 120]];
+const cenarios = () => { const c = S.d.cap || {}, v = (k, p) => c[k] !== undefined && c[k] !== '' && !isNaN(+c[k]) ? +c[k] : p; return CEN_PAD.map((d, i) => ({i, nome: String(c['cen' + i + 'n'] || '').trim() || d[0], h: v('cen' + i + 'h', d[1]), r: v('cen' + i + 'r', d[2])})); };
+function cenCalc(c) {
+  const {L, k} = ranking(), H = k.hEf ? k.hEf * c.h / 100 : 0, R = k.tot.r ? k.tot.r * c.r / 100 : 0;
+  let h = 0, r = 0; const cabe = new Set();
+  for (const x of L) { h += x.h; r += x.r; if (x.p.obrig || ((!H || h <= H) && (!R || r <= R))) cabe.add(x.n.id); }
+  const C = L.filter(x => cabe.has(x.n.id));
+  return {...c, H, R, L, cabe, n: C.length, hrs: C.reduce((s2, x) => s2 + x.h, 0), custo: C.reduce((s2, x) => s2 + x.r, 0), risco: L.filter(x => x.p.dec === 'atender' && !cabe.has(x.n.id))};
+}
+function cenTodos() {
+  const R = cenarios().map(cenCalc), B = R[1];
+  return R.map(x => ({...x, entram: x.L.filter(y => x.cabe.has(y.n.id) && !B.cabe.has(y.n.id)), saem: x.L.filter(y => !x.cabe.has(y.n.id) && B.cabe.has(y.n.id))}));
 }
 

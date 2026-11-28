@@ -500,6 +500,24 @@ PACT.apresPdf = b => { const kind = b.dataset.k || 'plano', f = document.createE
 PACT.apresVer = b => { S.apresVer = S.apresVer === b.dataset.k ? null : b.dataset.k; render(); };
 PACT.cobPrint = () => imprimir(inst(cobDocHTML()), 'Mapa de cobertura do Diagnóstico');
 PACT.cobDocx = () => save(`${fnm('mapa de cobertura do diagnostico ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(cobDocHTML()), docCab('Mapa de cobertura do Diagnóstico'), false));
+PACT.avlEquipe = async () => { const tem = new Set(avls().map(v => norm(v.nome))); let n = 0; for (const e of equipeOrd()) if (String(e.nome || '').trim() && !tem.has(norm(e.nome))) { await put('avl', nid(), {nome: e.nome, funcao: funcaoEq(e) || PAPEL[e.papel] || ''}); n++; } toast(n ? `${n} ${n > 1 ? 'integrantes incluídos' : 'integrante incluído'} como avaliadores` : 'A equipe já está entre os avaliadores'); };
+PCH.avSel = el => { S.f.av = el.value; render(); };
+const avAtual = () => S.f.av && S.c.avl.has(S.f.av) ? S.f.av : (avls()[0] || {}).id;
+PCH.avNota = el => { const av = avAtual(), n = el.dataset.n; if (!av || !n) return; return upd('aval', avKey(av, n), {av, nec: n, [el.dataset.k]: el.value ? +el.value : ''}); };
+PCH.avObs = el => { const av = avAtual(), n = el.dataset.n; if (!av || !n) return; return upd('aval', avKey(av, n), {av, nec: n, obs: el.value}); };
+const avFormBlob = v => htmlDocx(inst(avFormHTML(v)), docCab('Formulário de avaliação das necessidades'), false);
+PACT.avForm = b => { const v = S.c.avl.get(b.dataset.av); if (!v) return; return save(`${fnm('formulario de avaliacao ' + (v.nome || v.id))}.docx`, avFormBlob({...v, id: b.dataset.av})); };
+PACT.avFormTodos = async () => { const V = avls(); if (!V.length) return; const files = []; for (const v of V) files.push({name: `${fnm('formulario de avaliacao ' + (v.nome || v.id))}.docx`, data: new Uint8Array(await avFormBlob(v).arrayBuffer())}); return save(`${fnm('formularios de avaliacao ' + (cfg().ciclo || ''))}.zip`, zipStore(files, 'application/zip')); };
+PCH.avArq = async el => { const f = el.files && el.files[0]; el.value = ''; if (!f) return; try {
+  const xml = await unzipTxt(await f.arrayBuffer(), 'word/document.xml'); if (!xml) { toast('O arquivo não parece um DOCX'); return; }
+  const r = avLer(docxTabelas(xml), docxTexto(xml)), av = r.av && S.c.avl.has(r.av) ? r.av : avAtual(), v = S.c.avl.get(av);
+  if (!v) { toast('Cadastre o avaliador antes de importar'); return; }
+  if (!r.itens.length) { toast('Nenhuma nota reconhecida no formulário'); return; }
+  for (const o of r.itens) await upd('aval', avKey(av, o.nec), {av, nec: o.nec, g: o.g, u: o.u, t: o.t, obs: o.obs});
+  S.f.av = av; toast(`${r.itens.length} ${r.itens.length > 1 ? 'necessidades avaliadas' : 'necessidade avaliada'} por ${v.nome || 'avaliador'} importadas${r.av && r.av !== av ? ' (código do formulário não encontrado: usado o avaliador escolhido)' : ''}`); render();
+} catch (e) { fail(e); } };
+PACT.avRelDocx = () => save(`${fnm('consolidacao das notas dos avaliadores ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(avRelHTML()), docCab('Consolidação das notas dos avaliadores'), false));
+PACT.avRelPrint = () => imprimir(inst(avRelHTML()), 'Consolidação das notas dos avaliadores');
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

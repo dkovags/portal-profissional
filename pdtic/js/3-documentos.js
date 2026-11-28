@@ -347,7 +347,7 @@ const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = 
 function zipStore(files, type) {
   const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
   for (const f of files) {
-    const nm = enc.encode(f.name), d = enc.encode(f.data), crc = crc32(d);
+    const nm = enc.encode(f.name), d = f.data instanceof Uint8Array ? f.data : enc.encode(f.data), crc = crc32(d);
     const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
     parts.push(new Uint8Array(h.buffer), nm, d);
     const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
@@ -640,6 +640,8 @@ function reuDossieHTML(r) {
     h += h2('Inventário consolidado de necessidades') + (A.length ? `<p>${A.length} necessidades ativas.</p>` + tbl(['Tipo', 'Necessidades'], Object.entries(TIPOS).map(([t, l]) => [l, A.filter(n => n.tipo === t).length]).filter(x => x[1])) + tbl(['Código', 'Necessidade', 'Unidade', 'Tipo', 'GUT'], A.map(n => [n.codigo, n.titulo || '', n.unidade || '', TIPOS[n.tipo] || '', (+n.g || 0) * (+n.u || 0) * (+n.t || 0) || ''])) : '<p><i>Inventário ainda vazio.</i></p>');
     h += h2('Cobertura do Diagnóstico') + cobSecHTML(false);
     const L = ranking().L; if (L.length) h += h2('Proposta de priorização') + tbl(['Ordem', 'Código', 'Item', 'Pontuação', 'Sugestão'], L.slice(0, 40).map((x, j) => [j + 1, x.n.codigo || '', x.n.titulo || '', Math.round(x.s * 10) / 10, x.sug === 'atender' ? 'Atender' : 'Adiar'])) + (L.length > 40 ? `<p>e mais ${L.length - 40} itens.</p>` : '');
+    if (avls().length && S.c.aval.size) { const D = avDivergencias(); h += h2('Notas dos avaliadores') + `<p>${avls().length} avaliadores; GUT consolidado pela ${avMetodo() === 'media' ? 'média' : 'mediana'} das notas.${D.length ? ` ${D.length} ${D.length > 1 ? 'necessidades têm' : 'necessidade tem'} divergência de ${avDiv()} pontos ou mais entre avaliadores, para discussão:` : ' Não há divergências relevantes entre avaliadores.'}</p>` + (D.length ? tbl(['Código', 'Necessidade', 'Critérios divergentes'], D.map(x => [x.n.codigo, x.n.titulo || '', x.a.div.map(k => ({g: 'Gravidade', u: 'Urgência', t: 'Tendência'})[k] + ` (${x.a['d' + k]})`).join(', ')])) : ''); }
+    if (L.length) h += h2('Cenários de capacidade') + cenTab();
   }
   if (tp === 'tec' || tp === 'g3') {
     const at = atender(), M = metas(), AC = acoes(), B = planBud(), t = S.d.tec || {};
@@ -829,5 +831,44 @@ function cobSecHTML(completo) {
 function cobDocHTML() {
   const cs = cicloS();
   return capaHTML('Mapa de cobertura do Diagnóstico', cs, `Situação em ${dt(today())}`, null) + `<h2>1. Cobertura</h2>` + cobSecHTML(true).replace(/<p><b>([^<]+)<\/b><\/p>/g, '<h3>$1</h3>');
+}
+
+// --- Notas dos avaliadores: formulário, leitura do formulário preenchido e relatório de consolidação
+const AV_ESC = () => [1, 2, 3, 4, 5].map(i => [String(i), GR[i], UR[i], TE[i]]);
+function avFormHTML(v) {
+  const c = cfg(), A = ativas(), cs = cicloS(), nota = (n, k) => { const x = S.c.aval.get(avKey(v.id, n.id)) || {}; return notaOk(x[k]) || ''; };
+  let h = `<p class="c"><b>${esc(String(c.orgao || '').toUpperCase())}</b></p><h1>Formulário de avaliação das necessidades</h1><p class="c">${esc(cs)}</p>`;
+  h += `<p><b>Avaliador:</b> ${esc(v.nome || '')}${v.funcao ? ` (${esc(v.funcao)})` : ''}</p><p><b>Código do avaliador:</b> ${esc(v.id)}</p>`;
+  h += `<h2>Como preencher</h2><p>Para cada necessidade, dê uma nota de 1 a 5 em Gravidade (G), Urgência (U) e Tendência (T), conforme a escala abaixo, e use a observação para justificar notas extremas ou registrar dúvidas. Preencha só as colunas G, U, T e Observação; não altere os códigos nem apague linhas. Devolva este arquivo em DOCX.</p>`;
+  h += tbl(['Nota', 'Gravidade: o que acontece se não for atendida', 'Urgência: até quando precisa', 'Tendência: se nada for feito'], AV_ESC()).replace('<table', '<table data-w="8,34,29,29"');
+  h += `<h2>Necessidades</h2>` + tbl(['Código', 'Necessidade', 'Unidade', 'G', 'U', 'T', 'Observação'], A.map(n => [n.codigo || '', [n.titulo, cut(n.descricao || n.problema || '', 280)].filter(Boolean).join('\n'), n.unidade || '', nota(n, 'g'), nota(n, 'u'), nota(n, 't'), (S.c.aval.get(avKey(v.id, n.id)) || {}).obs || ''])).replace('<table', '<table data-w="10,42,14,6,6,6,16"');
+  return h;
+}
+// lê as notas do formulário preenchido: tabela com Código, G, U e T (e Observação); avaliador pelo código no texto
+function avLer(T, texto) {
+  const m = String(texto || '').match(/C[óo]digo do avaliador:\s*([A-Za-z0-9_.:-]+)/i), cod = new Map(ativas().map(n => [norm(n.codigo), n]));
+  const nota = v => { const x = String(v || '').match(/[1-5]/); return x ? +x[0] : ''; }, itens = [];
+  for (const rows of T) {
+    if (rows.length < 2) continue; const H = rows[0].map(norm), ix = (...a) => H.findIndex(h => a.includes(h));
+    const ic = ix('codigo', 'cod'), ig = ix('g', 'gravidade'), iu = ix('u', 'urgencia'), it = ix('t', 'tendencia'), io = ix('observacao', 'observacoes', 'obs');
+    if (ic < 0 || ig < 0 || iu < 0 || it < 0) continue;
+    for (const r of rows.slice(1)) { const n = cod.get(norm(r[ic])); if (!n) continue; const o = {nec: n.id, g: nota(r[ig]), u: nota(r[iu]), t: nota(r[it]), obs: io >= 0 ? String(r[io] || '').trim() : ''}; if (o.g || o.u || o.t || o.obs) itens.push(o); }
+  }
+  return {av: m ? m[1] : '', itens};
+}
+function cenTab() {
+  return tbl(['Cenário', 'Horas', 'Orçamento', 'Cabem', 'Esforço', 'Custo', 'Decisões de atender em risco'], cenTodos().map(c => [c.nome, c.h + '%', c.r + '%', c.n, num(Math.round(c.hrs)) + ' h', brl(c.custo), c.risco.length ? c.risco.map(y => y.n.codigo).join(', ') : 'nenhuma']));
+}
+function avRelHTML() {
+  const cs = cicloS(), A = ativas(), D = avDivergencias(), fmt = v => v == null ? '' : String(v).replace('.', ',');
+  let h = capaHTML('Consolidação das notas dos avaliadores', cs, `Situação em ${dt(today())}`, null), k = 0; const h2 = t => `<h2>${++k}. ${esc(t)}</h2>`;
+  h += h2('Método') + `<p>Cada avaliador deu notas de 1 a 5 em Gravidade, Urgência e Tendência a cada necessidade ativa do inventário. A nota consolidada de cada critério é a ${avMetodo() === 'media' ? 'média' : 'mediana'} das notas dadas, e o GUT consolidado é o produto das três. Há divergência quando, num critério, a maior e a menor nota diferem em ${avDiv()} pontos ou mais.${avUsar() ? ' O GUT consolidado substitui o GUT preliminar do inventário na pontuação da priorização.' : ' O uso das notas na pontuação está desligado; a priorização usa o GUT preliminar.'}</p>`;
+  h += h2('Avaliadores') + tbl(['Avaliador', 'Função ou unidade', 'Necessidades avaliadas'], avProgresso().map(x => [x.v.nome || '', x.v.funcao || '', `${x.feitas} de ${x.total}`]));
+  h += h2('Consolidação') + tbl(['Código', 'Necessidade', 'GUT preliminar', 'Notas', 'G', 'U', 'T', 'GUT consolidado'], A.map(n => { const a = gutAval(n) || {}; return [n.codigo || '', n.titulo || '', gutOf(n) || '', a.n || 0, fmt(a.g), fmt(a.u), fmt(a.t), fmt(a.gut)]; })).replace('<table', '<table data-w="9,37,12,8,6,6,6,14"');
+  h += h2('Divergências para discussão') + (D.length ? tbl(['Código', 'Necessidade', 'Critério', 'Notas'], D.flatMap(x => x.a.div.map(kk => [x.n.codigo, x.n.titulo || '', ({g: 'Gravidade', u: 'Urgência', t: 'Tendência'})[kk], notasDe(x.n.id).map(y => `${(S.c.avl.get(y.av) || {}).nome || '?'}: ${notaOk(y[kk]) || '–'}`).join('; ')]))) : '<p>Não há divergências relevantes.</p>');
+  const obs = A.flatMap(n => notasDe(n.id).filter(y => String(y.obs || '').trim()).map(y => [n.codigo, (S.c.avl.get(y.av) || {}).nome || '', y.obs]));
+  if (obs.length) h += h2('Observações dos avaliadores') + tbl(['Código', 'Avaliador', 'Observação'], obs);
+  if (ranking().L.length) h += h2('Cenários de capacidade') + cenTab();
+  return h;
 }
 
