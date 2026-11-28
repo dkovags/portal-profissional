@@ -10,7 +10,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Raleway,"Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Raleway,Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--pri)}
 :focus-visible{outline:3px solid var(--fo);outline-offset:2px}
@@ -171,7 +171,7 @@ pre.msg{white-space:pre-wrap;font:inherit;font-size:.92rem;background:var(--bg2,
 #gate .box{max-width:440px;width:100%;text-align:center}
 #gate h1{font-size:30px;color:var(--pri2,#0c326f);margin:0 0 8px}#gate h1 b{color:var(--pri,#1351b4)}
 #gate p{color:var(--mut,#575f6b);line-height:1.5}
-#gate .gbtn{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:12px 22px;border-radius:99px;border:1px solid var(--ln,#d6dbe3);background:var(--bg,#fff);color:var(--ink,#1b1b1b);font:600 16px Raleway,system-ui,sans-serif;cursor:pointer}
+#gate .gbtn{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:12px 22px;border-radius:99px;border:1px solid var(--ln,#d6dbe3);background:var(--bg,#fff);color:var(--ink,#1b1b1b);font:600 16px Raleway,Inter,system-ui,sans-serif;cursor:pointer}
 #gate .gbtn:hover{border-color:var(--pri,#1351b4)}#gate .err{color:var(--er,#c8200a)}
 
 /* marca do portal kovags (mesmo componente de site/portal/style.css do portal-kovags) */
@@ -209,3 +209,6 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 /* barra de progresso (painel de acompanhamento) */
 .bar { background: var(--ln, #e3e8ef); border-radius: 6px; height: 8px; min-width: 90px; overflow: hidden; margin-bottom: 2px; }
 .bar i { display: block; height: 100%; background: var(--pri, #1e5aa8); }
+
+/* fonte local (mesma do portal): usada quando a Raleway não puder ser carregada, por exemplo sem internet */
+@font-face { font-family: Inter; src: url(../fontes/Inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }

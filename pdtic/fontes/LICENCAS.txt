@@ -103,3 +103,6 @@ DEALINGS IN THE FONT SOFTWARE.
 
 
 sRGB.icc: perfil de cor sRGB IEC 61966-2.1 (versão compacta distribuída pelo pacote colorprofiles do TeX Live), de uso e redistribuição livres conforme o International Color Consortium (color.org).
+
+
+Inter.woff2: fonte Inter (Rasmus Andersson), SIL Open Font License 1.1 (texto acima), a mesma usada no portal kovags; serve de fonte da interface quando a Raleway não pode ser carregada.

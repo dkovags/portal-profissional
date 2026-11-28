@@ -101,8 +101,8 @@ function docxTexto(xml) {
   return out.join('\n');
 }
 async function pdfTexto(buf) {
-  const pdfjs = await import(window.PDTIC_PDFJS); pdfjs.GlobalWorkerOptions.workerSrc = window.PDTIC_PDFJS.replace('pdf.min.mjs', 'pdf.worker.min.mjs');
-  const doc = await pdfjs.getDocument({data: new Uint8Array(buf)}).promise, out = [];
+  const pdfjs = await import(window.PDTIC_PDFJS), base = window.PDTIC_PDFJS.replace(/pdf\.min\.mjs$/, ''); pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({data: new Uint8Array(buf), cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/'}).promise, out = [];
   for (let i = 1; i <= Math.min(doc.numPages, 300); i++) {
     const tc = await (await doc.getPage(i)).getTextContent(), L = new Map();
     for (const it of tc.items) { if (!it.str) continue; const y = Math.round(it.transform[5] / 3) * 3; if (!L.has(y)) L.set(y, []); L.get(y).push({x: it.transform[4], w: it.width || 0, s: it.str}); }
@@ -221,11 +221,43 @@ function rrJSON() {
 
 const qRows = () => [['Código', 'Bloco', 'Pergunta', 'Orientação', 'Tipo', 'Opções', 'Obrigatória', 'Gera necessidade', 'Ordem'], ...quests().map(q => [q.codigo, q.bloco, q.texto, q.ajuda, QTIPO[q.tipo] || q.tipo, q.opcoes, q.obrig ? 'Sim' : 'Não', q.gera ? (TIPOS[q.gera] || 'Sim') : 'Não', q.ordem])];
 const rHead = () => ['Unidade', 'Respondente', 'E-mail', 'Data', ...qAtivas().map(q => `${q.codigo} - ${q.texto}`)];
+// --- XLSX lido no navegador, sem dependências: primeira planilha, com textos, números, datas (dd/mm/aaaa),
+// percentuais e valores lógicos; devolve linhas de texto, como o CSV
+const xlsxCol = ref => { let n = 0; for (const ch of ref.replace(/\d+$/, '').toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+async function lerXlsx(buf) {
+  const ler = async n => { const t = await unzipTxt(buf, n); return t ? new DOMParser().parseFromString(t, 'application/xml') : null; };
+  const wb = await ler('xl/workbook.xml'); if (!wb) throw new Error('XLSX sem workbook');
+  const sh = wb.getElementsByTagName('sheet')[0], rid = sh && (sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+  let alvo = 'xl/worksheets/sheet1.xml'; const rel = await ler('xl/_rels/workbook.xml.rels');
+  if (rel && rid) for (const r of rel.getElementsByTagName('Relationship')) if (r.getAttribute('Id') === rid) { const t = r.getAttribute('Target') || ''; alvo = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+  const ss = await ler('xl/sharedStrings.xml'), SS = ss ? [...ss.getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].filter(t => !t.closest('rPh')).map(t => t.textContent).join('')) : [];
+  const st = await ler('xl/styles.xml'), fmt = new Map(); if (st) for (const f of st.getElementsByTagName('numFmt')) fmt.set(+f.getAttribute('numFmtId'), f.getAttribute('formatCode') || '');
+  const cx = st && st.getElementsByTagName('cellXfs')[0], xfs = cx ? [...cx.getElementsByTagName('xf')].map(x => +x.getAttribute('numFmtId') || 0) : [];
+  const tipoFmt = id => { if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47)) return 'd'; if (id === 9 || id === 10) return '%'; const c = (fmt.get(id) || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); if (c.includes('%')) return '%'; if (/[dmyhs]/i.test(c)) return 'd'; return ''; };
+  const pr = wb.getElementsByTagName('workbookPr')[0], d1904 = pr && /^(1|true)$/.test(pr.getAttribute('date1904') || '');
+  const dataDeSerial = n => { const d = new Date(Date.UTC(1899, 11, 30) + (Math.floor(n) + (d1904 ? 1462 : 0)) * 864e5); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; };
+  const fino = n => String(Math.round(n * 1e10) / 1e10);
+  const ws = await ler(alvo); if (!ws) throw new Error('XLSX sem planilha');
+  const linhas = [];
+  for (const r of ws.getElementsByTagName('row')) {
+    const ri = (+r.getAttribute('r') || linhas.length + 1) - 1, L = [];
+    for (const c of r.getElementsByTagName('c')) {
+      const ref = c.getAttribute('r'), col = ref ? xlsxCol(ref) : L.length, t = c.getAttribute('t'), vn = c.getElementsByTagName('v')[0], v = vn ? vn.textContent : '';
+      let s = '';
+      if (t === 's') s = SS[+v] ?? ''; else if (t === 'inlineStr') s = [...c.getElementsByTagName('t')].map(z => z.textContent).join(''); else if (t === 'str' || t === 'e') s = v; else if (t === 'b') s = v === '1' ? 'VERDADEIRO' : 'FALSO';
+      else if (v !== '' && !isNaN(+v)) { const n = +v, tf = tipoFmt(xfs[+c.getAttribute('s') || 0] || 0); s = tf === 'd' ? dataDeSerial(n) : tf === '%' ? fino(n * 100) + '%' : fino(n); }
+      L[col] = s;
+    }
+    linhas[ri] = L;
+  }
+  const larg = Math.max(0, ...linhas.filter(Boolean).map(l => l.length));
+  return Array.from(linhas, l => Array.from({length: larg}, (_, i) => String((l || [])[i] ?? ''))).filter(r => r.some(x => x.trim()));
+}
 async function lerPlanilha(f) {
-  if (/\.xlsx?$/i.test(f.name)) {
-    if (!window.PDTIC_XLSX) { UI.toast('Nesta versão, salve a planilha como CSV (Arquivo > Salvar como > CSV) e importe de novo'); return null; }
-    try { const X = await import(window.PDTIC_XLSX), wb = X.read(await f.arrayBuffer()); return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''}).map(r => r.map(x => String(x ?? ''))).filter(r => r.some(x => x.trim())); }
-    catch (e) { UI.toast('Não foi possível ler o XLSX aqui: salve a planilha como CSV e importe de novo'); return null; }
+  if (/\.xls$/i.test(f.name)) { UI.toast('Planilha no formato antigo (.xls): salve como .xlsx ou CSV e importe de novo'); return null; }
+  if (/\.xlsx$/i.test(f.name)) {
+    try { return await lerXlsx(await f.arrayBuffer()); }
+    catch (e) { console.error(e); UI.toast('Não foi possível ler esta planilha: salve como CSV e importe de novo'); return null; }
   }
   return parseCSV(await f.text());
 }

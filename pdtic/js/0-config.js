@@ -2,8 +2,9 @@
 // e ponte entre o adaptador de dados (módulo) e a aplicação.
 // Versão do portal: login Google pelo Neon Auth e dados pela API PHP do portal (kovags.com/api/pdtic).
 window.PDTIC_PORTAL = true;
-window.PDTIC_XLSX = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
-window.PDTIC_PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+// bibliotecas hospedadas junto do sistema (funcionam sem internet): pdf.js 6.2 (build legacy, Apache-2.0) em lib/pdfjs;
+// as planilhas XLSX são lidas pelo próprio sistema (3-documentos.js), sem biblioteca externa
+window.PDTIC_PDFJS = new URL('lib/pdfjs/pdf.min.mjs', document.baseURI).href;
 (function () {
   var done, ready = new Promise(function (r) { done = r; });
   window.__pdticReady = done;
