@@ -80,8 +80,8 @@ const sess = await client.auth.getSession().catch(e => ({error: e}));
 if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
 else {
   let r; try { r = await viaApi.eu(); } catch (e) { r = {error: e}; }
-  // transição: API PHP ainda não publicada (sem resposta ou 404) → Data API
-  if (r.error && (r.error.rede || r.error.status === 404 || r.error.code === 'http404') && !window.PDTIC_SO_API) {
+  // transição: API PHP ainda não publicada (sem resposta ou 404) ou com falha do servidor (5xx) → Data API
+  if (r.error && (r.error.rede || r.error.status === 404 || r.error.code === 'http404' || r.error.status >= 500) && !window.PDTIC_SO_API) {
     console.warn('API PHP indisponível; usando a Data API', r.error);
     via = viaDataApi; try { r = await via.eu(); } catch (e) { r = {error: e}; }
   }
