@@ -63,10 +63,11 @@ js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e document
                       (put/upd/del/putD/updD), perfil institucional, leitura genérica de CSV e tabelas
 js/2-dominio.js       2 DOMÍNIO: regras do ciclo do PDTIC (avaliação do plano anterior, levantamento e
                       cobrança, alertas de contratos e ativos, mapa de cobertura, inventário, priorização (notas de vários
-                      avaliadores, cenários de capacidade), bibliotecas de ações e riscos, cronograma e carga, contribuições à minuta, capacidade, metas, orçamento, indicadores,
+                      avaliadores, cenários de capacidade), bibliotecas de ações e riscos, cronograma e carga, contribuições à minuta, dados abertos, capacidade, metas, orçamento, indicadores,
                       capacitação, cronograma, reuniões, verificador de conformidade)
 js/3-modelo-pptx.js   3 DOCUMENTOS: modelo mínimo de PowerPoint
-js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML e impressão; leitura de PDF, DOCX e
+js/3-documentos.js    3 DOCUMENTOS: geração de DOCX, PPTX, HTML, impressão e pacote de publicação
+                      (página pública, CSV, JSON, datapackage); leitura de PDF, DOCX e
                       planilhas (PDNTI, PETI, Plano de Trabalho, Caderno de Trabalho)
 js/4-telas.js         4 TELAS: navegação por etapas, cabeçalhos, componentes (grid, kpi, cartões) e
                       uma função v*() por tela

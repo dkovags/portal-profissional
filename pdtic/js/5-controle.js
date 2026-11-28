@@ -551,6 +551,9 @@ PCH.comArq = async el => { const f = el.files && el.files[0]; el.value = ''; if 
 } catch (e) { fail(e); } };
 PACT.comDocx = () => save(`${fnm('matriz de contribuicoes ' + (cfg().ciclo || ''))}.docx`, htmlDocx(inst(comMatrizHTML()), docCab('Matriz de tratamento das contribuições'), false));
 PACT.comPrint = () => imprimir(inst(comMatrizHTML()), 'Matriz de tratamento das contribuições');
+PACT.pagPrev = () => { S.pagPrev = !S.pagPrev; render(); };
+PACT.pacoteZip = () => { if (!(S.d.pub || {}).data) toast('Atenção: o ato de publicação ainda não foi registrado; a página sai como documento em elaboração'); return save(`${fnm('publicacao ' + cicloS())}.zip`, pacotePublicacao()); };
+PACT.dadosCsv = () => { const D = dadosAbertos(); if (!D.length) return; return save(`${fnm('dados abertos ' + cicloS())}.zip`, zipStore(D.map(d => ({name: `${d.id}.csv`, data: csvDe(d)})), 'application/zip')); };
 Object.assign(ACT, PACT); Object.assign(CH, PCH);
 ACT.undo = () => { const u = S.undo; S.undo = null; $('#toast').style.display = 'none'; if (u) u(); };
 ACT.tipo = b => { S.f.tipo = b.dataset.t || ''; if (location.hash !== '#necessidades') location.hash = 'necessidades'; else render(); };

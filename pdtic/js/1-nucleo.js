@@ -26,7 +26,7 @@ const DEF = {frente: {tipo: ''}, ant: {status: '', execucao: '', decisao: ''}, o
 const FIRST = {frente: 'nome', ant: 'codigo', obj: 'codigo', pes: 'perfil', con: 'numero', ati: 'nome', camp: 'unidade'};
 
 const COLS = ['coment', 'acpad', 'rpad', 'avl', 'aval', 'reun', 'comp', 'cap', 'ind', 'indmed', 'frente', 'inic', 'pnac', 'pnacv', 'obj', 'ant', 'pes', 'con', 'ati', 'swot', 'camp', 'nec', 'base', 'pri', 'meta', 'acao', 'pplan', 'risco', 'fcs', 'base3', 'equipe', 'docref', 'princ', 'crono', 'base1', 'exec', 'medicao', 'relat', 'revisao', 'quest', 'resp'];
-const DOCS = {pubmin: 'cfg/pubmin', capcfg: 'cfg/capacitacao', peti: 'cfg/peti', tec: 'gate/tec', ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario'};
+const DOCS = {transp: 'cfg/transparencia', pubmin: 'cfg/pubmin', capcfg: 'cfg/capacitacao', peti: 'cfg/peti', tec: 'gate/tec', ciclo: 'cfg/ciclo', tic: 'ref/tic', anterior: 'cfg/anterior', cap: 'cfg/capacidade', g2: 'gate/g2', prior: 'cfg/prior', minuta: 'cfg/minuta', g3: 'gate/g3', pub: 'gate/pub', pt: 'cfg/pt', g1: 'gate/g1', acomp: 'cfg/acomp', questionario: 'cfg/questionario'};
 const S = {c: {}, d: {}, view: 'painel', f: {tipo: '', un: '', st: '', al: ''}, q: '', mode: 'conectando', canWrite: true, admin: true, uid: null, tab: nid(), ai: null, dl: null, m: null, p: {step: 1, d: {g: 3, u: 3, t: 3}}, pu: '', aiAl: {}, busy: {}, k: null, focus: null, undo: null, aiMeta: null, prev: false};
 COLS.forEach(c => S.c[c] = new Map());
 let db = null;

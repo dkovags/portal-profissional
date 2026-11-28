@@ -805,3 +805,37 @@ function secDoTitulo(t) {
   const s3 = SECS.find(z => norm(z[1]).replace(/^\d+\.\s*/, '') === x.replace(/^\d+\.\s*/, '')); return s3 ? s3[0] : '';
 }
 
+// ===== Transparência: página pública e dados abertos do PDTIC (3.10) =====
+// Conjuntos de dados abertos gerados do plano aprovado, sem dados pessoais (só unidades, nunca nomes de pessoas).
+// Necessidades, metas, ações, orçamento e indicadores saem por padrão; riscos e descrições das necessidades só se
+// a unidade emissora decidir publicá-los (podem expor vulnerabilidades ou informação interna).
+const DEC_PRI = {atender: 'Atender no ciclo', adiar: 'Adiada para a revisão', nao: 'Não atendida'};
+const transp = () => ({necessidades: true, metas: true, acoes: true, orcamento: true, indicadores: true, riscos: false, descricoes: false, licenca: 'CC-BY-4.0', ...(S.d.transp || {})});
+function dadosAbertos() {
+  const t = transp(), om = objMap(), ys = anos(), nm = new Map(all('nec').map(n => [n.id, n])), mm = new Map(all('meta').map(m => [m.id, m]));
+  const D = [];
+  const ds = (id, nome, desc, campos, linhas) => D.push({id, nome, desc, campos, linhas});
+  if (t.necessidades) ds('necessidades', 'Inventário de necessidades de TIC', 'Necessidades levantadas no Diagnóstico, com a decisão da priorização.',
+    [['codigo', 'Código', 'string', 'Código da necessidade no inventário'], ['titulo', 'Necessidade', 'string', 'Título da necessidade'], ...(t.descricoes ? [['descricao', 'Descrição', 'string', 'Descrição da necessidade']] : []), ['tipo', 'Tipo', 'string', 'Tipo de necessidade de TIC'], ['unidade', 'Unidade demandante', 'string', 'Unidade que apresentou a necessidade'], ['origem', 'Origem', 'string', 'Como a necessidade foi identificada'], ['pontuacao', 'Pontuação', 'number', 'Pontuação na priorização (0 a 100, mais ajuste)'], ['decisao', 'Decisão', 'string', 'Decisão da priorização'], ['objetivos', 'Objetivos alinhados', 'string', 'Códigos dos objetivos estratégicos, separados por ponto e vírgula']],
+    ranking().L.filter(x => !x.i).map(x => ({codigo: x.n.codigo || '', titulo: x.n.titulo || '', ...(t.descricoes ? {descricao: x.n.descricao || ''} : {}), tipo: TIPOS[x.n.tipo] || '', unidade: x.n.unidade || '', origem: ORIGENS[x.n.origem] || '', pontuacao: x.s, decisao: DEC_PRI[x.p.dec] || 'Sem decisão', objetivos: (x.n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join('; ')})));
+  if (t.metas) ds('metas', 'Metas do PDTIC', 'Metas do plano, com indicador, valor-alvo e prazo.',
+    [['codigo', 'Código', 'string', 'Código da meta'], ['meta', 'Meta', 'string', 'Descrição da meta'], ['indicador', 'Indicador', 'string', 'Indicador da meta'], ['indicador_ti', 'Indicador de TI', 'string', `Código do indicador de TI do ${petiNome()} vinculado`], ['valor_alvo', 'Valor-alvo', 'string', 'Valor a alcançar'], ['prazo', 'Prazo', 'date', 'Data-limite (AAAA-MM-DD)'], ['necessidades', 'Necessidades atendidas', 'string', 'Códigos das necessidades, separados por ponto e vírgula']],
+    metas().map(m => ({codigo: m.codigo || '', meta: m.descricao || '', indicador: m.indicador || '', indicador_ti: m.ind && S.c.ind.has(m.ind) ? S.c.ind.get(m.ind).codigo : '', valor_alvo: m.alvo || '', prazo: m.prazo || '', necessidades: (m.necs || []).map(id => (nm.get(id) || {}).codigo).filter(Boolean).join('; ')})));
+  if (t.acoes) ds('acoes', 'Ações do PDTIC', 'Ações planejadas para alcançar as metas, com responsável, período e orçamento por exercício.',
+    [['codigo', 'Código', 'string', 'Código da ação'], ['meta', 'Meta', 'string', 'Código da meta'], ['acao', 'Ação', 'string', 'Descrição da ação'], ['tipo', 'Tipo', 'string', 'Tipo de ação'], ['unidade_responsavel', 'Unidade responsável', 'string', 'Unidade responsável pela execução'], ['inicio', 'Início', 'date', 'Início previsto (AAAA-MM-DD)'], ['termino', 'Término', 'date', 'Término previsto (AAAA-MM-DD)'], ...ys.flatMap(y => [['custeio_' + y, 'Custeio ' + y, 'number', `Custeio previsto em ${y} (R$)`], ['investimento_' + y, 'Investimento ' + y, 'number', `Investimento previsto em ${y} (R$)`]])],
+    acoes().map(a => ({codigo: a.codigo || '', meta: (mm.get(a.meta) || {}).codigo || '', acao: a.descricao || '', tipo: TIPO_ACAO[a.tipo] || '', unidade_responsavel: a.resp || '', inicio: a.inicio || '', termino: a.fim || '', ...Object.fromEntries(ys.flatMap(y => [['custeio_' + y, +a['c_' + y] || 0], ['investimento_' + y, +a['i_' + y] || 0]]))})));
+  if (t.orcamento) ds('orcamento', 'Orçamento do PDTIC por exercício', 'Custeio e investimento planejados por exercício (ações, pessoal, capacitação e contratações).',
+    [['exercicio', 'Exercício', 'integer', 'Ano'], ['custeio', 'Custeio', 'number', 'Custeio planejado (R$)'], ['investimento', 'Investimento', 'number', 'Investimento planejado (R$)'], ['total', 'Total', 'number', 'Custeio mais investimento (R$)']],
+    planBud().map(b => ({exercicio: +b.y, custeio: b.c, investimento: b.i, total: b.c + b.i})));
+  if (t.indicadores && inds().length) ds('indicadores', `Indicadores de TI do ${petiNome()}`, 'Indicadores de TI e metas anuais fixadas para a vigência do PDTIC.',
+    [['codigo', 'Código', 'string', 'Código do indicador'], ['indicador', 'Indicador', 'string', 'Nome do indicador'], ['objetivo_ti', 'Objetivo de TI', 'string', 'Código do objetivo de TI'], ['formula', 'Fórmula ou método', 'string', 'Forma de cálculo'], ...ys.map(y => ['meta_' + y, 'Meta ' + y, 'string', `Meta para ${y}`])],
+    inds().map(x => ({codigo: x.codigo || '', indicador: x.nome || '', objetivo_ti: (om.get(x.obj) || {}).codigo || '', formula: x.formula || '', ...Object.fromEntries(ys.map(y => ['meta_' + y, String(x['m_' + y] || '')]))})));
+  if (t.riscos && S.c.risco.size) ds('riscos', 'Riscos do PDTIC', 'Riscos à execução do plano, com nível e resposta.',
+    [['risco', 'Risco', 'string', 'Descrição do risco'], ['nivel', 'Nível', 'integer', 'Probabilidade × impacto (1 a 25)'], ['resposta', 'Resposta', 'string', 'Estratégia de resposta']],
+    all('risco').sort((a, b) => nivel(b) - nivel(a)).map(r => ({risco: r.descricao || '', nivel: nivel(r), resposta: RESP[r.resposta] || ''})));
+  return D;
+}
+// CSV conforme a RFC 4180 (separador vírgula, UTF-8, aspas quando preciso)
+const csvCampo = v => { const x = v == null ? '' : String(v); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+const csvDe = d => [d.campos.map(c => c[0]).join(','), ...d.linhas.map(l => d.campos.map(c => csvCampo(l[c[0]])).join(','))].join('\r\n') + '\r\n';
+
