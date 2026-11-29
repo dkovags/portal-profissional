@@ -1368,7 +1368,7 @@ function defTxt(k) {
 // --- Reunião de kickoff do Diagnóstico: pauta, deliberações e revisão do questionário ao vivo.
 // A reunião fica em cfg/kickoff; as perguntas são a própria coleção quest (2.6), com os campos
 // orig (texto da pauta), sit (situação na revisão), nota (discussão) e aplica (a quem se aplica).
-const KO_EQUIPE = ['Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Serediniki Mendes Braga', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques'];
+const KO_EQUIPE = ['Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Seredinicki Mendes Braga', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques'];
 const KO_DELIB = [
   ['d1', 'Aprovar o cronograma ajustado, com a minuta entregue ao SGCTI até 05/02/2027 (dia 110)'],
   ['d2', 'Aprovar o questionário apresentado e definir a data de envio e até quando ele ficará disponível às unidades'],
@@ -1418,10 +1418,10 @@ function koDef() {
     prts: lin(['PRT grande (2ª e 15ª, por exemplo)', 'PRT que tem integrante no SGCTI (1ª e 8ª, por exemplo)', 'PRT da 17ª (porte médio, com Joelson integrando a equipe)', 'PRT da Região Norte (11ª ou 14ª, realidade com conectividade e logística diferente)'], t => ({t, sel: false, quais: ''})),
     frentes: lin([
       ['Coordenação, cronograma e interface com CETI e SGCTI', 'Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Atas, relatório semanal de andamento, ofícios', 'Contínuo'],
-      ['Resultados do PDNTI 2024-2025 (2.1)', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Serediniki Mendes Braga', 'Avaliação das 46 iniciativas priorizadas e relatório de avaliação', '11/12'],
+      ['Resultados do PDNTI 2024-2025 (2.1)', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Seredinicki Mendes Braga', 'Avaliação das 46 iniciativas priorizadas e relatório de avaliação', '11/12'],
       ['Referencial estratégico, alinhamento ao PETI 2026-2030 e SWOT', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Catálogo de objetivos e matriz SWOT', '11/12'],
       ['Organização da TIC: pessoas, contratos, sistemas e infraestrutura', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Quadro de pessoal, contratos vigentes e inventário de sistemas e ativos', '11/12'],
-      ['Levantamento de necessidades da PGT (secretarias, coordenadorias e órgãos oficiados)', 'Bruno Lopes Cotrim', 'Gabriela Serediniki Mendes Braga e Diego Kovags Moreira', 'Entrevistas realizadas e questionários recebidos', 'A definir no kickoff'],
+      ['Levantamento de necessidades da PGT (secretarias, coordenadorias e órgãos oficiados)', 'Bruno Lopes Cotrim', 'Gabriela Seredinicki Mendes Braga e Diego Kovags Moreira', 'Entrevistas realizadas e questionários recebidos', 'A definir no kickoff'],
       ['Levantamento de necessidades das PRTs', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques', 'Entrevistas, oficinas regionais e questionários recebidos', 'A definir no kickoff'],
       ['Consolidação do inventário e proposta de priorização', 'Arthur Nunes Santos', 'Ivy Stefany Vieira Flores Toscano e Valéria Cristina Vasques', 'Inventário consolidado e proposta de priorização', 'A definir no kickoff']], ([f, resp, apoio, ent, prazo]) => ({f, resp, apoio: koNomes(apoio), ent, data: /^\d\d\/12$/.test(prazo) ? `2026-12-${prazo.slice(0, 2)}` : '', prazo: /^\d\d\/12$/.test(prazo) ? '' : prazo, ok: false})),
     sgcti: lin([
@@ -1441,10 +1441,16 @@ function koDef() {
     enc: [{o: '', q: '', ate: ''}]
   };
 }
+// casa um nome da pauta com o integrante cadastrado na equipe (mesmo nome, ou mesmo primeiro e último nome)
+function koCasaNome(n) {
+  const x = norm(n); if (!x) return n; const E = koEquipe(), pu = s => { const w = norm(s).split(/\s+/); return w[0] + ' ' + w[w.length - 1]; };
+  return E.find(e => norm(e) === x) || E.find(e => pu(e) === pu(n)) || n;
+}
 function ko() {
   const b = koDef(), d = S.d.kickoff || {}, o = {...b};
   for (const k of Object.keys(b)) if (d[k] !== undefined) o[k] = Array.isArray(b[k]) || typeof b[k] !== 'object' ? d[k] : {...b[k], ...d[k]};
   for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
+  o.frentes = o.frentes.map(f => ({...f, resp: koCasaNome(f.resp), apoio: [...new Set(koNomes(f.apoio).map(koCasaNome))]}));
   return o;
 }
 const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: [], ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
