@@ -169,6 +169,20 @@ início. São só alertas na tela: falta do marco G2 (V40; o G2 é opcional), et
 que termina depois do início da vigência (V42). A data do G1 aprovado por ato da autoridade é a da assinatura;
 o dia 0 é a publicação.
 
+## Reunião de kickoff (modo apresentação)
+
+`#reuniao` (Apoio › Reunião de kickoff) abre a pauta do kickoff do Diagnóstico em tela cheia, sem cabeçalho,
+menu ou nome do sistema, para projetar à equipe. São 17 slides (pauta, itens 1 a 7 e ata), descritos em
+`KO_SLIDES` (telas); o controle monta o deck uma vez (`koRender`) e redesenha os slides a cada mudança.
+Tudo o que se registra grava no banco ao sair de cada campo: a reunião em `cfg/kickoff` (presença,
+deliberações, notas, prazos de envio e de entrevistas, entrevistas, frentes, SGCTI, medidas, férias, reunião
+semanal e encaminhamentos), o prazo do questionário em `cfg/questionario.prazo` e as perguntas na própria
+coleção `quest` (2.6), com os campos `orig` (texto da pauta), `sit` (em discussão, mantida, alterada, retirada,
+nova), `nota` e `aplica`. Pergunta retirada continua na base, mas sai do questionário da unidade (`qAtivas`).
+As colunas e os tipos do quadro de necessidades vão para a orientação da pergunta do quadro. O botão
+"Carregar as 15 perguntas da pauta" (`koSemear`) troca a base pelas perguntas da pauta (`KO_QBASE`, domínio).
+O Desfazer guarda retratos da reunião, do prazo e das perguntas; a ata e o questionário final saem por cópia.
+
 ## IA
 
 A IA é uma porta só, `S.ai(pedido, opções) → {text}`, e só sugere: o que volta aparece para a Equipe aceitar,

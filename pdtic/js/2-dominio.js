@@ -529,7 +529,7 @@ const QPAD = [
 ];
 const qcfg = () => S.d.questionario || {};
 const quests = () => all('quest').sort((a, b) => (+a.ordem || 0) - (+b.ordem || 0) || byCode(a, b));
-const qAtivas = () => quests().filter(q => q.ativo !== false && String(q.texto || '').trim());
+const qAtivas = () => quests().filter(q => q.ativo !== false && q.sit !== 'ret' && String(q.texto || '').trim());
 const rid = u => (norm(u).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'unidade');
 const respOf = u => { const id = rid(u), r = S.c.resp.get(id); return r && {...r, id}; };
 const vazio = v => v === undefined || v === null || (Array.isArray(v) ? !v.length : !String(v).trim());
@@ -1364,3 +1364,107 @@ function defTxt(k) {
     conc: `Com este plano, ${o} define as necessidades de TIC que serão atendidas no período, as metas e ações correspondentes e os recursos necessários, em alinhamento à estratégia institucional e à Estratégia Federal de Governo Digital.`
   }[k] || '';
 }
+
+// --- Reunião de kickoff do Diagnóstico: pauta, deliberações e revisão do questionário ao vivo.
+// A reunião fica em cfg/kickoff; as perguntas são a própria coleção quest (2.6), com os campos
+// orig (texto da pauta), sit (situação na revisão), nota (discussão) e aplica (a quem se aplica).
+const KO_EQUIPE = ['Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Serediniki Mendes Braga', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques'];
+const KO_DELIB = [
+  ['d1', 'Aprovar o cronograma ajustado, com a minuta entregue ao SGCTI até 05/02/2027 (dia 110)'],
+  ['d2', 'Aprovar o questionário apresentado e definir a data de envio e até quando ele ficará disponível às unidades'],
+  ['d3', 'Aprovar a lista de entrevistas, distribuir os entrevistadores e definir até quando serão feitas as entrevistas'],
+  ['d4', 'Confirmar os responsáveis por frente e os prazos das frentes, ajustados às datas do questionário e das entrevistas'],
+  ['d5', 'Fixar a reunião semanal de acompanhamento']];
+const KO_DST = {'': 'Pendente', ok: 'Aprovada', aj: 'Aprovada com ajustes', ad: 'Adiada'};
+const KO_MST = {'': 'Em discussão', ok: 'Adotar', aj: 'Adotar com ajuste', no: 'Descartar'};
+const KO_SIT = {'': 'Em discussão', ok: 'Mantida', alt: 'Alterada', ret: 'Retirada', nova: 'Nova'};
+const KO_AP = {todas: 'Todas as unidades', pgt: 'Somente PGT', prt: 'Somente PRTs'};
+const KO_BLOCOS = [['A', 'Identificação da unidade', 'Todas as unidades'], ['B', 'Contexto e serviços atuais de TIC', 'Todas as unidades'], ['C', 'Necessidades para 2027-2028', 'Todas as unidades'], ['D', 'Infraestrutura local', 'Somente PRTs'], ['E', 'Validação', 'Todas as unidades']];
+const KO_COLS = ['Prioridade na unidade', 'Necessidade (título curto)', 'Problema ou oportunidade', 'Tipo', 'Objetivo do PETI 2026-2030 atendido', 'Gravidade (1 a 5)', 'Urgência (1 a 5)', 'Tendência (1 a 5)', 'Usuários afetados', 'Prazo desejado'];
+const KO_TIPOSN = ['sistema novo', 'evolução de sistema', 'infraestrutura e equipamentos', 'contratação de serviço ou licença', 'dados e inteligência', 'segurança e proteção de dados', 'capacitação', 'norma ou processo'];
+const KO_ENVIO = 'Formulário eletrônico com o quadro de necessidades como planilha anexa, ou resposta por ofício no PGEA.';
+const KO_QUADRO = 'Preencha o quadro abaixo, uma linha por necessidade, em ordem de importância para a unidade (no máximo 10).';
+// [bloco, texto, tipo, obrigatória, gera necessidade]
+const KO_QBASE = [
+  ['A', 'Unidade.', 'texto', 1, ''], ['A', 'Ponto focal para o PDTIC: nome, cargo, e-mail e telefone.', 'texto', 1, ''], ['A', 'Quem participou da resposta (áreas ou pessoas consultadas).', 'longo', 0, ''],
+  ['B', 'Quais processos de trabalho da unidade mais dependem de TIC hoje?', 'longo', 0, ''], ['B', 'Quais sistemas a unidade mais usa? Para cada um, informe a satisfação de 1 (muito baixa) a 5 (muito alta) e o principal problema.', 'longo', 0, ''], ['B', 'Como você avalia, de 1 a 5, o atendimento de suporte, os equipamentos, a conectividade e o acesso remoto?', 'longo', 0, ''], ['B', 'Alguma iniciativa do PDNTI 2024-2025 que interessava à unidade ficou pendente? Qual, e ela ainda é necessária?', 'longo', 0, ''],
+  ['C', KO_QUADRO, 'longo', 1, 'qualquer'], ['C', 'Alguma das necessidades depende de outra unidade, de outro órgão do MPU ou de mudança normativa?', 'longo', 0, ''], ['C', 'A unidade já tem orçamento, contratação em curso ou estimativa de custo para alguma delas?', 'longo', 0, ''], ['C', 'O que acontece se a necessidade número 1 não for atendida em 2027-2028?', 'longo', 0, ''],
+  ['D', 'Quantas pessoas atuam em TIC na unidade, por vínculo (servidor, terceirizado, estagiário)?', 'texto', 0, ''], ['D', 'As PTMs da região têm problemas recorrentes de link, rede, energia ou sala técnica? Quais?', 'longo', 0, ''], ['D', 'Há equipamentos ou contratos locais vencendo em 2027-2028?', 'longo', 0, ''],
+  ['E', 'Responsável pela resposta e data. A Equipe devolverá a lista consolidada da unidade para conferência antes da priorização.', 'texto', 1, '']];
+const koBlocoNome = id => { const b = KO_BLOCOS.find(x => x[0] === id); return b ? `${b[0]}. ${b[1]}` : id; };
+const koAjudaQuadro = (cols, tipos) => `Colunas do quadro: ${cols.join('; ')}. Tipos: ${tipos.join(', ')}.`;
+const koQBase = () => KO_QBASE.map(([b, texto, tipo, obrig, gera], i) => ({codigo: 'Q' + String(i + 1).padStart(2, '0'), bloco: koBlocoNome(b), texto, orig: texto, sit: '', nota: '', aplica: b === 'D' ? 'prt' : 'todas', tipo, opcoes: '', obrig: obrig ? 1 : '', gera, ordem: i + 1, ajuda: texto === KO_QUADRO ? koAjudaQuadro(KO_COLS, KO_TIPOSN) : ''}));
+const koEquipe = () => { const E = all('equipe').map(e => String(e.nome || '').trim()).filter(Boolean); return E.length ? E : KO_EQUIPE; };
+function koDef() {
+  const lin = (L, f) => L.map(f);
+  return {
+    presenca: {}, convidados: '', notas: {abertura: '', prazo: '', metodo: '', frentes: '', sgcti: '', riscos: ''},
+    delib: Object.fromEntries(KO_DELIB.map(([k]) => [k, {st: '', nota: ''}])), prazos: {envio: '', entrev: '', nota: ''},
+    cols: [...KO_COLS], tipos: [...KO_TIPOSN], envio: KO_ENVIO, geral: '',
+    unid: lin([
+      ['Diretoria-Geral e áreas administrativas', 'MPT Digital Administrativo, Cosmos MPU, patrimônio e almoxarifado', '1, 2', 'Bruno e Valéria'],
+      ['Secretaria de Gestão de Pessoas', 'MentoRH, frequência, desempenho por competências, teletrabalho', '1, 2', 'Valéria e Bruno'],
+      ['SPAI', 'Extrações de dados, BI e infraestrutura de análise', '1, 2', 'Diego e Breno'],
+      ['Coordenadoria de Recursos Judiciais (CRJ)', 'Demandas do MPT Digital da atividade finalística', '1, 2', 'Bruno e Gabriela'],
+      ['Coordenadorias Nacionais temáticas (reunião conjunta)', 'Sistemas finalísticos e forças-tarefa (ex.: CONATPA)', '1, 3', 'Flavio e Diego'],
+      ['Ouvidoria', 'Portal da Ouvidoria e plataforma omnichannel com o cidadão', '2, 3', 'Gabriela e Ivy'],
+      ['Corregedoria', 'Sistema da Corregedoria (correição e disciplinar)', '2, 3', 'Ivy e Bruno'],
+      ['Encarregado de Dados', 'Já enviou o Ofício nº 6366.2026: detalhar e dimensionar o pedido', '3', 'Flavio e Diego'],
+      ['CGIA e NIIA', 'Uso de IA, dados e inovação', '3', 'Breno e Flavio'],
+      ['SECOM', 'Portal, transparência e comunicação', '1, 2', 'Arthur e Breno'],
+      ['PRTs', 'Escolha das PRTs a decidir (abaixo)', '4', 'Joelson e Valéria']], ([u, por, crit, ent]) => ({ok: true, u, por, crit, ent})),
+    prts: lin(['PRT grande (2ª e 15ª, por exemplo)', 'PRT que tem integrante no SGCTI (1ª e 8ª, por exemplo)', 'PRT da 17ª (porte médio, com Joelson integrando a equipe)', 'PRT da Região Norte (11ª ou 14ª, realidade com conectividade e logística diferente)'], t => ({t, sel: false, quais: ''})),
+    frentes: lin([
+      ['Coordenação, cronograma e interface com CETI e SGCTI', 'Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Atas, relatório semanal de andamento, ofícios', 'Contínuo'],
+      ['Resultados do PDNTI 2024-2025 (2.1)', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Serediniki Mendes Braga', 'Avaliação das 46 iniciativas priorizadas e relatório de avaliação', '11/12'],
+      ['Referencial estratégico, alinhamento ao PETI 2026-2030 e SWOT', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Catálogo de objetivos e matriz SWOT', '11/12'],
+      ['Organização da TIC: pessoas, contratos, sistemas e infraestrutura', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Quadro de pessoal, contratos vigentes e inventário de sistemas e ativos', '11/12'],
+      ['Levantamento de necessidades da PGT (secretarias, coordenadorias e órgãos oficiados)', 'Bruno Lopes Cotrim', 'Gabriela Serediniki Mendes Braga e Diego Kovags Moreira', 'Entrevistas realizadas e questionários recebidos', 'A definir no kickoff'],
+      ['Levantamento de necessidades das PRTs', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques', 'Entrevistas, oficinas regionais e questionários recebidos', 'A definir no kickoff'],
+      ['Consolidação do inventário e proposta de priorização', 'Arthur Nunes Santos', 'Ivy Stefany Vieira Flores Toscano e Valéria Cristina Vasques', 'Inventário consolidado e proposta de priorização', 'A definir no kickoff']], ([f, resp, apoio, ent, prazo]) => ({f, resp, apoio, ent, prazo, ok: false})),
+    sgcti: lin([
+      ['Ponte com as PRTs', 'André Ricardo Pereira Mattos e Messias José Amador do Nascimento são dirigentes de TIC regionais. Eles podem mobilizar os pares, cobrar respostas e conduzir as oficinas regionais com Joelson.'],
+      ['Revisão rápida do questionário', 'Envio aos integrantes do SGCTI logo depois do kickoff, com prazo curto para sugestões, antes da expedição às unidades.'],
+      ['Checkpoint do inventário', 'O SGCTI vê o inventário consolidado e os critérios de priorização antes do recesso.'],
+      ['Estimativas técnicas', 'Carlos Eduardo Espíndola, Flávio Targino da Silva e Roberto Rodrigues Costa podem apoiar a estimativa de esforço e custo das necessidades de sistemas e infraestrutura, em janeiro.']], ([t, d]) => ({t, d, st: '', nota: ''})),
+    medidas: lin([
+      ['Concentrar a escuta antes do recesso', 'Definir prazos de questionário e entrevistas que concentrem a coleta antes do recesso, evitando atividades de coleta em janeiro', 'Frentes da PGT e das PRTs', 'Datas a definir no kickoff'],
+      ['Trocar a prorrogação por entrevista curta', 'Unidade que pedir prorrogação responde em conversa de 30 minutos até o fim da consolidação, registrada pela Equipe', 'Responsável pela frente', 'Até o fim da consolidação'],
+      ['Reforço da alta administração', 'Mensagem do Presidente do CETI aos destinatários dos ofícios, lembrando o prazo do art. 8º', 'Coordenação', '08/12'],
+      ['Cobrança escalonada', 'Lembrete ao ponto focal no 7º dia, contato telefônico no 12º e comunicação ao titular da unidade no 15º', 'Responsável pela frente, com apoio do SGCTI nas PRTs', 'Conforme o prazo definido no kickoff'],
+      ['Necessidade presumida para quem não responder', 'Para a unidade sem resposta, registrar as pendências do PDNTI 2024-2025 e as demandas recorrentes conhecidas como "necessidade presumida, sujeita a validação"', 'Consolidação do inventário', 'Logo depois do fim do questionário'],
+      ['Janela curta de validação em janeiro', 'Devolver a cada unidade sua lista consolidada com prazo de 5 dias; silêncio vale como concordância, registrado na ata', 'Coordenação', '07/01 a 13/01']], ([m, como, quem, quando]) => ({m, como, quem, quando, st: ''})),
+    ferias: koEquipe().map(p => ({p, per: '', subst: ''})),
+    semanal: {dia: 'Segunda-feira', hora: '', dur: '30 min', local: ''},
+    enc: [{o: '', q: '', ate: ''}]
+  };
+}
+function ko() {
+  const b = koDef(), d = S.d.kickoff || {}, o = {...b};
+  for (const k of Object.keys(b)) if (d[k] !== undefined) o[k] = Array.isArray(b[k]) || typeof b[k] !== 'object' ? d[k] : {...b[k], ...d[k]};
+  for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
+  return o;
+}
+const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: '', ent: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
+// patch para updD a partir de um caminho como "frentes.2.resp" ou "delib.d1.st"
+function koPatch(path, v) {
+  const [k, ...r] = path.split('.'), base = ko()[k];
+  if (Array.isArray(base)) { const A = base.map(x => (x && typeof x === 'object' ? {...x} : x)); const [i, c] = r; if (c === undefined) A[+i] = v; else A[+i] = {...A[+i], [c]: v}; return {[k]: A}; }
+  if (!r.length) return {[k]: v};
+  const p = {}; let o = p; r.slice(0, -1).forEach(x => { o[x] = {}; o = o[x]; }); o[r[r.length - 1]] = v; return {[k]: p};
+}
+const koQs = () => all('quest').sort((a, b) => (+a.ordem || 0) - (+b.ordem || 0) || byCode(a, b));
+const koBloco = q => (String(q.bloco || '').match(/^([A-Z])\b/) || [])[1] || '';
+const koTemPauta = () => koQs().some(q => q.orig);
+const koNum = () => { let i = 0; const m = {}; for (const q of koQs()) if (q.sit !== 'ret') m[q.id] = ++i; return m; };
+const koConta = () => { const c = {'': 0, ok: 0, alt: 0, ret: 0, nova: 0}; for (const q of koQs()) c[q.sit || ''] = (c[q.sit || ''] || 0) + 1; return c; };
+// situação da pergunta depois de editar o texto: sai de "em discussão" ou "mantida" para "alterada" e volta se o texto voltar ao original
+const koSitTexto = (q, texto) => !q.orig ? q.sit : texto !== q.orig && (!q.sit || q.sit === 'ok') ? 'alt' : texto === q.orig && q.sit === 'alt' ? '' : q.sit;
+// datas do calendário do Diagnóstico (dia 0 = 30/09/2026)
+const KO_DIA0 = '2026-09-30', KO_FER = ['2026-12-08', '2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09'];
+const koDd = s => new Date(s + 'T12:00:00');
+const koDiff = (a, b) => Math.round((koDd(b) - koDd(a)) / 864e5);
+const koRecesso = s => s >= '2026-12-20' && s <= '2027-01-06';
+function koUteis(a, b) { let c = 0; for (let d = koDd(a); d <= koDd(b); d.setDate(d.getDate() + 1)) { const s = d.toISOString().slice(0, 10), w = d.getDay(); if (w && w !== 6 && !KO_FER.includes(s) && !koRecesso(s)) c++; } return c; }
+const koOnde = s => koRecesso(s) ? 'rec' : s > '2027-01-06' && s <= '2027-01-31' ? 'fer' : s < '2026-12-20' ? 'antes' : '';
+const koPrazos = () => ({...ko().prazos, quest: (S.d.questionario || {}).prazo || ''});

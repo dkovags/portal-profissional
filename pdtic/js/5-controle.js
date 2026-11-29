@@ -270,6 +270,8 @@ document.addEventListener('submit', async e => {
 });
 function render() { const t0 = performance.now(); try { renderTela(); } finally { const ms = Math.round(performance.now() - t0); if (ms > 800) obs('desempenho', 'Tela lenta', {tela: S.view, ms}); } }
 function renderTela() {
+  if (S.view === 'reuniao') { koRender(); return; }
+  document.body.classList.remove('ko-on');
   S.k = null;
   const c = cfg();
   $('#hd').innerHTML = `${window.PDTIC_MARCA || ''}<a class="brand" href="#painel">PDTIC<b>reator</b></a><span class="ctx">Ciclo do PDTIC${c.orgao ? ' · ' + esc(c.orgao) : ''}${c.ciclo ? ' · ' + esc(c.ciclo) : ''}</span><span class="live ${S.mode}">${esc(modeTxt())}${ro() ? ' · somente leitura' : ''}</span>${typeof portalHd === 'function' ? portalHd() : ''}`;
@@ -846,3 +848,102 @@ addEventListener('unhandledrejection', e => { const r = e.reason || {}; obs('err
 addEventListener('visibilitychange', () => { if (document.hidden) obsEnviar(); });
 // registra na porta de interface as implementações desta camada
 Object.assign(UI, {render, toast, schedule}); Object.assign(UI.carregar, {usuarios: () => PACT.usrLoad(), auditoria: () => PACT.audLoad(), eventos: () => PACT.obsLoad()});
+
+// --- Reunião de kickoff (modo apresentação): monta o deck uma vez e redesenha os slides a cada mudança;
+// grava ao sair de cada campo (change) em cfg/kickoff, cfg/questionario e na coleção quest.
+let koCur = 0, koFoco = null;
+const koHist = [];
+const koFit = el => el.querySelectorAll('textarea').forEach(t => { t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; });
+function koDraw(i) {
+  const el = $('#ko-sl-' + i); if (!el) return;
+  const a = document.activeElement; if (a && el.contains(a) && editing()) return;
+  const top = el.scrollTop; el.innerHTML = inst(koSlideHTML(i)); el.scrollTop = top; koFit(el);
+}
+function koSync() { const c = $('#ko-cnt'); if (!c) return; c.textContent = `${koCur + 1} / ${KO_SLIDES.length}`; $('#ko-nav').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', i === koCur)); $('#ko-nav').children[koCur]?.scrollIntoView({block: 'nearest', inline: 'nearest'}); $('#ko-undo').disabled = !koHist.length; }
+function koGo(i, ja) { const d = $('#ko-deck'); if (!d) return; const de = koCur; koCur = Math.max(0, Math.min(KO_SLIDES.length - 1, i)); d.scrollTo({left: koCur * d.clientWidth, behavior: ja || Math.abs(koCur - de) > 1 ? 'instant' : 'smooth'}); koSync(); }
+function koRender() {
+  document.body.classList.add('ko-on'); document.title = 'Kickoff do Diagnóstico';
+  if (!$('#ko')) {
+    $('#view').innerHTML = koShellHTML();
+    const d = $('#ko-deck');
+    d.addEventListener('scroll', () => { const i = Math.round(d.scrollLeft / Math.max(1, d.clientWidth)); if (i !== koCur) { koCur = i; koSync(); } }, {passive: true});
+    KO_SLIDES.forEach((x, i) => koDraw(i)); requestAnimationFrame(() => koGo(koCur, true));
+  } else KO_SLIDES.forEach((x, i) => koDraw(i));
+  koSync();
+  if (koFoco) { const el = $('#ko-t-' + koFoco); if (el) { el.scrollIntoView({block: 'center'}); el.focus(); koFoco = null; } }
+}
+const koSnap = () => JSON.stringify({k: S.d.kickoff || {}, q: all('quest'), p: (S.d.questionario || {}).prazo || ''});
+const koMark = () => { koHist.push(koSnap()); if (koHist.length > 60) koHist.shift(); const u = $('#ko-undo'); if (u) u.disabled = false; };
+async function koUndo() {
+  const s = koHist.pop(); if (!s) return; const {k, q, p} = JSON.parse(s), sem = o => { const c = {...o}; delete c.upd; delete c.id; return canon(c); };
+  const {upd: _u, ...kk} = k; await putD('kickoff', kk);
+  if (p !== ((S.d.questionario || {}).prazo || '')) await updD('questionario', {prazo: p});
+  const ids = new Set(q.map(x => x.id));
+  for (const x of q) { const cur = S.c.quest.get(x.id); if (!cur || sem(cur) !== sem(x)) { const {id, upd: _v, ...d} = x; await put('quest', id, d); } }
+  for (const x of all('quest')) if (!ids.has(x.id)) await del('quest', x.id);
+  toast('Alteração desfeita');
+}
+async function koSemear() { let n = 0; for (const q of all('quest')) { await del('quest', q.id); if (++n % 15 === 0) await sleep(300); } for (const q of koQBase()) await put('quest', nid(), q); }
+const koQ = id => S.c.quest.get(id) ? {...S.c.quest.get(id), id} : null;
+async function koCampoQ(id, f, v) { const q = koQ(id); if (!q) return; koMark(); await upd('quest', id, f === 'texto' ? {texto: v, sit: koSitTexto(q, v)} : {[f]: v}); }
+async function koQuadro(cols, tipos) { const q = koQs().find(x => x.orig === KO_QUADRO); if (q) await upd('quest', q.id, {ajuda: koAjudaQuadro(cols, tipos)}); }
+const koTexto = h => { const d = document.createElement('div'); d.innerHTML = inst(h).replace(/<\/(p|h3|h4|li|tr)>/g, '$&\n').replace(/<\/t[dh]>/g, ' | '); return d.textContent.replace(/\n{3,}/g, '\n\n').trim(); };
+async function koCopiar(h, soTexto) {
+  const txt = koTexto(h), html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:12pt">${inst(h)}</div>`;
+  if (!soTexto && window.ClipboardItem) { try { await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type: 'text/html'}), 'text/plain': new Blob([txt], {type: 'text/plain'})})]); toast('Copiado'); return; } catch (e) { /* cai para texto */ } }
+  return copyText(txt);
+}
+const KOA = {
+  undo: () => koUndo(), prev: () => koGo(koCur - 1), next: () => koGo(koCur + 1), sair: () => { location.hash = '#painel'; },
+  qAdd: async b => { koMark(); const Q = koQs(), B = Q.filter(q => koBloco(q) === b.dataset.b), last = B[B.length - 1], n = Math.max(0, ...Q.map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)) + 1, id = nid();
+    koFoco = id; await put('quest', id, {codigo: 'Q' + String(n).padStart(2, '0'), bloco: koBlocoNome(b.dataset.b), texto: '', orig: '', sit: 'nova', nota: '', aplica: b.dataset.b === 'D' ? 'prt' : 'todas', tipo: 'longo', opcoes: '', obrig: '', gera: '', ajuda: '', ordem: last ? +last.ordem + 0.01 : Math.max(0, ...Q.map(q => +q.ordem || 0)) + 1}); },
+  up: b => koMover(b, -1), down: b => koMover(b, 1),
+  restore: async b => { const q = koQ(b.closest('[data-kqid]').dataset.kqid); koMark(); await upd('quest', q.id, {texto: q.orig, sit: q.sit === 'alt' ? '' : q.sit}); },
+  qDel: async b => { koMark(); await del('quest', b.closest('[data-kqid]').dataset.kqid); toast('Pergunta excluída. Use Desfazer para recuperar.'); },
+  rowAdd: async b => { koMark(); const t = b.dataset.t; await updD('kickoff', {[t]: [...ko()[t], KO_ROW[t]()]}); },
+  rowDel: async b => { koMark(); const t = b.dataset.t, A = [...ko()[t]]; A.splice(+b.dataset.i, 1); await updD('kickoff', {[t]: A}); toast('Linha excluída. Use Desfazer para recuperar.'); },
+  colRm: async b => { koMark(); const K = ko(), A = K.cols.filter((x, i) => i !== +b.dataset.i); await updD('kickoff', {cols: A}); await koQuadro(A, K.tipos); },
+  tipoRm: async b => { koMark(); const K = ko(), A = K.tipos.filter((x, i) => i !== +b.dataset.i); await updD('kickoff', {tipos: A}); await koQuadro(K.cols, A); },
+  seed: async () => { koMark(); await koSemear(); toast('Perguntas da pauta carregadas'); },
+  cpAta: () => koCopiar(koAtaHTML()), cpTxt: () => koCopiar(koAtaHTML(), true),
+  cpQ: () => koCopiar('<h3>Questionário de levantamento de necessidades de TIC – PDTIC 2027-2028</h3>' + koQFinalHTML()),
+  reset: () => { $('#ko-rsbox').hidden = false; }, rsNo: () => { $('#ko-rsbox').hidden = true; },
+  rsOk: async () => { koMark(); await putD('kickoff', {}); await updD('questionario', {prazo: ''}); await koSemear(); toast('Reunião recomeçada'); }
+};
+async function koMover(b, dir) {
+  const id = b.closest('[data-kqid]').dataset.kqid, q = koQ(id), B = koQs().filter(x => koBloco(x) === koBloco(q)), i = B.findIndex(x => x.id === id), j = i + dir;
+  if (j < 0 || j >= B.length) return; koMark(); const oi = +B[i].ordem || i, oj = +B[j].ordem || j;
+  await upd('quest', B[i].id, {ordem: oj === oi ? oi + dir * 0.001 : oj}); await upd('quest', B[j].id, {ordem: oi});
+}
+document.addEventListener('click', e => {
+  if (S.view !== 'reuniao') return; const b = e.target.closest('#ko [data-koa], #ko [data-kogo]'); if (!b || b.disabled) return;
+  if (b.dataset.kogo !== undefined) { koGo(+b.dataset.kogo); return; }
+  const f = KOA[b.dataset.koa]; if (f) Promise.resolve(f(b)).catch(fail);
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.closest || !t.closest('#ko')) return;
+  if (t.tagName === 'TEXTAREA') { t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }
+  const c = t.closest('[data-kqid]');
+  if (c && t.dataset.kq === 'texto') { const q = koQ(c.dataset.kqid); if (!q) return; const st = koSitTexto(q, t.value); c.dataset.st = st || ''; const s = c.querySelector('[data-kq=sit]'); if (s) s.value = st || ''; }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#ko')) return;
+  const c = t.closest('[data-kqid]');
+  if (c && t.dataset.kq) { koCampoQ(c.dataset.kqid, t.dataset.kq, t.value).catch(fail); return; }
+  if (t.dataset.kop) { koMark(); updD('kickoff', koPatch(t.dataset.kop, t.type === 'checkbox' ? t.checked : t.value)).catch(fail); return; }
+  if (t.dataset.kpz) { koMark(); (t.dataset.kpz === 'quest' ? updD('questionario', {prazo: t.value}) : updD('kickoff', {prazos: {[t.dataset.kpz]: t.value}})).catch(fail); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target; if (!f.dataset || !f.dataset.kof) return; e.preventDefault(); e.stopImmediatePropagation();
+  const v = f.elements.v.value.trim(); if (!v) return; koMark(); const K = ko(), k = f.dataset.kof, A = [...K[k], v];
+  updD('kickoff', {[k]: A}).then(() => koQuadro(k === 'cols' ? A : K.cols, k === 'tipos' ? A : K.tipos)).catch(fail);
+}, true);
+document.addEventListener('focusin', e => { const sl = e.target.closest && e.target.closest('.ko-slide'), d = $('#ko-deck'); if (!sl || !d) return; const i = +sl.id.slice(6); if (i !== koCur || d.scrollLeft !== i * d.clientWidth) { koCur = i; d.scrollTo({left: i * d.clientWidth, behavior: 'instant'}); koSync(); } });
+document.addEventListener('keydown', e => {
+  if (S.view !== 'reuniao') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.closest('input,textarea')) { e.preventDefault(); koUndo().catch(fail); return; }
+  if (e.target.closest('input,textarea,select')) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); koGo(koCur + 1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); koGo(koCur - 1); }
+});
+window.addEventListener('resize', () => { const d = $('#ko-deck'); if (d) d.scrollTo({left: koCur * d.clientWidth, behavior: 'instant'}); });
