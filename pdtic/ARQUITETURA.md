@@ -179,7 +179,7 @@ deliberações, notas, prazos de envio e de entrevistas, entrevistas, frentes, S
 semanal e encaminhamentos), o prazo do questionário em `cfg/questionario.prazo` e as perguntas na própria
 coleção `quest` (2.6), com os campos `orig` (texto da pauta), `sit` (em discussão, mantida, alterada, retirada,
 nova), `nota` e `aplica`. Pergunta retirada continua na base, mas sai do questionário da unidade (`qAtivas`).
-Cada frente tem data de entrega (`frentes[].data`), mostrada numa linha do tempo com o recesso e as férias e levada à ata. As colunas e os tipos do quadro de necessidades vão para a orientação da pergunta do quadro. O botão
+Cada frente tem responsável e participantes escolhidos entre os integrantes da equipe (`frentes[].resp`, `frentes[].apoio` como lista; `koNomes` aceita o texto antigo) e data de entrega (`frentes[].data`), mostrada numa linha do tempo com o recesso e as férias e levada à ata. As colunas e os tipos do quadro de necessidades vão para a orientação da pergunta do quadro. O botão
 "Carregar as 15 perguntas da pauta" (`koSemear`) troca a base pelas perguntas da pauta (`KO_QBASE`, domínio).
 O Desfazer guarda retratos da reunião, do prazo e das perguntas; a ata e o questionário final saem por cópia.
 

@@ -869,6 +869,7 @@ async function koUndo() {
   toast('Alteração desfeita');
 }
 async function koSemear() { let n = 0; for (const q of all('quest')) { await del('quest', q.id); if (++n % 15 === 0) await sleep(300); } for (const q of koQBase()) await put('quest', nid(), q); }
+const koLer = path => path.split('.').reduce((o, k) => o?.[k], ko());
 const koQ = id => S.c.quest.get(id) ? {...S.c.quest.get(id), id} : null;
 async function koCampoQ(id, f, v) { const q = koQ(id); if (!q) return; koMark(); await upd('quest', id, f === 'texto' ? {texto: v, sit: koSitTexto(q, v)} : {[f]: v}); }
 async function koQuadro(cols, tipos) { const q = koQs().find(x => x.orig === KO_QUADRO); if (q) await upd('quest', q.id, {ajuda: koAjudaQuadro(cols, tipos)}); }
@@ -885,6 +886,7 @@ const KOA = {
   up: b => koMover(b, -1), down: b => koMover(b, 1),
   restore: async b => { const q = koQ(b.closest('[data-kqid]').dataset.kqid); koMark(); await upd('quest', q.id, {texto: q.orig, sit: q.sit === 'alt' ? '' : q.sit}); },
   qDel: async b => { koMark(); await del('quest', b.closest('[data-kqid]').dataset.kqid); toast('Pergunta excluída. Use Desfazer para recuperar.'); },
+  pesRm: async b => { koMark(); const L = koNomes(koLer(b.dataset.p)); L.splice(+b.dataset.j, 1); await updD('kickoff', koPatch(b.dataset.p, L)); },
   rowAdd: async b => { koMark(); const t = b.dataset.t; await updD('kickoff', {[t]: [...ko()[t], KO_ROW[t]()]}); },
   rowDel: async b => { koMark(); const t = b.dataset.t, A = [...ko()[t]]; A.splice(+b.dataset.i, 1); await updD('kickoff', {[t]: A}); toast('Linha excluída. Use Desfazer para recuperar.'); },
   colRm: async b => { koMark(); const K = ko(), A = K.cols.filter((x, i) => i !== +b.dataset.i); await updD('kickoff', {cols: A}); await koQuadro(A, K.tipos); },
@@ -918,6 +920,8 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#ko')) return;
   const c = t.closest('[data-kqid]');
   if (c && t.dataset.kq) { koCampoQ(c.dataset.kqid, t.dataset.kq, t.value).catch(fail); return; }
+  if (t.dataset.kpl) { const L = koNomes(koLer(t.dataset.kpl)); if (!t.value) return; koMark(); if (t.dataset.j === 'novo') L.push(t.value); else L[+t.dataset.j] = t.value; updD('kickoff', koPatch(t.dataset.kpl, [...new Set(L)])).catch(fail); return; }
+  if (t.dataset.kop && /^frentes\.\d+\.resp$/.test(t.dataset.kop)) { koMark(); const i = +t.dataset.kop.split('.')[1], F = ko().frentes.map(x => ({...x})); F[i].resp = t.value; F[i].apoio = koNomes(F[i].apoio).filter(n => n !== t.value); updD('kickoff', {frentes: F}).catch(fail); return; }
   if (t.dataset.kop) { koMark(); updD('kickoff', koPatch(t.dataset.kop, t.type === 'checkbox' ? t.checked : t.value)).catch(fail); return; }
   if (t.dataset.kpz) { koMark(); (t.dataset.kpz === 'quest' ? updD('questionario', {prazo: t.value}) : updD('kickoff', {prazos: {[t.dataset.kpz]: t.value}})).catch(fail); }
 });
