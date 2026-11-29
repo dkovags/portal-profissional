@@ -1357,9 +1357,9 @@ function koDelib(k) {
 <div><label class="f" for="ko-dn-${k}">O que foi decidido</label><textarea id="ko-dn-${k}" data-kop="delib.${k}.nota" rows="2" placeholder="Texto que vai para a ata">${esc(d.nota)}</textarea></div></div></section>`;
 }
 function koTabela(key, cols, o = {}) {
-  const R = ko()[key], cel = (r, i, [c, l, , tp]) => tp === 'chk' ? `<input type="checkbox" aria-label="${esc(l)}" data-kop="${key}.${i}.${c}"${r[c] ? ' checked' : ''}>` : tp && typeof tp === 'object' ? `<select aria-label="${esc(l)}" data-kop="${key}.${i}.${c}">${opt(tp, r[c])}</select>` : `<textarea rows="1" aria-label="${esc(l)}" data-kop="${key}.${i}.${c}">${esc(r[c])}</textarea>`;
-  return `<div class="scroll"><table class="ko-ed"><thead><tr>${cols.map(c => `<th${c[2] ? ` style="width:${c[2]}"` : ''}>${esc(c[1])}</th>`).join('')}${o.fixa ? '' : '<th class="x"></th>'}</tr></thead><tbody>
-${R.map((r, i) => `<tr>${cols.map(c => `<td data-l="${esc(c[1])}">${cel(r, i, c)}</td>`).join('')}${o.fixa ? '' : `<td class="x"><button class="ko-s" data-koa="rowDel" data-t="${key}" data-i="${i}" aria-label="Excluir a linha">×</button></td>`}</tr>`).join('')}</tbody></table></div>
+  const R = ko()[key], cel = (r, i, [c, l, , tp]) => tp === 'data' ? `<input type="date" aria-label="${esc(l)}" data-kop="${key}.${i}.${c}" value="${esc(r[c] || '')}" min="2026-11-30" max="2027-02-15">${r[c] ? `<small class="ko-calc">Dia ${koDiff(KO_DIA0, r[c])} · ${koOndeH(r[c]) || 'depois das férias'}</small>` : ''}` : tp === 'chk' ? `<input type="checkbox" aria-label="${esc(l)}" data-kop="${key}.${i}.${c}"${r[c] ? ' checked' : ''}>` : tp && typeof tp === 'object' ? `<select aria-label="${esc(l)}" data-kop="${key}.${i}.${c}">${opt(tp, r[c])}</select>` : `<textarea rows="1" aria-label="${esc(l)}" data-kop="${key}.${i}.${c}">${esc(r[c])}</textarea>`;
+  return `<div class="scroll"><table class="ko-ed"><thead><tr>${o.num ? '<th style="width:2.5em">Nº</th>' : ''}${cols.map(c => `<th${c[2] ? ` style="width:${c[2]}"` : ''}>${esc(c[1])}</th>`).join('')}${o.fixa ? '' : '<th class="x"></th>'}</tr></thead><tbody>
+${R.map((r, i) => `<tr>${o.num ? `<td data-l="Nº" class="ko-n">${i + 1}</td>` : ''}${cols.map(c => `<td data-l="${esc(c[1])}">${cel(r, i, c)}</td>`).join('')}${o.fixa ? '' : `<td class="x"><button class="ko-s" data-koa="rowDel" data-t="${key}" data-i="${i}" aria-label="Excluir a linha">×</button></td>`}</tr>`).join('')}</tbody></table></div>
 ${o.fixa ? '' : `<button class="ko-s ko-mt8" data-koa="rowAdd" data-t="${key}">${esc(o.add || 'Acrescentar linha')}</button>`}`;
 }
 function koVCapa() {
@@ -1452,8 +1452,15 @@ function koVFrentes() {
   const p = koPrazos(), dd = [p.quest && `questionário até ${dt(p.quest)}`, p.entrev && `entrevistas até ${dt(p.entrev)}`].filter(Boolean).join(' e ');
   return `${koHdr(5, 'Frentes de trabalho e responsáveis', 'Os nove integrantes se dividem em sete frentes, cada uma com um responsável pela entrega e pelo prazo. A distribuição segue a lotação registrada no PDNTI 2024-2025: confirme se ela mudou.')}
 <p class="ko-pn ko-mt">${dd ? `Datas decididas no item 4: <b>${esc(dd)}</b>. Ajuste os prazos das frentes de levantamento e de consolidação a partir delas.` : '<span class="ko-warn">Os prazos do questionário e das entrevistas ainda não foram definidos no item 4.</span>'}</p>
-${koTabela('frentes', [['f', 'Frente', '24%'], ['resp', 'Responsável', '15%'], ['apoio', 'Apoio', '17%'], ['ent', 'Entrega'], ['prazo', 'Prazo', '9em'], ['ok', 'Confirmada', '7em', 'chk']], {add: 'Acrescentar frente'})}
+${koTlFrentes()}${koTabela('frentes', [['f', 'Frente', '20%'], ['resp', 'Responsável', '13%'], ['apoio', 'Apoio', '14%'], ['ent', 'Entrega'], ['data', 'Data de entrega', '11em', 'data'], ['prazo', 'Observação do prazo', '10em'], ['ok', 'Confirmada', '6.5em', 'chk']], {add: 'Acrescentar frente', num: true})}
 <p class="small ko-mut">A demanda de segurança da informação, proteção de dados e IA (Encarregado de Dados, CGIA e NIIA) fica com Flavio Aparecido Angelo, dentro da frente da PGT.</p>${koNota('frentes', 'Registro sobre as frentes')}${koDelib('d4')}`;
+}
+function koTlFrentes() {
+  const p = koPrazos(), F = ko().frentes, M = [['2027-02-05', 'Minuta ao SGCTI', '']];
+  if (p.quest) M.push([p.quest, 'Fim do questionário', 'km-g']); if (p.entrev) M.push([p.entrev, 'Fim das entrevistas', 'km-g']);
+  const G = {}; F.forEach((f, i) => { if (f.data) (G[f.data] = G[f.data] || []).push(i + 1); });
+  Object.entries(G).forEach(([d, n]) => M.push([d, n.length > 1 ? `Frentes ${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : `Frente ${n[0]}`, 'km-d']));
+  return F.some(f => f.data) ? koTimeline('2026-11-30', '2027-02-15', M, KO_BANDS) + '<p class="small ko-mut">Os números são os das frentes na tabela abaixo.</p>' : '';
 }
 function koVSgcti() {
   return `${koHdr(6, 'Papel do SGCTI no Diagnóstico', 'O SGCTI entra em quatro pontos, sem perder a independência que o Plano de Trabalho exige. A Portaria nº 1456.2026 dá ao Subcomitê o apoio consultivo e operacional à Equipe e a manifestação técnica prévia.')}
@@ -1492,7 +1499,7 @@ function koAtaHTML() {
 ${ch.length ? '<p>Alterações no questionário:</p><ul>' + ch.map(q => `<li>Bloco ${esc(koBloco(q))}${nm[q.id] ? ', pergunta ' + nm[q.id] : ''} (${esc(KO_SIT[q.sit].toLowerCase())}): ${esc(q.texto)}${String(q.nota || '').trim() ? ' (' + esc(q.nota) + ')' : ''}</li>`).join('') + '</ul>' : ''}
 <p>Unidades a entrevistar:</p>${t(['Unidade', 'Critério', 'Entrevistadores'], K.unid.filter(u => u.ok && String(u.u).trim()).map(u => [u.u, u.crit, u.ent]))}
 ${K.prts.some(r => r.sel) ? `<p>PRTs escolhidas: ${K.prts.filter(r => r.sel).map(r => esc(r.quais || r.t)).join('; ')}.</p>` : ''}
-<h4>5. Frentes de trabalho</h4>${t(['Frente', 'Responsável', 'Apoio', 'Entrega', 'Prazo'], K.frentes.filter(f => String(f.f).trim()).map(f => [f.f, f.resp, f.apoio, f.ent, f.prazo]))}${nt('frentes')}
+<h4>5. Frentes de trabalho</h4>${t(['Frente', 'Responsável', 'Apoio', 'Entrega', 'Data de entrega'], K.frentes.filter(f => String(f.f).trim()).map(f => [f.f, f.resp, f.apoio, f.ent, [koFmt(f.data), f.prazo].filter(Boolean).join(' · ') || 'a definir']))}${nt('frentes')}
 <h4>6. Papel do SGCTI</h4><ul>${K.sgcti.map(r => `<li>${esc(r.t)}: ${esc(KO_MST[r.st].toLowerCase())}${String(r.nota).trim() ? ' (' + esc(r.nota) + ')' : ''}.</li>`).join('')}</ul>${nt('sgcti')}
 <h4>7. Riscos, rotina e encaminhamentos</h4>${t(['Medida', 'Quem', 'Quando', 'Decisão'], K.medidas.filter(m => String(m.m).trim()).map(m => [m.m, m.quem, m.quando, KO_MST[m.st]]))}
 ${K.ferias.some(f => String(f.per).trim()) ? '<p>Férias da equipe:</p>' + t(['Integrante', 'Período', 'Substituto'], K.ferias.filter(f => String(f.per).trim()).map(f => [f.p, f.per, f.subst])) : ''}

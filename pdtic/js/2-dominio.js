@@ -1421,7 +1421,7 @@ function koDef() {
       ['Organização da TIC: pessoas, contratos, sistemas e infraestrutura', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Quadro de pessoal, contratos vigentes e inventário de sistemas e ativos', '11/12'],
       ['Levantamento de necessidades da PGT (secretarias, coordenadorias e órgãos oficiados)', 'Bruno Lopes Cotrim', 'Gabriela Serediniki Mendes Braga e Diego Kovags Moreira', 'Entrevistas realizadas e questionários recebidos', 'A definir no kickoff'],
       ['Levantamento de necessidades das PRTs', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques', 'Entrevistas, oficinas regionais e questionários recebidos', 'A definir no kickoff'],
-      ['Consolidação do inventário e proposta de priorização', 'Arthur Nunes Santos', 'Ivy Stefany Vieira Flores Toscano e Valéria Cristina Vasques', 'Inventário consolidado e proposta de priorização', 'A definir no kickoff']], ([f, resp, apoio, ent, prazo]) => ({f, resp, apoio, ent, prazo, ok: false})),
+      ['Consolidação do inventário e proposta de priorização', 'Arthur Nunes Santos', 'Ivy Stefany Vieira Flores Toscano e Valéria Cristina Vasques', 'Inventário consolidado e proposta de priorização', 'A definir no kickoff']], ([f, resp, apoio, ent, prazo]) => ({f, resp, apoio, ent, data: /^\d\d\/12$/.test(prazo) ? `2026-12-${prazo.slice(0, 2)}` : '', prazo: /^\d\d\/12$/.test(prazo) ? '' : prazo, ok: false})),
     sgcti: lin([
       ['Ponte com as PRTs', 'André Ricardo Pereira Mattos e Messias José Amador do Nascimento são dirigentes de TIC regionais. Eles podem mobilizar os pares, cobrar respostas e conduzir as oficinas regionais com Joelson.'],
       ['Revisão rápida do questionário', 'Envio aos integrantes do SGCTI logo depois do kickoff, com prazo curto para sugestões, antes da expedição às unidades.'],
@@ -1445,7 +1445,7 @@ function ko() {
   for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
   return o;
 }
-const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: '', ent: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
+const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: '', ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
 // patch para updD a partir de um caminho como "frentes.2.resp" ou "delib.d1.st"
 function koPatch(path, v) {
   const [k, ...r] = path.split('.'), base = ko()[k];
