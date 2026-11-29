@@ -129,9 +129,24 @@ registro; a cópia de segurança JSON não leva o conteúdo.
 `semExpediente(data)` (domínio) junta fim de semana, feriados nacionais e pontos facultativos usuais (Páscoa
 calculada), os dias do art. 62 da Lei 5.010/1966 adotados no MPU, emendas automáticas (segunda antes de
 feriado na terça, sexta depois de feriado na quinta), a lista livre `pt.naoUteis` e os períodos de
-suspensão. `diaData` e a proposta de cronograma passam início e término para o próximo dia útil; a
-contagem continua em dias corridos. Depois do G1, o servidor aceita mudar só `marco0` em `cfg/pt` e só
-`inicio`/`fim` no cronograma (o G1 aprova prazos em dias, não datas).
+suspensão. Só o término (a entrega) passa para o próximo dia útil (`diaData`); o início segue o dia corrido
+(`diaCorrido`), e a contagem continua em dias corridos. Depois do G1, o servidor aceita mudar só `marco0` em
+`cfg/pt` e, no cronograma, só `inicio`/`fim` e os campos de execução (o G1 aprova prazos em dias, não datas).
+
+## Execução do cronograma
+
+Cada etapa de `crono` guarda a execução registrada pelo coordenador: `situacao` ('' não iniciada, `andamento`,
+`concluida`, `suspensa`), `inicioReal`, `fimReal` e `obsExec`. `cronoSit` (domínio) calcula o atraso
+(término previsto vencido sem conclusão, início vencido sem registro, conclusão depois do previsto) e
+`cronoExec` resume. O sistema nunca reprograma: mudar `inicio`/`fim` previstos é decisão do coordenador. O
+quadro "Execução do cronograma" (1.7), as cores da linha do tempo e a seção 2 do relatório de andamento usam
+esses dados. O servidor libera esses campos depois do G1 (`LinhaDeBase::CRONO_LIVRE`).
+
+## Planilhas de trabalho
+
+Modelos, inventário, trilha de auditoria, saúde do sistema e planilha do levantamento saem em XLSX
+(`baixarPlanilha`, controle, sobre `xlsx()`); sem download, copiam CSV. Os importadores leem XLSX ou CSV
+(`lerPlanilha`). Os pacotes de dados abertos continuam em CSV.
 
 ## Acesso pela unidade
 

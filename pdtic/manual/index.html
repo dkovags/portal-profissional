@@ -173,7 +173,7 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <p>Faça isto:</p>
 <ol>
 <li>Clique em <strong>1.8 Aprovação · G1</strong>. Leia o verificador: tudo <strong>OK</strong>, exceto um <strong>Alerta</strong> (V24) por falta de documentos de referência. Alerta não impede a aprovação.</li>
-<li>Em <strong>Deliberação do Comitê</strong>, informe a <strong>Data da reunião</strong> (28/05/2027), deixe <strong>Decisão</strong> em Aprovado e preencha o <strong>Nº do documento no SEI</strong> (0001234).</li>
+<li>Em <strong>Aprovação do plano de trabalho</strong>, informe a <strong>Data da aprovação</strong> (28/05/2027): a data da reunião do Comitê ou, quando o plano é aprovado por ato da autoridade, a data em que o ato foi assinado. Deixe <strong>Decisão</strong> em Aprovado e preencha o <strong>Nº do documento no SEI</strong> (0001234). O nome do processo segue o perfil do órgão (por exemplo, SEI ou PJe).</li>
 <li>Clique em <strong>Registrar deliberação</strong>.</li>
 </ol>
 <figure><img src="img/t_3.webp?v=15525da0" alt="Tela 1.8 com a faixa verde Sem bloqueios, o verificador quase todo OK e o quadro Deliberação do Comitê" width="1360" height="860" loading="lazy"><figcaption>Figura T1 (dados fictícios). O G1 pronto para o comitê: faixa verde "Sem bloqueios" e, embaixo, o quadro da deliberação.</figcaption></figure>
@@ -421,7 +421,7 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <tr>
 <td>1.6 Princípios e diretrizes</td>
 <td>Registre os princípios que o plano seguirá</td>
-<td><strong>Incluir os princípios da EFGD 2024 a 2027</strong></td>
+<td><strong>Incluir os princípios da EFGD 2024 a 2027</strong> (só aparece quando o perfil normativo exige o Decreto nº 12.198/2024)</td>
 </tr>
 <tr>
 <td>1.7 Plano de trabalho</td>
@@ -507,7 +507,7 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <figure><img src="img/necessidades.webp?v=5c88c9b6" alt="Inventário de necessidades com abas por tipo, filtros e lista com código, etiquetas e pontuação" width="1360" height="860" loading="lazy"><figcaption>Figura 5 (dados fictícios). Inventário de necessidades (2.7 a 2.11): abas por tipo, busca e filtros no topo.</figcaption></figure>
 <ol>
 <li>Para incluir à mão, clique em <strong>Nova necessidade</strong>.</li>
-<li>Para trazer muitas de uma vez, use <strong>Importar CSV</strong>.</li>
+<li>Para trazer muitas de uma vez, use <strong>Importar planilha</strong> (XLSX ou CSV).</li>
 <li>Clique no código (N-001, N-002…) para abrir a ficha completa: descrição, problema que resolve, GUT preliminar, faixas de custo e esforço, dependências.</li>
 </ol>
 <h3 id="54-consolidacao-alinhamento-e-g2-212-a-214">5.4 Consolidação, alinhamento e G2 (2.12 a 2.14)</h3>
@@ -688,10 +688,10 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <li>Abra <strong>Trilha de auditoria</strong> e filtre por período, pessoa ou coleção.</li>
 <li>Clique em <strong>Histórico</strong> para ver todas as versões de um registro.</li>
 <li>Para desfazer uma alteração errada, use o botão de restauração da versão desejada e confirme em <strong>Confirmar a restauração</strong>.</li>
-<li><strong>Baixar CSV</strong> exporta o que está filtrado.</li>
+<li><strong>Baixar planilha (XLSX)</strong> exporta o que está filtrado.</li>
 </ol>
 <h3 id="114-saude-do-sistema-administrador-e-auditor">11.4 Saúde do sistema (administrador e auditor)</h3>
-<p>Mostra erros, recusas do servidor, uso das telas e tempos de resposta registrados enquanto as pessoas usam o sistema. Escolha o período (7, 30 ou 90 dias) e clique em <strong>Atualizar</strong>. Use <strong>Baixar CSV</strong> para mandar a quem dá suporte. No modo local, a tela mostra só os eventos da sessão atual.</p>
+<p>Mostra erros, recusas do servidor, uso das telas e tempos de resposta registrados enquanto as pessoas usam o sistema. Escolha o período (7, 30 ou 90 dias) e clique em <strong>Atualizar</strong>. Use <strong>Baixar planilha (XLSX)</strong> para mandar a quem dá suporte. No modo local, a tela mostra só os eventos da sessão atual.</p>
 <h3 id="115-ia-por-copiar-e-colar">11.5 IA por copiar e colar</h3>
 <p>Sem um serviço de IA contratado, o sistema pode usar uma ferramenta de IA que o órgão já autoriza: ele monta o pedido, você cola na ferramenta e traz a resposta de volta. A IA só sugere; nada é gravado sem o seu aceite.</p>
 <p>Para ligar (administrador):</p>
@@ -781,12 +781,15 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 </ul>
 <p>Você deve ver: o nome do arquivo e o tamanho. Ao abrir, o sistema confere se o conteúdo é o mesmo que foi enviado. A trilha de auditoria registra só o nome e o código de conferência (hash), não o conteúdo.</p>
 <h3 id="132-dias-sem-expediente-no-cronograma-17">13.2 Dias sem expediente no cronograma (1.7)</h3>
-<p>Nenhuma entrega fica marcada para sábado, domingo, feriado, emenda ou período de suspensão: a data passa para o próximo dia útil. A contagem do prazo continua em dias corridos, a partir do dia seguinte ao dia 0.</p>
+<p>Nenhuma entrega (o término de uma etapa) fica marcada para sábado, domingo, feriado, emenda ou período de suspensão: a data passa para o próximo dia útil. O início da etapa segue o dia corrido do plano, mesmo que caia em dia sem expediente. A contagem do prazo continua em dias corridos, a partir do dia seguinte ao dia 0.</p>
 <ol>
 <li>No quadro <strong>Dias sem expediente</strong>, deixe marcados os feriados e as emendas automáticas (por exemplo, segunda-feira 07/12/2026, entre o fim de semana e o Dia da Justiça).</li>
 <li>Em <strong>Outros dias sem expediente</strong>, digite um por linha os dias da portaria anual do órgão que não estão na lista, como <code>24/12 Véspera de Natal</code> ou <code>02/01/2027 a 05/01/2027 Expediente suspenso</code>.</li>
-<li>Se aparecer o aviso de datas em dia sem expediente, clique em <strong>Passar para o próximo dia útil</strong>.</li>
+<li>Se aparecer o aviso de términos de etapa em dia sem expediente, clique em <strong>Passar para o próximo dia útil</strong>.</li>
 </ol>
+<p><strong>Execução do cronograma.</strong> Abaixo da linha do tempo, o quadro <strong>Execução do cronograma</strong> registra o que de fato aconteceu em cada etapa: a <strong>Situação</strong> (Não iniciada, Em andamento, Concluída ou Suspensa), o <strong>Início real</strong>, o <strong>Término real</strong> e uma <strong>Observação</strong>. O quadro continua editável depois do G1, porque não altera o plano aprovado.</p>
+<p>O sistema calcula o atraso sozinho: a etapa não concluída cujo término previsto já passou aparece como <strong>Atrasada</strong>; a que deveria ter começado e ainda não foi marcada, como <strong>Início atrasado</strong>; a concluída depois do previsto, como <strong>Concluída com atraso</strong>. Na linha do tempo, as barras ganham a cor da situação e uma linha vertical marca o dia de hoje. O sistema nunca reprograma: mudar o início ou o término previstos é decisão do coordenador.</p>
+<p>O <strong>Relatório de andamento</strong> traz uma seção <strong>Cronograma da elaboração</strong>, com o previsto, o realizado e a situação de cada etapa.</p>
 <p>Você deve ver: em <strong>Dias úteis afetados</strong>, a lista dos feriados e emendas do período do cronograma.</p>
 <h3 id="133-ato-de-aprovacao-do-plano-de-trabalho-18">13.3 Ato de aprovação do plano de trabalho (1.8)</h3>
 <ol>

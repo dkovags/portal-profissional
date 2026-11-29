@@ -223,3 +223,10 @@ table.gantt tr.gm td{background:var(--sf2);padding-top:8px}
 .navet{display:flex;justify-content:space-between;gap:12px;margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--ln)}.navet .btn{white-space:normal;text-align:left;max-width:48%}.navet .btn[rel=next]{text-align:right;margin-left:auto}.navet small{display:block;font-size:12px;font-weight:600;opacity:.8}
 @media(max-width:600px){header .live{order:5;flex-basis:100%;margin-left:0;text-align:left}header [data-a=sair]{margin-left:auto}.toolbar .btn.s{width:100%;justify-content:flex-start;text-align:left}.navet .btn{max-width:none;flex:1 1 0;padding:8px 12px}}
 .chkb input[type=checkbox],fieldset.ck input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--pri)}
+.gt i.g-ok{background:var(--ok)}.gt i.g-an{background:var(--pri)}.gt i.g-at{background:var(--er)}.gt i.g-su{background:var(--mut)}
+.gt .hoje{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.gleg span{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.gleg span::before{content:"";width:12px;height:8px;border-radius:2px;background:var(--pri)}
+.gleg .g-ok::before{background:var(--ok)}.gleg .g-at::before{background:var(--er)}.gleg .g-su::before{background:var(--mut)}
+.sit-at{color:var(--er);font-weight:600;display:block}
+.sit-n{color:var(--er)}
+table.tex{width:100%;table-layout:fixed;min-width:820px}table.tex td textarea{min-width:0;field-sizing:fixed;width:100%}table.tex td input,table.tex td select{font-size:14px;padding-left:6px;padding-right:2px}

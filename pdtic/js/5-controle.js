@@ -220,7 +220,9 @@ PCH.impMap = (el, v) => { S.imp.map[el.dataset.k] = v === '' ? '' : +v; render()
 PCH.impSt = (el, v) => { S.imp.st[el.dataset.v] = v; render(); };
 PCH.impRc = (el, v) => { S.imp.rc[el.dataset.v] = v; render(); };
 PCH.impModo = (el, v) => { S.imp.modo = v; render(); };
-PACT.impModelo = () => { const t = csv([['Código', 'Iniciativa, meta ou ação', 'Escopo', 'Responsável', 'Priorização', 'Situação final', '% executado', 'Há demanda pendente?', 'Comentário', 'Motivos de não conclusão', 'Resultados e benefícios', 'Recomendação para o próximo ciclo'], ['TI-01', 'Migrar 60% dos servidores para nuvem', 'Migração dos servidores do datacenter', 'Infraestrutura', 'Prioritário', 'Em execução', '40%', 'Sim. 1) Migrar o file server; 2) Desativar o datacenter secundário', 'A contratação de nuvem atrasou um ano', 'contratação pendente', '', 'continuar no próximo ciclo'], ['TI-02', 'Implantar MFA para todos os usuários', '', 'Segurança', 'Prioritário', 'Concluída', '100%', 'Não', '', '', 'redução de risco de cibersegurança', 'encerrar formalmente']]); return S.dl ? save('modelo-pdtic-anterior.csv', t) : copyText(t); };
+// planilhas de trabalho em XLSX (abrem igual no Excel e no Google Planilhas); sem download, copia como CSV
+const baixarPlanilha = (nome, rows, aba) => S.dl ? save(nome + '.xlsx', xlsx(rows, aba || 'Planilha')) : copyText(csv(rows));
+PACT.impModelo = () => { const R = ([['Código', 'Iniciativa, meta ou ação', 'Escopo', 'Responsável', 'Priorização', 'Situação final', '% executado', 'Há demanda pendente?', 'Comentário', 'Motivos de não conclusão', 'Resultados e benefícios', 'Recomendação para o próximo ciclo'], ['TI-01', 'Migrar 60% dos servidores para nuvem', 'Migração dos servidores do datacenter', 'Infraestrutura', 'Prioritário', 'Em execução', '40%', 'Sim. 1) Migrar o file server; 2) Desativar o datacenter secundário', 'A contratação de nuvem atrasou um ano', 'contratação pendente', '', 'continuar no próximo ciclo'], ['TI-02', 'Implantar MFA para todos os usuários', '', 'Segurança', 'Prioritário', 'Concluída', '100%', 'Não', '', '', 'redução de risco de cibersegurança', 'encerrar formalmente']]); return baixarPlanilha('modelo-pdtic-anterior', R, 'PDTIC anterior'); };
 PACT.impGravar = async () => {
   const L = impItens(); if (!L.length) return;
   let n = 0;
@@ -253,7 +255,7 @@ PACT.audFiltrar = () => { const v = id => ($('#' + id) || {}).value || ''; S.aud
 PACT.audMais = () => PACT.audLoad(true);
 PACT.audSemPath = () => { S.aud.f.path = ''; S.aud.rows = null; return PACT.audLoad(); };
 PACT.audVer = b => { S.aud = {f: {path: b.dataset.p}, rows: null}; if (S.m) { S.m = null; renderModal(); } if (location.hash !== '#auditoria') location.hash = '#auditoria'; else PACT.audLoad(); };
-PACT.audCsv = () => { const t = csv([['Quando', 'E-mail', 'Papel', 'Ação', 'Etapa', 'Registro', 'Campos', 'Antes', 'Depois'], ...(S.aud.rows || []).map(r => [new Date(r.em).toLocaleString('pt-BR'), r.email || '', r.papel || '', AUD_AC[r.acao] || r.acao, COL_L[r.col] || r.col, r.path, (r.campos || []).join(', '), r.antes ? JSON.stringify(r.antes) : '', r.depois ? JSON.stringify(r.depois) : ''])]); return S.dl ? save('trilha-de-auditoria.csv', t) : copyText(t); };
+PACT.audCsv = () => { const R = ([['Quando', 'E-mail', 'Papel', 'Ação', 'Etapa', 'Registro', 'Campos', 'Antes', 'Depois'], ...(S.aud.rows || []).map(r => [new Date(r.em).toLocaleString('pt-BR'), r.email || '', r.papel || '', AUD_AC[r.acao] || r.acao, COL_L[r.col] || r.col, r.path, (r.campos || []).join(', '), r.antes ? JSON.stringify(r.antes) : '', r.depois ? JSON.stringify(r.depois) : ''])]); return baixarPlanilha('trilha-de-auditoria', R, 'Trilha'); };
 PACT.usrLoad = async () => { S.busy.usr = true; try { S.usr = await window.PDTIC_ADMIN.list(); } catch (e) { fail(e); S.usr = []; } finally { S.busy.usr = false; render(); } };
 PACT.usrDel = async b => { try { await window.PDTIC_ADMIN.remove(b.dataset.e); toast('Acesso removido'); } catch (e) { fail(e); } S.usr = null; render(); };
 PACT.sair = () => window.PDTIC_ADMIN && window.PDTIC_ADMIN.sair();
@@ -298,7 +300,7 @@ PCH.inicNec = (el, v) => v ? inicSet(v, el.dataset.id) : null;
 PCH.necInic = async (el, v) => { if (!v) return; const n = S.c.nec.get(el.dataset.n); if (v === '+') { await inicAdd({titulo: n ? cut(n.titulo, 200) : '', necs: [el.dataset.n]}); return; } return inicSet(el.dataset.n, v); };
 PCH.soltaJ = (el, v) => setPri(el.dataset.id, {dec: String(v).trim() ? 'nao' : '', just: cut(v, 400)});
 PACT.addMetaI = b => { const i = S.c.inic.get(b.dataset.i); if (i) return criarMeta({inic: b.dataset.i, necs: inicNecs(i).map(n => n.id), descricao: i.titulo || ''}); };
-PACT.inicModelo = () => { const t = csv([['Código', 'Título', 'Escopo', 'Área responsável', 'Gerente', 'RGT', 'Necessidades'], ['TI-PTM.Nuvem', 'Descontinuar salas técnicas de TIC das unidades', 'Migrar file servers e controladores de domínio para a nuvem', 'Infraestrutura', '', 'Transform', 'N-012, N-031']]); return S.dl ? save('modelo-iniciativas.csv', t) : copyText(t); };
+PACT.inicModelo = () => { const R = ([['Código', 'Título', 'Escopo', 'Área responsável', 'Gerente', 'RGT', 'Necessidades'], ['TI-PTM.Nuvem', 'Descontinuar salas técnicas de TIC das unidades', 'Migrar file servers e controladores de domínio para a nuvem', 'Infraestrutura', '', 'Transform', 'N-012, N-031']]); return baixarPlanilha('modelo-iniciativas', R, 'Iniciativas'); };
 PCH.inicArq = async el => {
   const f = el.files && el.files[0]; el.value = ''; if (!f) return; const T = tabela(await lerPlanilha(f)); if (!T) { toast('A planilha não tem uma tabela reconhecível'); return; }
   const m = guessCols(T.head, [['escopo', ['escopo', 'descricao']], ['resp', ['area responsavel', 'responsavel']], ['gerente', ['gerente']], ['rgt', ['rgt']], ['necs', ['necessidades', 'necessidade']], ['titulo', ['titulo', 'iniciativa', 'nome']], ['codigo', ['codigo', 'id', 'cod']]]);
@@ -314,7 +316,7 @@ PCH.inicArq = async el => {
   }
   S.focus = null; toast(`${n} iniciativas importadas${v ? `, ${v} necessidades agrupadas` : ''}`);
 };
-PACT.pnacModelo = () => { const t = csv([['Código', 'Contrato', 'Descrição', 'RGT', 'Segmento beneficiado', 'Exercício', 'Investimento', 'Custeio', modoI() ? 'Iniciativa' : 'Ação'], ['PC.83', 'CT 74/2023', 'Datacenter primário', 'Run', 'Toda a organização', anos()[0], '', '2.018.583,00', ''], ['DP.120', '', 'Gerenciador de API', 'Transform', 'TIC', anos()[0], '', '198.000,00', '']]); return S.dl ? save('modelo-plano-contratacoes.csv', t) : copyText(t); };
+PACT.pnacModelo = () => { const R = ([['Código', 'Contrato', 'Descrição', 'RGT', 'Segmento beneficiado', 'Exercício', 'Investimento', 'Custeio', modoI() ? 'Iniciativa' : 'Ação'], ['PC.83', 'CT 74/2023', 'Datacenter primário', 'Run', 'Toda a organização', anos()[0], '', '2.018.583,00', ''], ['DP.120', '', 'Gerenciador de API', 'Transform', 'TIC', anos()[0], '', '198.000,00', '']]); return baixarPlanilha('modelo-plano-contratacoes', R, 'Contratações'); };
 PCH.pnacArq = async el => {
   const f = el.files && el.files[0]; el.value = ''; if (!f) return; const T = tabela(await lerPlanilha(f)); if (!T) { toast('A planilha não tem uma tabela reconhecível'); return; }
   const m = guessCols(T.head, [['contrato', ['contrato', 'instrumento']], ['rgt', ['rgt', 'run grow']], ['segmento', ['segmento', 'beneficiad', 'demandante']], ['invest', ['investimento', 'invest', 'capital']], ['custeio', ['custeio', 'corrente']], ['ano', ['exercicio', 'ano']], ['vinc', ['iniciativa', 'acao', 'vinculo']], ['descricao', ['descricao', 'objeto', 'solucao', 'titulo']], ['codigo', ['codigo', 'cod', 'item', 'id']]]);
@@ -367,7 +369,7 @@ PACT.levCriar = async () => {
   if (c) await upd('camp', c.id, L.fonte === 'entrevista' ? (c.entrevista ? {} : {entrevista: today()}) : (c.resposta ? {} : {resposta: today(), respDoc: c.respDoc || ref.replace(/^Ofício\s*/i, '')}));
   S.lev = null; toast(`${n} necessidades criadas para ${L.u}; classifique o tipo e consolide em 2.12`);
 };
-PACT.levPlan = b => { const t = csv([rHead(), [b.dataset.u]]); return S.dl ? save(`levantamento-${fnm(b.dataset.u)}.csv`, t) : copyText(t); };
+PACT.levPlan = b => { const R = ([rHead(), [b.dataset.u]]); return baixarPlanilha(`levantamento-${fnm(b.dataset.u)}`, R, 'Respostas'); };
 PACT.levPRTs = async () => { const U = unids(), add = Array.from({length: 24}, (_, i) => `PRT ${i + 1}ª Região`).filter(u => !U.includes(u)); await updD('ciclo', {unidades: [...U, ...add]}); toast(`${add.length} PRTs adicionadas às unidades abrangidas`); };
 PACT.levOficio = () => {
   const p = P(), c = cfg(), lc = levCfg(), pl = `${p.nome} (${p.sigla})${c.ciclo ? ' ' + c.ciclo : ''}`;
@@ -617,7 +619,7 @@ PACT.obsLoad = async () => {
 PCH.obsDias = el => { S.obsV.dias = +el.value || 30; S.obsV.rows = null; render(); };
 PACT.obsRecarregar = () => { S.obsV.rows = null; render(); };
 PACT.obsLimpar = async () => { try { const n = await window.PDTIC_ADMIN.limparEventos(90); toast(`${n} eventos antigos apagados`); S.obsV.rows = null; render(); } catch (e) { fail(e); } };
-PACT.obsCsv = () => { const E = window.PDTIC_ADMIN ? S.obsV.rows || [] : OBS.local; return save(`saude-do-sistema-${today()}.csv`, csv([['Quando', 'E-mail', 'Tipo', 'Tela', 'Mensagem', 'Versão', 'Sessão', 'Detalhe'], ...E.map(e => [e.em ? new Date(e.em).toLocaleString('pt-BR') : '', e.email || '', e.tipo, e.tela || '', e.mensagem || '', e.versao || '', e.sessao || '', JSON.stringify(e.detalhe || {})])])); };
+PACT.obsCsv = () => { const E = window.PDTIC_ADMIN ? S.obsV.rows || [] : OBS.local; return baixarPlanilha(`saude-do-sistema-${today()}`, ([['Quando', 'E-mail', 'Tipo', 'Tela', 'Mensagem', 'Versão', 'Sessão', 'Detalhe'], ...E.map(e => [e.em ? new Date(e.em).toLocaleString('pt-BR') : '', e.email || '', e.tipo, e.tela || '', e.mensagem || '', e.versao || '', e.sessao || '', JSON.stringify(e.detalhe || {})])])); };
 async function altGravar(L) {
   if (lockP()) { toast('A minuta aprovada no G3 não muda: reabra o gate para aplicar alterações'); return; }
   const r = altAplicar(L);
@@ -749,7 +751,7 @@ ACT.deliberar = async b => {
   toast(`Linha de base v${versao} registrada`);
 };
 ACT.reabrir = async () => { const m = $('#reab').value.trim(); if (!m) { toast('Informe o motivo da reabertura'); return; } const g2 = S.d.g2 || {}; await putD('g2', {...g2, status: 'reaberto', hist: [...(g2.hist || []), {em: now(), acao: 'Reaberto para alteração', motivo: m}]}); };
-ACT.expCSV = () => save('inventario-necessidades.csv', invCSV());
+ACT.expCSV = () => baixarPlanilha('inventario-necessidades', invRows(), 'Necessidades');
 ACT.cpCSV = () => copyText(invCSV());
 ACT.expDossie = () => save('dossie-diagnostico.html', dossieHTML());
 ACT.expJSON = () => save('backup-diagnostico.json', backup());
@@ -770,11 +772,11 @@ CH.fator = (el, v) => updD('cap', {fator: v});
 CH.alJ = (el, v) => { const n = S.c.nec.get(el.dataset.id); if (n) upd('nec', el.dataset.id, {alin: (n.alin || []).map(a => a.o === el.dataset.o ? {...a, j: cut(v, 300)} : a)}); };
 CH.alSel = (el, v) => { const n = S.c.nec.get(el.dataset.id); if (v && n && !(n.alin || []).some(a => a.o === v)) upd('nec', el.dataset.id, {alin: [...(n.alin || []), {o: v, j: ''}]}); };
 CH.csvIn = async el => {
-  const f = el.files && el.files[0]; if (!f) return; const txt = await f.text(); el.value = '';
-  const rows = parseCSV(txt); if (rows.length < 2) { toast('CSV sem linhas de dados'); return; }
+  const f = el.files && el.files[0]; el.value = ''; if (!f) return;
+  const rows = await lerPlanilha(f); if (!rows) return; if (rows.length < 2) { toast('A planilha não tem linhas de dados'); return; }
   const h = rows[0].map(norm), ix = ks => h.findIndex(x => ks.some(y => x.startsWith(y)));
   const iT = ix(['titulo', 'necessidade', 'nome']), iD = ix(['descri']), iTp = ix(['tipo']), iU = ix(['unidade', 'area']), iO = ix(['origem']), iP = ix(['problema', 'impacto']);
-  if (iT < 0) { toast('O CSV precisa de uma coluna Título'); return; }
+  if (iT < 0) { toast('A planilha precisa de uma coluna Título'); return; }
   const data = rows.slice(1).filter(r => (r[iT] || '').trim()).slice(0, 300), codes = await nextCode(data.length);
   for (let i = 0; i < data.length; i++) { const r = data[i], g = j => j >= 0 ? (r[j] || '').trim() : ''; await put('nec', nid(), {codigo: codes[i], titulo: cut(r[iT], 160), descricao: g(iD), tipo: tipoDe(g(iTp)), unidade: iU >= 0 ? unMatch(g(iU)) : '', origem: origemDe(g(iO)), problema: g(iP), status: 'registrada', g: 3, u: 3, t: 3, alin: [], deps: [], criado: now(), por: S.uid || ''}); if (i % 15 === 14) await sleep(300); }
   toast(`${data.length} necessidades importadas`);

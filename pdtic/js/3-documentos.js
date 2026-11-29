@@ -365,7 +365,8 @@ function audReg(r) {
   return `${esc(COL_L[col] || col)}${docl ? ` · ${esc(docl[0])}` : nome ? ` · ${esc(cut(nome, 70))}` : ''}`;
 }
 const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
-function invCSV() { const om = objMap(); return csv([['Código', 'Título', 'Tipo', 'Unidade demandante', 'Origem', 'Situação', 'G', 'U', 'T', 'GUT', 'Custo', 'Esforço', 'Objetivos alinhados', 'Descrição', 'Problema ou oportunidade'], ...necs().map(n => [n.codigo, n.titulo, TIPOS[n.tipo] || '', n.unidade || '', ORIGENS[n.origem] || '', STATUS[n.status] || '', n.g, n.u, n.t, gutOf(n), lbl(CUSTO, n.custo), lbl(ESF, n.esforco), (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', '), n.descricao || '', n.problema || ''])]); }
+function invCSV() { return csv(invRows()); }
+function invRows() { const om = objMap(); return ([['Código', 'Título', 'Tipo', 'Unidade demandante', 'Origem', 'Situação', 'G', 'U', 'T', 'GUT', 'Custo', 'Esforço', 'Objetivos alinhados', 'Descrição', 'Problema ou oportunidade'], ...necs().map(n => [n.codigo, n.titulo, TIPOS[n.tipo] || '', n.unidade || '', ORIGENS[n.origem] || '', STATUS[n.status] || '', n.g, n.u, n.t, gutOf(n), lbl(CUSTO, n.custo), lbl(ESF, n.esforco), (n.alin || []).map(a => (om.get(a.o) || {}).codigo).filter(Boolean).join(', '), n.descricao || '', n.problema || ''])]); }
 function backup() { return JSON.stringify({formato: 'pdticreator-diagnostico', versao: 1, exportado: now(), docs: S.d, colecoes: Object.fromEntries(COLS.map(c => [c, all(c)]))}, null, 1); }
 // cópia de segurança completa (versão 2), com contagens e hash do conteúdo
 async function backupCompleto() {
@@ -1008,8 +1009,14 @@ function andamentoHTML(d, semCapa) {
   let h = semCapa ? `<p><b>${esc(d.ciclo)}</b> · ${esc(sit)}</p>` : capaHTML('Relatório de andamento do PDTIC', d.ciclo, sit, null);
   h += '<h2>1. Resumo</h2><p>Etapas de cada fase pela situação registrada no sistema e, para as fases que terminam em aprovação do comitê, a situação do gate.</p>';
   h += tbl(['Fase', 'Concluídas', 'Em andamento', 'Não iniciadas', 'Gate'], d.fases.map(f => { const k = andConta(f); return [f.nome, `${k.ok} de ${k.tot}`, String(k.pr), String(k.ni), andGate(f.gate)]; })).replace('<table', '<table data-w="20,15,15,15,35"');
+  const c = d.crono, nc = c ? 1 : 0;
+  if (c) {
+    const at = c.R.filter(r => r.k === 'at');
+    h += `<h2>2. Cronograma da elaboração</h2><p>${c.ok} de ${c.tot} etapas concluídas, ${c.an} em andamento${c.su ? `, ${c.su} suspensas` : ''} e ${at.length} ${at.length === 1 ? 'atrasada' : 'atrasadas'} em relação ao cronograma aprovado. A reprogramação, quando houver, é decisão do coordenador.</p>`;
+    h += tbl(['Etapa', 'Previsto', 'Realizado', 'Situação', 'Observação'], c.R.map(r => [r.etapa, r.inicio ? dt(r.inicio) + (r.fim && r.fim !== r.inicio ? ' a ' + dt(r.fim) : '') : 'a definir', r.inicioReal || r.fimReal ? (r.inicioReal ? dt(r.inicioReal) : '?') + (r.fimReal ? ' a ' + dt(r.fimReal) : '') : '–', r.sit, r.obs])).replace('<table', '<table data-w="30,17,17,14,22"');
+  }
   d.fases.forEach((f, i) => {
-    const k = andConta(f), n = i + 2, feitas = f.etapas.filter(e => e.sit === 'ok'), pend = f.etapas.filter(e => e.sit !== 'ok');
+    const k = andConta(f), n = i + 2 + nc, feitas = f.etapas.filter(e => e.sit === 'ok'), pend = f.etapas.filter(e => e.sit !== 'ok');
     h += `<h2>${n}. ${esc(f.nome)}</h2><p>${k.ok} de ${k.tot} etapas concluídas, ${k.pr} em andamento e ${k.ni} não iniciadas.</p>`;
     if (f.numeros.length) h += `<h3>${n}.1 Números da fase</h3>` + tbl(['Indicador', 'Situação'], f.numeros).replace('<table', '<table data-w="60,40"');
     h += `<h3>${n}.2 O que já foi feito</h3>` + (feitas.length ? tbl(['Etapa', 'Situação registrada'], feitas.map(e => [`${e.num} ${e.titulo}`, e.info])).replace('<table', '<table data-w="45,55"') : '<p>Nenhuma etapa concluída nesta fase.</p>');

@@ -362,8 +362,24 @@ function proxUtil(iso) { let d = iso, g = 0; while (d && semExpediente(d) && g++
 // dias sem expediente entre duas datas (para a tela)
 function naoUteisEntre(a, b) { const R = []; if (!a || !b) return R; for (let d = a, g = 0; d <= b && g < 800; d = somaDias(d, 1), g++) { const m = semExpediente(d), w = new Date(d + 'T12:00:00Z').getUTCDay(); if (m && w !== 0 && w !== 6) R.push([d, m]); } return R; }
 // etapas com início ou término em dia sem expediente
-function cronoForaDoExpediente(C) { return C.flatMap(x => ['inicio', 'fim'].filter(k => x[k] && semExpediente(x[k])).map(k => ({x, k, m: semExpediente(x[k])}))); }
-const diaData = n => { const d = diaDataX((S.d.pt || {}).marco0, n, suspensoes()); return d ? proxUtil(d) : d; };
+// execução do cronograma: situação registrada pelo coordenador e datas reais; o atraso é calculado (nunca reprograma sozinho)
+const CRONO_SIT = {'': 'Não iniciada', andamento: 'Em andamento', concluida: 'Concluída', suspensa: 'Suspensa'};
+function cronoSit(x, hoje = today()) {
+  const s = x.situacao || '';
+  if (s === 'concluida') return {k: 'ok', t: x.fimReal && x.fim && x.fimReal > x.fim ? 'Concluída com atraso' : 'Concluída'};
+  if (s === 'suspensa') return {k: 'su', t: 'Suspensa'};
+  if (x.fim && hoje > x.fim) return {k: 'at', t: 'Atrasada'};
+  if (!s && x.inicio && hoje > x.inicio) return {k: 'at', t: 'Início atrasado'};
+  return {k: s === 'andamento' ? 'an' : '', t: CRONO_SIT[s]};
+}
+function cronoExec(C = all('crono').sort(cronoOrd), hoje = today()) {
+  const R = C.map(x => ({x, s: cronoSit(x, hoje)}));
+  return {R, ok: R.filter(r => r.s.k === 'ok').length, an: R.filter(r => r.s.k === 'an').length, at: R.filter(r => r.s.k === 'at'), su: R.filter(r => r.s.k === 'su').length, tot: R.length};
+}
+function cronoForaDoExpediente(C) { return C.filter(x => x.fim && semExpediente(x.fim)).map(x => ({x, k: 'fim', m: semExpediente(x.fim)})); }
+// início: o dia corrido do plano; término (a entrega): passa ao primeiro dia útil se cair em dia sem expediente
+const diaCorrido = n => diaDataX((S.d.pt || {}).marco0, n, suspensoes());
+const diaData = n => { const d = diaCorrido(n); return d ? proxUtil(d) : d; };
 // dias contados de m0 até a data (descontada a suspensão); negativo se a data for anterior
 function diasAte(m0, dt2, S2) { if (!m0 || !dt2) return null; const a = new Date(m0 + 'T12:00:00'), b = new Date(dt2 + 'T12:00:00'), sg = b < a ? -1 : 1; let c = 0, guard = 0; const d = new Date(a); while (d.toISOString().slice(0, 10) !== b.toISOString().slice(0, 10) && guard++ < 5000) { d.setDate(d.getDate() + sg); if (!suspenso(d, S2)) c++; } return sg * c; }
 // data do dia 0 para que o dia n caia na data-alvo
@@ -372,7 +388,7 @@ async function cronoCalc(id) {
   if (!(S.d.pt || {}).marco0) return 0; let n = 0;
   for (const x of id ? [S.c.crono.get(id) && {...S.c.crono.get(id), id}].filter(Boolean) : all('crono')) {
     const rel = v => v !== undefined && v !== null && v !== '' && !isNaN(+v), p = {};
-    if (rel(x.diaIni)) p.inicio = diaData(+x.diaIni);
+    if (rel(x.diaIni)) p.inicio = diaCorrido(+x.diaIni);
     if (rel(x.diaFim)) p.fim = diaData(+x.diaFim); else if (rel(x.diaIni) && x.diaFim === '') p.fim = '';
     if (Object.keys(p).length && (p.inicio !== x.inicio || p.fim !== x.fim)) { await upd('crono', x.id, p); n++; }
   }
@@ -446,7 +462,7 @@ function gcGerar(g) {
   if (dG3 !== null && dG3 <= envio) av.push(`A reunião do ${com} em ${dt(g.dataG3)} (dia ${dG3}) é anterior ao envio da proposta (dia ${envio}).`);
   add(`Apreciação e aprovação pelo ${com} (G3)`, dG3 !== null && dG3 > envio ? dG3 : envio + 1, dG3 !== null && dG3 > envio ? dG3 : '', com, 'G3');
   add(`Aprovação e publicação do PDTIC (${p.ato})`, '', '', p.autoridade === PERFIL_DEF.autoridade ? 'Autoridade máxima' : p.autoridade, 'pub');
-  rows.forEach((r, i) => { r.ord = i; const u = x => x ? proxUtil(x) : x; r.inicio = i ? u(diaDataX(dia0, r.diaIni, S2)) : diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : (i ? u(diaDataX(dia0, r.diaFim, S2)) : diaDataX(dia0, r.diaFim, S2)); });
+  rows.forEach((r, i) => { r.ord = i; const u = x => x ? proxUtil(x) : x; r.inicio = diaDataX(dia0, r.diaIni, S2); r.fim = r.diaFim === '' ? '' : (i ? u(diaDataX(dia0, r.diaFim, S2)) : diaDataX(dia0, r.diaFim, S2)); if (r.fim && r.inicio > r.fim) r.inicio = r.fim; });
   return {av, rows, dia0, prazo: Math.max(prazo, envio), envio, S2};
 }
 // ===== Acompanhamento do PDTIC publicado =====
