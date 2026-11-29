@@ -834,21 +834,6 @@ ACT.iamCancelar = () => { const m = S.iam; if (!m) return; S.iam = null; renderI
 // porta da IA: o provedor da plataforma, se houver; senão, o modo copiar e colar, quando ligado na Configuração
 let aiProv = null;
 Object.defineProperty(S, 'ai', {configurable: true, enumerable: true, get: () => aiProv || (cfg().ia === 'manual' ? iaManual : null), set: v => { aiProv = v || null; }});
-addEventListener('hashchange', route);
-route();
-const tmo = setTimeout(() => { if (S.mode === 'conectando') { S.mode = 'lento'; render(); } }, 10000);
-use('db').then(async api => { if (api) { db = api; subscribe(tmo); } else { clearTimeout(tmo); S.mode = (await locAbrir()) ? 'local' : 'memoria'; if (S.mode === 'local') locUso().then(u => { S.locUso = u; render(); }); } render(); });
-use('user').then(async u => { if (!u) return; try { S.uid = await u.id(); } catch (e) { } try { if (await u.can('data.write') === false) S.canWrite = false; } catch (e) { } try { S.admin = !!(await u.canEdit()); } catch (e) { } render(); });
-use('sample').then(a => { S.ai = a || null; if (a) render(); });
-use('downloads').then(d => { S.dl = d || null; if (d) render(); });
-use('arquivos').then(a => { ARQ.porta = a || null; });
-use('obs').then(o => { if (!o) return; OBS.sink = o; OBS.fila.push(...OBS.local.filter(e => !e.enviado)); if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000); });
-addEventListener('error', e => obs('erro', e.message || 'Erro no navegador', {fonte: String(e.filename || '').split('/').pop().split('?')[0], linha: e.lineno || '', pilha: String((e.error && e.error.stack) || '').slice(0, 1500)}));
-addEventListener('unhandledrejection', e => { const r = e.reason || {}; obs('erro', r.message || String(r).slice(0, 300) || 'Promessa rejeitada', {pilha: String(r.stack || '').slice(0, 1500)}); });
-addEventListener('visibilitychange', () => { if (document.hidden) obsEnviar(); });
-// registra na porta de interface as implementações desta camada
-Object.assign(UI, {render, toast, schedule}); Object.assign(UI.carregar, {usuarios: () => PACT.usrLoad(), auditoria: () => PACT.audLoad(), eventos: () => PACT.obsLoad()});
-
 // --- Reunião de kickoff (modo apresentação): monta o deck uma vez e redesenha os slides a cada mudança;
 // grava ao sair de cada campo (change) em cfg/kickoff, cfg/questionario e na coleção quest.
 let koCur = 0, koFoco = null;
@@ -869,7 +854,7 @@ function koRender() {
     d.addEventListener('scroll', () => { const i = Math.round(d.scrollLeft / Math.max(1, d.clientWidth)); if (i !== koCur) { koCur = i; koSync(); } }, {passive: true});
     KO_SLIDES.forEach((x, i) => koDraw(i)); requestAnimationFrame(() => koGo(koCur, true));
   } else KO_SLIDES.forEach((x, i) => koDraw(i));
-  koSync();
+  koSync(); const bc = $('#ko-cheia'); if (bc) bc.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';
   if (koFoco) { const el = $('#ko-t-' + koFoco); if (el) { el.scrollIntoView({block: 'center'}); el.focus(); koFoco = null; } }
 }
 const koSnap = () => JSON.stringify({k: S.d.kickoff || {}, q: all('quest'), p: (S.d.questionario || {}).prazo || ''});
@@ -894,7 +879,7 @@ async function koCopiar(h, soTexto) {
   return copyText(txt);
 }
 const KOA = {
-  undo: () => koUndo(), prev: () => koGo(koCur - 1), next: () => koGo(koCur + 1), sair: () => { location.hash = '#painel'; },
+  cheia: () => koCheia(), undo: () => koUndo(), prev: () => koGo(koCur - 1), next: () => koGo(koCur + 1), sair: () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); location.hash = '#painel'; },
   qAdd: async b => { koMark(); const Q = koQs(), B = Q.filter(q => koBloco(q) === b.dataset.b), last = B[B.length - 1], n = Math.max(0, ...Q.map(q => parseInt(String(q.codigo).replace(/\D/g, '')) || 0)) + 1, id = nid();
     koFoco = id; await put('quest', id, {codigo: 'Q' + String(n).padStart(2, '0'), bloco: koBlocoNome(b.dataset.b), texto: '', orig: '', sit: 'nova', nota: '', aplica: b.dataset.b === 'D' ? 'prt' : 'todas', tipo: 'longo', opcoes: '', obrig: '', gera: '', ajuda: '', ordem: last ? +last.ordem + 0.01 : Math.max(0, ...Q.map(q => +q.ordem || 0)) + 1}); },
   up: b => koMover(b, -1), down: b => koMover(b, 1),
@@ -910,6 +895,9 @@ const KOA = {
   reset: () => { $('#ko-rsbox').hidden = false; }, rsNo: () => { $('#ko-rsbox').hidden = true; },
   rsOk: async () => { koMark(); await putD('kickoff', {}); await updD('questionario', {prazo: ''}); await koSemear(); toast('Reunião recomeçada'); }
 };
+// tela cheia esconde a barra de endereço do navegador; sair da apresentação também sai da tela cheia
+function koCheia() { const d = document; if (d.fullscreenElement) return d.exitFullscreen().catch(() => {}); const el = d.documentElement; return (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => toast('O navegador não permitiu a tela cheia: use F11')); }
+document.addEventListener('fullscreenchange', () => { const b = $('#ko-cheia'); if (b) b.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
 async function koMover(b, dir) {
   const id = b.closest('[data-kqid]').dataset.kqid, q = koQ(id), B = koQs().filter(x => koBloco(x) === koBloco(q)), i = B.findIndex(x => x.id === id), j = i + dir;
   if (j < 0 || j >= B.length) return; koMark(); const oi = +B[i].ordem || i, oj = +B[j].ordem || j;
@@ -945,5 +933,21 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
   if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); koGo(koCur + 1); }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); koGo(koCur - 1); }
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); koCheia(); }
 });
 window.addEventListener('resize', () => { const d = $('#ko-deck'); if (d) d.scrollTo({left: koCur * d.clientWidth, behavior: 'instant'}); });
+
+addEventListener('hashchange', route);
+route();
+const tmo = setTimeout(() => { if (S.mode === 'conectando') { S.mode = 'lento'; render(); } }, 10000);
+use('db').then(async api => { if (api) { db = api; subscribe(tmo); } else { clearTimeout(tmo); S.mode = (await locAbrir()) ? 'local' : 'memoria'; if (S.mode === 'local') locUso().then(u => { S.locUso = u; render(); }); } render(); });
+use('user').then(async u => { if (!u) return; try { S.uid = await u.id(); } catch (e) { } try { if (await u.can('data.write') === false) S.canWrite = false; } catch (e) { } try { S.admin = !!(await u.canEdit()); } catch (e) { } render(); });
+use('sample').then(a => { S.ai = a || null; if (a) render(); });
+use('downloads').then(d => { S.dl = d || null; if (d) render(); });
+use('arquivos').then(a => { ARQ.porta = a || null; });
+use('obs').then(o => { if (!o) return; OBS.sink = o; OBS.fila.push(...OBS.local.filter(e => !e.enviado)); if (OBS.fila.length) OBS.timer = setTimeout(obsEnviar, 3000); });
+addEventListener('error', e => obs('erro', e.message || 'Erro no navegador', {fonte: String(e.filename || '').split('/').pop().split('?')[0], linha: e.lineno || '', pilha: String((e.error && e.error.stack) || '').slice(0, 1500)}));
+addEventListener('unhandledrejection', e => { const r = e.reason || {}; obs('erro', r.message || String(r).slice(0, 300) || 'Promessa rejeitada', {pilha: String(r.stack || '').slice(0, 1500)}); });
+addEventListener('visibilitychange', () => { if (document.hidden) obsEnviar(); });
+// registra na porta de interface as implementações desta camada
+Object.assign(UI, {render, toast, schedule}); Object.assign(UI.carregar, {usuarios: () => PACT.usrLoad(), auditoria: () => PACT.audLoad(), eventos: () => PACT.obsLoad()});

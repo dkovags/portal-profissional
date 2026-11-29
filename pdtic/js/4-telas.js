@@ -1522,7 +1522,7 @@ const KO_SLIDES = [
   {k: 'ri', t: 'Riscos', ag: 7, full: 'Riscos, rotina e encaminhamentos', v: koVRiscos},
   {k: 'ata', t: 'Ata', v: koVAta}];
 const koSlideHTML = i => `<div class="ko-in">${KO_SLIDES[i].v()}</div>`;
-const koShellHTML = () => `<div id="ko"><header class="ko-top"><span class="ko-tab">PDTIC 2027-2028</span><span class="ko-t">Kickoff do Diagnóstico · 30/11/2026</span><div class="ko-ctl"><button class="ko-s" id="ko-undo" data-koa="undo" disabled>Desfazer</button><button class="ko-s" data-koa="prev" aria-label="Slide anterior">←</button><span class="ko-cnt" id="ko-cnt"></span><button class="ko-s" data-koa="next" aria-label="Próximo slide">→</button><button class="ko-s" data-koa="sair">Sair</button></div>
+const koShellHTML = () => `<div id="ko"><header class="ko-top"><span class="ko-tab">PDTIC 2027-2028</span><span class="ko-t">Kickoff do Diagnóstico · 30/11/2026</span><div class="ko-ctl"><button class="ko-s" id="ko-undo" data-koa="undo" disabled>Desfazer</button><button class="ko-s" data-koa="prev" aria-label="Slide anterior">←</button><span class="ko-cnt" id="ko-cnt"></span><button class="ko-s" data-koa="next" aria-label="Próximo slide">→</button><button class="ko-s" data-koa="cheia" id="ko-cheia" title="Tela cheia (tecla F)">Tela cheia</button><button class="ko-s" data-koa="sair">Sair</button></div>
 <nav class="ko-nav" id="ko-nav" aria-label="Slides">${KO_SLIDES.map((s, i) => `<button data-kogo="${i}">${s.ag ? `<b>${s.ag}</b>` : s.sub4 ? '<b>4</b>' : ''}${esc(s.t)}</button>`).join('')}</nav></header>
 <div class="ko-deck" id="ko-deck">${KO_SLIDES.map((s, i) => `<section class="ko-slide" id="ko-sl-${i}" aria-label="${esc(s.t)}"></section>`).join('')}</div></div>`;
 
