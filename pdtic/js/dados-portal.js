@@ -109,6 +109,8 @@ else {
     gate.querySelector('#g-out').onclick = sair;
   } else {
     window.__pdticReady(buildCaps(eu));
+    // registro de acessos do portal kovags: quem entrou (e-mail do login conferido pelo Neon Auth)
+    try { if (window.registrar) window.registrar('entrou no PDTICreator', {usuario: eu.email || (sess.data.user && sess.data.user.email) || ''}); } catch (e) { /* o registro nunca atrapalha */ }
     gate.remove();
   }
 }
