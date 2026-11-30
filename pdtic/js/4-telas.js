@@ -1421,7 +1421,7 @@ function koVLev() {
 ${koTemPauta() ? '' : `<p class="ko-pn ko-mt"><span class="ko-warn">As perguntas da pauta ainda não estão no questionário.</span> <button class="ko-p" data-koa="seed">Carregar as 15 perguntas da pauta</button></p>`}
 <div class="ko-g2"><div class="ko-pn"><h3>O questionário em números</h3><p class="small ko-mut">${Q.length} perguntas em 5 blocos e um quadro de necessidades com ${ko().cols.length} colunas. É a solicitação formal anunciada nos ofícios-circulares.</p><div class="ko-ruler">${rows}</div>
 <div class="ko-leg"><span><i class="k"></i>Mantida (${c.ok})</span><span><i class="a"></i>Alterada (${c.alt})</span><span><i class="n"></i>Nova (${c.nova})</span><span><i class="d"></i>Em discussão ou retirada (${c[''] + c.ret})</span></div></div>
-<div><h3>Roteiro do item 3</h3><ol class="ko-ag">${KO_SLIDES.map((s, i) => [s, i]).filter(([s]) => s.sub === 3).map(([s, i]) => `<li><button data-kogo="${i}"><b>${s.mk}</b><span>${esc(s.full)}</span></button></li>`).join('')}</ol></div></div>`;
+<div><h3>Roteiro do item 3</h3><ol class="ko-ag">${KO_SLIDES.map((s, i) => [s, i]).filter(([s]) => s.sub === 3).map(([s, i]) => `<li><button data-kogo="${i}"><b>${s.n}</b><span>${esc(s.full)}</span></button></li>`).join('')}</ol></div></div>`;
 }
 function koCard(q, num) {
   const ch = q.orig && q.texto !== q.orig, s = q.sit || '';
@@ -1438,13 +1438,13 @@ function koVBloco(id) {
   const extra = id !== 'C' ? '' : `<div class="ko-g2"><div class="ko-pn"><h3>Colunas do quadro de necessidades</h3><p class="small ko-mut">São as colunas da tabela que cada unidade preenche na pergunta do quadro, uma linha por necessidade. Retire ou acrescente colunas conforme a decisão da equipe; a orientação da pergunta acompanha.</p>${K.cols.length ? '' : '<p><button class="ko-s" data-koa="colsPauta">Restaurar as colunas da pauta</button></p>'}
 <div class="ko-chips">${K.cols.map((c, i) => `<span class="ko-chip">${i + 1}. ${esc(c)}<button data-koa="colRm" data-i="${i}" aria-label="Retirar a coluna ${esc(c)}">×</button></span>`).join('')}</div><form class="ko-addrow" data-kof="cols"><input name="v" id="ko-newcol" placeholder="Nova coluna" aria-label="Nova coluna"><button>Acrescentar</button></form></div>
 <div class="ko-pn"><h3>Tipos de necessidade</h3><p class="small ko-mut">São as opções aceitas na coluna Tipo do quadro, para classificar cada necessidade.</p>${K.tipos.length ? '' : '<p><button class="ko-s" data-koa="tiposPauta">Restaurar os tipos da pauta</button></p>'}<div class="ko-chips">${K.tipos.map((c, i) => `<span class="ko-chip">${esc(c)}<button data-koa="tipoRm" data-i="${i}" aria-label="Retirar o tipo ${esc(c)}">×</button></span>`).join('')}</div><form class="ko-addrow" data-kof="tipos"><input name="v" id="ko-newtipo" placeholder="Novo tipo" aria-label="Novo tipo"><button>Acrescentar</button></form></div></div>`;
-  return `<div class="ko-bh"><div><div class="ko-item"><span class="k">Item 3 · questionário</span></div><div class="ko-code">${id}</div><h2>${esc(tit)}</h2><span class="ko-scope">${esc(esc0)}</span></div>
+  return `<div class="ko-bh"><div><div class="ko-item"><span class="n">${koN('bl' + id)}</span><span class="k">Item 3 · questionário</span></div><h2>Bloco ${id} · ${esc(tit)}</h2><span class="ko-scope">${esc(esc0)}</span></div>
 <button class="ko-p" data-koa="qAdd" data-b="${id}">Acrescentar pergunta ao bloco ${id}</button></div>
 <div class="ko-qs">${B.map(q => koCard(q, nm[q.id])).join('') || '<p class="ko-mut">Nenhuma pergunta neste bloco.</p>'}</div>${extra}`;
 }
 function koVEnvio() {
   const K = ko();
-  return `<div class="ko-item"><span class="k">Item 3 · questionário</span></div><h2>Formato de envio e observações gerais</h2>
+  return `<div class="ko-item"><span class="n">${koN('env')}</span><span class="k">Item 3 · questionário</span></div><h2>Formato de envio e observações gerais</h2>
 <div class="ko-g2"><div class="ko-pn"><label class="f" for="ko-envio">Formato de envio</label><textarea class="ko-nt" id="ko-envio" data-kop="envio" rows="4">${esc(K.envio)}</textarea>${K.envio !== KO_ENVIO ? `<p class="small ko-mut">Texto original: <del>${esc(KO_ENVIO)}</del></p>` : ''}</div>
 <div class="ko-pn"><label class="f" for="ko-geral">Observações gerais</label><textarea class="ko-nt" id="ko-geral" data-kop="geral" rows="6" placeholder="Ex.: linguagem, tamanho total, orientações de preenchimento, canal de dúvidas">${esc(K.geral)}</textarea></div></div>`;
 }
@@ -1458,14 +1458,14 @@ function koCalc() {
 function koTlPrazos() { const p = koPrazos(), M = [['2026-11-30', 'Kickoff', ''], ['2027-02-05', 'Minuta ao SGCTI', ''], ['2027-02-15', 'CETI', '']]; if (p.envio) M.push([p.envio, 'Envio', 'km-d']); if (p.quest) M.push([p.quest, 'Fim do questionário', 'km-d']); if (p.entrev) M.push([p.entrev, 'Fim das entrevistas', 'km-d']); return koTimeline('2026-11-30', '2027-02-15', M, KO_BANDS); }
 function koVPrazos() {
   const p = koPrazos(), c = koCalc();
-  return `<div class="ko-item"><span class="k">Item 3 · prazos</span></div><h2>Até quando ficam abertos o questionário e as entrevistas</h2>
+  return `<div class="ko-item"><span class="n">${koN('pzq')}</span><span class="k">Item 3 · datas de coleta</span></div><h2>Até quando ficam abertos o questionário e as entrevistas</h2>
 <div id="ko-tlp">${koTlPrazos()}</div>
 <div class="ko-g3">${[['envio', 'Envio do questionário'], ['quest', 'Questionário disponível até'], ['entrev', 'Entrevistas até']].map(([k, l]) => `<div class="ko-pn"><label class="f" for="ko-d-${k}">${l}</label><input type="date" id="ko-d-${k}" data-kpz="${k}" value="${esc(p[k])}" min="2026-11-30" max="2027-02-15"><div class="ko-calc" id="ko-c-${k}">${c[k]}</div></div>`).join('')}</div>
 <div class="ko-g2"><div><h3>O que pesa na escolha</h3><ul class="ko-cons"><li>O recesso vai de 20/12 a 06/01, e as férias de membros e servidores se concentram em janeiro: quanto mais a coleta avançar nesse período, menor tende a ser a adesão.</li><li>Um prazo curto antes do recesso protege a adesão, mas pode ser apertado para unidades grandes e para as PRTs.</li><li>A consolidação do inventário só começa depois que o questionário fecha, e a validação pelas unidades depende de quem estará presente.</li><li>O prazo global não muda: minuta ao SGCTI até 05/02/2027 (dia 110) e envio ao CETI até 15/02 (dia 120).</li><li>As férias dos integrantes da equipe e dos entrevistadores também limitam as datas possíveis (item 7).</li></ul></div>
 <div class="ko-pn"><label class="f" for="ko-pnota">Registro da discussão</label><textarea class="ko-nt" id="ko-pnota" data-kop="prazos.nota" rows="6" placeholder="Ex.: prorrogação só por entrevista curta; cobrança no 7º dia">${esc(p.nota)}</textarea><p class="small ko-mut">Dias úteis descontam fins de semana, 08/12, 25/12, 01/01, Carnaval e o recesso.</p></div></div>${koDelib('d2')}`;
 }
 function koVUnid() {
-  return `<div class="ko-item"><span class="k">Item 3 · entrevistas</span></div><h2>Unidades críticas para as entrevistas</h2>
+  return `<div class="ko-item"><span class="n">${koN('un')}</span><span class="k">Item 3 · entrevistas</span></div><h2>Unidades críticas para as entrevistas</h2>
 <div class="ko-g2"><ol class="ko-cons"><li>Ser dona ou principal usuária de sistema de grande peso no portfólio.</li><li>Ter tido iniciativa priorizada no PDNTI 2024-2025 que ficou pendente.</li></ol><ol class="ko-cons" start="3"><li>Ter sido oficiada diretamente (ofícios-circulares de 06/10).</li><li>Ter peso regional, pelo porte da PRT ou por representar realidades diferentes de infraestrutura.</li></ol></div>
 <h3 class="ko-mt">Lista de entrevistas</h3><p class="small ko-mut">Desmarque "Entrevistar" para tirar a unidade da lista sem apagar a linha.</p>
 ${koTabela('unid', [['ok', 'Entrevistar', '7em', 'chk'], ['u', 'Unidade', '22%'], ['por', 'Por que entrevistar'], ['crit', 'Critério', '6em'], ['ent', 'Entrevistadores', '20%', 'pessoas']], {add: 'Acrescentar unidade'})}
@@ -1531,8 +1531,9 @@ ${K.enc.some(e => String(e.o).trim()) ? '<p>Encaminhamentos:</p>' + t(['O que', 
 }
 function koVCrono() {
   const C = all('crono').sort(cronoOrd);
-  if (!lockPrep()) return `<h2>Reprogramação do cronograma</h2>`;
-  return `<h2>Reprogramação do cronograma</h2>
+  const hd = `<div class="ko-item"><span class="n">${koN('cr')}</span><span class="k">Item 5 · cronograma</span></div><h2>Reprogramação do cronograma</h2>`;
+  if (!lockPrep()) return hd;
+  return `${hd}
 ${S.rep ? '' : '<p><button class="ko-p" data-koa="levarCrono">Levar as decisões para o cronograma</button></p>'}<div class="ko-crono">${repCard(C)}${gantt(C)}</div>`;
 }
 function koVAta() {
@@ -1550,19 +1551,22 @@ const KO_SLIDES = [
   {k: 'lev', t: 'Levantamento', ag: 3, full: 'Levantamento: questionário, prazos e entrevistas', v: koVLev},
   ...KO_BLOCOS.map(([id, tit]) => ({k: 'bl', id, t: 'Bloco ' + id, sub: 3, mk: id, full: `Questionário, bloco ${id}: ${tit}`, v: () => koVBloco(id)})),
   {k: 'env', t: 'Envio', sub: 3, mk: '·', full: 'Formato de envio e observações', v: koVEnvio},
-  {k: 'pzq', t: 'Prazos', sub: 3, mk: '·', full: 'Até quando ficam abertos o questionário e as entrevistas', v: koVPrazos},
+  {k: 'pzq', t: 'Datas de coleta', sub: 3, mk: '·', full: 'Até quando ficam abertos o questionário e as entrevistas', v: koVPrazos},
   {k: 'un', t: 'Entrevistas', sub: 3, mk: '·', full: 'Unidades críticas e lista de entrevistas', v: koVUnid},
   {k: 'fr', t: 'Frentes', ag: 4, full: 'Frentes de trabalho e responsáveis', v: koVFrentes},
-  {k: 'pz', t: 'Prazo', ag: 5, full: 'Situação do prazo e reprogramação do cronograma', v: koVPrazo},
+  {k: 'pz', t: 'Prazo global', ag: 5, full: 'Situação do prazo e reprogramação do cronograma', v: koVPrazo},
   {k: 'cr', t: 'Cronograma', sub: 5, full: 'Reprogramação do cronograma', v: koVCrono},
   {k: 'sg', t: 'SGCTI', ag: 6, full: 'Papel do SGCTI', v: koVSgcti},
   {k: 'ri', t: 'Riscos', ag: 7, full: 'Riscos, rotina e encaminhamentos', v: koVRiscos},
   {k: 'ata', t: 'Ata', v: koVAta}];
 const KO_LIMPA = {ab: 'presença, outros presentes e anotações', pz: 'anotações e deliberação 1', mt: 'anotações', lev: 'todas as perguntas do questionário e as colunas do quadro', env: 'formato de envio e observações', pzq: 'datas, anotações e deliberação 2', un: 'lista de entrevistas, escolha das PRTs e deliberação 3', fr: 'frentes, anotações e deliberação 4', sg: 'decisões e anotações do SGCTI', ri: 'medidas, férias, reunião semanal, encaminhamentos, anotações e deliberação 5'};
 const koLimpaBtn = s => { const o = s.k === 'bl' ? `as perguntas do bloco ${s.id}${s.id === 'C' ? ' e as colunas do quadro' : ''}` : KO_LIMPA[s.k]; return o ? `<div class="ko-limpa"><button class="ko-s" data-koa="limpar" data-s="${s.k === 'bl' ? 'bl' + s.id : s.k}" title="Limpa: ${esc(o)}">Limpar este slide</button></div>` : ''; };
+// numeração da pauta: itens (1 a 7) e subitens (3.1, 3.2, 5.1...)
+{ const c = {}; KO_SLIDES.forEach(x => { if (x.ag) x.n = String(x.ag); else if (x.sub) { c[x.sub] = (c[x.sub] || 0) + 1; x.n = `${x.sub}.${c[x.sub]}`; } }); }
+const koN = k => (KO_SLIDES.find(x => (x.k === 'bl' ? 'bl' + x.id : x.k) === k) || {}).n || '';
 const koSlideHTML = i => `<div class="ko-in">${koLimpaBtn(KO_SLIDES[i])}${KO_SLIDES[i].v()}</div>`;
 const koShellHTML = () => `<div id="ko"><header class="ko-top"><span class="ko-tab">PDTIC 2027-2028</span><span class="ko-t">Kickoff do Diagnóstico · 30/11/2026</span><div class="ko-ctl"><button class="ko-s" id="ko-undo" data-koa="undo" disabled>Desfazer</button><button class="ko-s" data-koa="prev" aria-label="Slide anterior">←</button><span class="ko-cnt" id="ko-cnt"></span><button class="ko-s" data-koa="next" aria-label="Próximo slide">→</button><button class="ko-s" data-koa="cheia" id="ko-cheia" title="Tela cheia (tecla F)">Tela cheia</button><button class="ko-s" data-koa="sair">Sair</button></div>
-<nav class="ko-nav" id="ko-nav" aria-label="Slides">${KO_SLIDES.map((s, i) => `<button data-kogo="${i}">${s.ag || s.sub ? `<b>${s.ag || s.sub}</b>` : ''}${esc(s.t)}</button>`).join('')}</nav></header>
+<nav class="ko-nav" id="ko-nav" aria-label="Slides">${KO_SLIDES.map((s, i) => `<button data-kogo="${i}">${s.n ? `<b>${s.n}</b>` : ''}${esc(s.t)}</button>`).join('')}</nav></header>
 <div class="ko-deck" id="ko-deck">${KO_SLIDES.map((s, i) => `<section class="ko-slide" id="ko-sl-${i}" aria-label="${esc(s.t)}"></section>`).join('')}</div></div>`;
 
 VIEWS.reuniao = () => '';
