@@ -1367,7 +1367,7 @@ function koTimeline(a, z, M, bands) {
   return `<div class="ko-tl" role="img" aria-label="Linha do tempo de ${dt(a)} a ${dt(z)}"><div class="ko-axis"></div>${bands.map(([b1, b2, c, t]) => `<div class="ko-band ${c}" style="left:${x(b1)};width:calc(${x(b2)} - ${x(b1)})"><span>${esc(t)}</span></div>`).join('')}
 ${M.map((m, i) => `<div class="ko-mk ${m[2] || ''}${i % 2 ? ' km-up' : ''}" style="left:${x(m[0])}"><span><b>${dt(m[0]).slice(0, 5)}</b><br>${esc(m[1])}</span></div>`).join('')}</div>`;
 }
-const koHdr = (n, t, k) => `<div class="ko-item"><span class="n">${n}</span><span class="k">Item ${n} da pauta</span></div><h2>${esc(t)}</h2>${k ? `<p class="ko-lead">${k}</p>` : ''}`;
+const koHdr = (n, t) => `<div class="ko-item"><span class="n">${n}</span><span class="k">Item ${n} da pauta</span></div><h2>${esc(t)}</h2>`;
 const koNota = (key, lab) => `<div class="ko-mt"><label class="f" for="ko-nt-${key}">${esc(lab)}</label><textarea class="ko-nt" id="ko-nt-${key}" data-kop="notas.${key}" rows="3" placeholder="Registro da discussão para a ata">${esc(ko().notas[key])}</textarea></div>`;
 function koDelib(k) {
   const d = ko().delib[k], i = KO_DELIB.findIndex(x => x[0] === k);
@@ -1389,27 +1389,27 @@ function koVCapa() {
   const K = ko(), dec = KO_DELIB.map(([k, t], i) => `<li><span class="ko-stamp ${K.delib[k].st}">${esc(KO_DST[K.delib[k].st])}</span><span>${i + 1}. ${esc(t)}</span></li>`).join('');
   const ag = KO_SLIDES.map((s, i) => [s, i]).filter(([s]) => s.ag).map(([s, i]) => `<li><button data-kogo="${i}"><b>${s.ag}</b><span>${esc(s.full)}</span></button></li>`).join('');
   return `<h1>Kickoff do Diagnóstico do PDTIC 2027-2028</h1>
-<p class="ko-lead">A reunião formaliza o início do Diagnóstico e precisa sair com cronograma, responsáveis, questionário e lista de entrevistas aprovados, além das datas-limite do questionário e das entrevistas, que a equipe define hoje.</p>
+
 <div class="ko-mt"><div class="ko-dbar" role="img" aria-label="Dia 61 de 120 do prazo global"><i style="width:50.8%"></i><b>Dia 61 de 120</b></div><div class="ko-dlab"><span>30/09/2026 · Portaria PGT/MPT nº 1456.2026</span><span>15/02/2027 · envio ao CETI</span></div></div>
 <div class="ko-g2"><div><h3>Pauta</h3><ol class="ko-ag">${ag}</ol></div>
 <div class="ko-pn"><h3>Deliberações esperadas</h3><ul class="ko-dl">${dec}</ul></div></div>`;
 }
 function koVAbertura() {
   const K = ko();
-  return `${koHdr(1, 'Abertura: objetivo da reunião e papel da equipe', 'Objetivo: iniciar formalmente o Diagnóstico do PDTIC 2027-2028 e distribuir as frentes de trabalho. O papel da equipe está na Portaria nº 1456.2026, art. 4º a 8º.')}
+  return `${koHdr(1, 'Abertura: objetivo da reunião e papel da equipe')}
 <div class="ko-g2"><div class="ko-pn"><h3>Lista de presença</h3><div class="ko-ppl">${[...koEquipe(), ...KO_OPCIONAIS].map((p, i) => `<div class="ko-chk"><input type="checkbox" id="ko-pr-${i}" data-kop="presenca.${esc(p)}"${K.presenca[p] ? ' checked' : ''}><label for="ko-pr-${i}">${esc(p)}${KO_OPCIONAIS.includes(p) ? ' (opcional)' : ''}</label></div>`).join('')}</div>
 <label class="f ko-mt" for="ko-conv">Outros presentes</label><textarea class="ko-nt" id="ko-conv" data-kop="convidados" rows="2">${esc(K.convidados)}</textarea></div>
-<div><h3>Como a reunião funciona</h3><ul class="ko-cons"><li>Cada item da pauta tem um slide; as decisões são registradas na hora, no quadro de deliberação.</li><li>No item 4, o questionário é revisado pergunta por pergunta, e os prazos dele e das entrevistas são decididos antes das frentes.</li><li>No fim, a ata sai pronta para copiar e juntar ao processo.</li></ul>${koNota('abertura', 'Registro da abertura')}</div></div>`;
+<div>${koNota('abertura', 'Registro da abertura')}</div></div>`;
 }
 function koVPrazo() {
   const M = [['2026-09-30', 'Dia 0 · portaria', 'km-g'], ['2026-10-07', 'Kickoff previsto', 'km-g'], ['2026-11-25', 'Fim previsto do Diagnóstico', 'km-g'], ['2026-11-30', 'Kickoff (dia 61)', 'km-d'], ['2027-02-05', 'Minuta ao SGCTI', ''], ['2027-02-15', 'CETI', '']];
-  return `${koHdr(2, 'Situação do prazo: dia 61 de 120', 'O Plano de Trabalho previa o kickoff entre os dias 1 e 7 e o fim do Diagnóstico no dia 56. O kickoff acontece no dia 61, então a reunião repactua o calendário sem mexer no prazo global.')}
+  return `${koHdr(2, 'Situação do prazo: dia 61 de 120')}
 ${koTimeline('2026-09-30', '2027-02-15', M, [['2026-09-30', '2026-11-26', 'kb-p', 'Diagnóstico no Plano de Trabalho'], ...KO_BANDS])}
 <div class="ko-g3"><div class="ko-pn"><div class="ko-big">61</div><p>dias corridos desde a publicação da portaria, em 30/09/2026.</p></div><div class="ko-pn"><div class="ko-big">77</div><p>dias restam até o envio ao CETI; 18 deles são de recesso.</p></div><div class="ko-pn"><div class="ko-big">110</div><p>é o dia da minuta ao SGCTI, 05/02/2027. O Planejamento fica para depois do recesso.</p></div></div>
 <p class="small ko-mut">O fim do Diagnóstico depende dos prazos do questionário e das entrevistas, definidos no item 4.</p>${koNota('prazo', 'Registro da discussão sobre o prazo')}${koDelib('d1')}<p class="small ko-mut ko-mt8">Depois de decidir as datas no item 4 e nas frentes, o botão abaixo abre a reprogramação do cronograma já preenchida, para revisar e gravar.</p><button class="ko-s" data-koa="levarCrono">Levar as decisões para o cronograma</button>`;
 }
 function koVMetodo() {
-  return `${koHdr(3, 'Método e ferramentas', 'O Diagnóstico segue o Guia de PDTIC do SISP. Cada frente trabalha no Caderno de Trabalho do Diagnóstico, e os atos e registros vão para o PGEA.')}
+  return `${koHdr(3, 'Método e ferramentas')}
 <div class="ko-g3"><div class="ko-pn"><h3>Guia de PDTIC do SISP</h3><p>Referência de método: resultados do plano anterior, referencial estratégico, organização da TIC, levantamento e consolidação das necessidades.</p></div><div class="ko-pn"><h3>Caderno de Trabalho</h3><p>Arquivo DOCX do Diagnóstico, com quadros por frente. Cada frente preenche os seus sem alterar os títulos das colunas. <b>O Caderno de Trabalho será disponibilizado no chat desta reunião.</b></p></div><div class="ko-pn"><h3>PGEA</h3><p>Processo 20.02.0001.0007678/2025-74: atas, ofícios, questionários recebidos e relatórios de andamento.</p></div></div>
 <div class="ko-g2"><div><h3>Duas regras para todas as frentes</h3><ol class="ko-cons"><li>Cada frente registra suas entregas no Caderno de Trabalho, nos quadros da própria frente, sem alterar os títulos das colunas.</li><li>Cada responsável informa o andamento na reunião semanal, com o que falta e o que trava.</li></ol></div><div>${koNota('metodo', 'Registro sobre método e ferramentas')}</div></div>`;
 }
@@ -1417,7 +1417,7 @@ function koVLev() {
   const c = koConta(), Q = koQs(), mx = Math.max(1, ...KO_BLOCOS.map(([b]) => Q.filter(q => koBloco(q) === b).length));
   const rows = KO_BLOCOS.map(([b, t]) => { const B = Q.filter(q => koBloco(q) === b), n = s => B.filter(q => (q.sit || '') === s).length, w = x => (100 * x / mx).toFixed(1) + '%';
     return `<div class="ko-rr"><b>${b}</b><div><div class="small">${esc(t)}</div><div class="ko-bar"><i class="k" style="width:${w(n('ok'))}"></i><i class="a" style="width:${w(n('alt'))}"></i><i class="n" style="width:${w(n('nova'))}"></i><i class="d" style="width:${w(n('') + n('ret'))}"></i></div></div><span>${B.length}</span></div>`; }).join('');
-  return `${koHdr(4, 'Levantamento de necessidades', 'Primeiro o questionário: revisamos as perguntas, bloco a bloco. Depois decidimos quando ele sai, até quando fica disponível e até quando vão as entrevistas, e quais unidades serão entrevistadas. Só então as frentes recebem seus prazos, no item 5.')}
+  return `${koHdr(4, 'Levantamento de necessidades')}
 ${koTemPauta() ? '' : `<p class="ko-pn ko-mt"><span class="ko-warn">As perguntas da pauta ainda não estão no questionário.</span> <button class="ko-p" data-koa="seed">Carregar as 15 perguntas da pauta</button></p>`}
 <div class="ko-g2"><div class="ko-pn"><h3>O questionário em números</h3><p class="small ko-mut">${Q.length} perguntas em 5 blocos e um quadro de necessidades com ${ko().cols.length} colunas. É a solicitação formal anunciada nos ofícios-circulares.</p><div class="ko-ruler">${rows}</div>
 <div class="ko-leg"><span><i class="k"></i>Mantida (${c.ok})</span><span><i class="a"></i>Alterada (${c.alt})</span><span><i class="n"></i>Nova (${c.nova})</span><span><i class="d"></i>Em discussão ou retirada (${c[''] + c.ret})</span></div></div>
@@ -1444,7 +1444,7 @@ function koVBloco(id) {
 }
 function koVEnvio() {
   const K = ko();
-  return `<div class="ko-item"><span class="k">Item 4 · questionário</span></div><h2>Formato de envio e observações gerais</h2><p class="ko-lead">Como as unidades devolvem as respostas, e o que mais a equipe quer registrar sobre o questionário.</p>
+  return `<div class="ko-item"><span class="k">Item 4 · questionário</span></div><h2>Formato de envio e observações gerais</h2>
 <div class="ko-g2"><div class="ko-pn"><label class="f" for="ko-envio">Formato de envio</label><textarea class="ko-nt" id="ko-envio" data-kop="envio" rows="4">${esc(K.envio)}</textarea>${K.envio !== KO_ENVIO ? `<p class="small ko-mut">Texto original: <del>${esc(KO_ENVIO)}</del></p>` : ''}</div>
 <div class="ko-pn"><label class="f" for="ko-geral">Observações gerais</label><textarea class="ko-nt" id="ko-geral" data-kop="geral" rows="6" placeholder="Ex.: linguagem, tamanho total, orientações de preenchimento, canal de dúvidas">${esc(K.geral)}</textarea></div></div>`;
 }
@@ -1458,14 +1458,14 @@ function koCalc() {
 function koTlPrazos() { const p = koPrazos(), M = [['2026-11-30', 'Kickoff', ''], ['2027-02-05', 'Minuta ao SGCTI', ''], ['2027-02-15', 'CETI', '']]; if (p.envio) M.push([p.envio, 'Envio', 'km-d']); if (p.quest) M.push([p.quest, 'Fim do questionário', 'km-d']); if (p.entrev) M.push([p.entrev, 'Fim das entrevistas', 'km-d']); return koTimeline('2026-11-30', '2027-02-15', M, KO_BANDS); }
 function koVPrazos() {
   const p = koPrazos(), c = koCalc();
-  return `<div class="ko-item"><span class="k">Item 4 · prazos</span></div><h2>Até quando ficam abertos o questionário e as entrevistas</h2><p class="ko-lead">O maior risco do Diagnóstico é a baixa adesão das unidades entre meados de dezembro e o fim de janeiro. As datas começam em branco: preencha com o que a equipe decidir, e a linha do tempo mostra onde cada uma cai.</p>
+  return `<div class="ko-item"><span class="k">Item 4 · prazos</span></div><h2>Até quando ficam abertos o questionário e as entrevistas</h2>
 <div id="ko-tlp">${koTlPrazos()}</div>
 <div class="ko-g3">${[['envio', 'Envio do questionário'], ['quest', 'Questionário disponível até'], ['entrev', 'Entrevistas até']].map(([k, l]) => `<div class="ko-pn"><label class="f" for="ko-d-${k}">${l}</label><input type="date" id="ko-d-${k}" data-kpz="${k}" value="${esc(p[k])}" min="2026-11-30" max="2027-02-15"><div class="ko-calc" id="ko-c-${k}">${c[k]}</div></div>`).join('')}</div>
 <div class="ko-g2"><div><h3>O que pesa na escolha</h3><ul class="ko-cons"><li>O recesso vai de 20/12 a 06/01, e as férias de membros e servidores se concentram em janeiro: quanto mais a coleta avançar nesse período, menor tende a ser a adesão.</li><li>Um prazo curto antes do recesso protege a adesão, mas pode ser apertado para unidades grandes e para as PRTs.</li><li>A consolidação do inventário só começa depois que o questionário fecha, e a validação pelas unidades depende de quem estará presente.</li><li>O prazo global não muda: minuta ao SGCTI até 05/02/2027 (dia 110) e envio ao CETI até 15/02 (dia 120).</li><li>As férias dos integrantes da equipe e dos entrevistadores também limitam as datas possíveis (item 7).</li></ul></div>
 <div class="ko-pn"><label class="f" for="ko-pnota">Registro da discussão</label><textarea class="ko-nt" id="ko-pnota" data-kop="prazos.nota" rows="6" placeholder="Ex.: prorrogação só por entrevista curta; cobrança no 7º dia">${esc(p.nota)}</textarea><p class="small ko-mut">Dias úteis descontam fins de semana, 08/12, 25/12, 01/01, Carnaval e o recesso.</p></div></div>${koDelib('d2')}`;
 }
 function koVUnid() {
-  return `<div class="ko-item"><span class="k">Item 4 · entrevistas</span></div><h2>Unidades críticas para as entrevistas</h2><p class="ko-lead">A unidade entra na entrevista se atender a pelo menos um critério. Cada entrevista dura 45 a 60 minutos, segue os blocos B e C do questionário e tem o resumo registrado no Caderno de Trabalho no mesmo dia.</p>
+  return `<div class="ko-item"><span class="k">Item 4 · entrevistas</span></div><h2>Unidades críticas para as entrevistas</h2>
 <div class="ko-g2"><ol class="ko-cons"><li>Ser dona ou principal usuária de sistema de grande peso no portfólio.</li><li>Ter tido iniciativa priorizada no PDNTI 2024-2025 que ficou pendente.</li></ol><ol class="ko-cons" start="3"><li>Ter sido oficiada diretamente (ofícios-circulares de 06/10).</li><li>Ter peso regional, pelo porte da PRT ou por representar realidades diferentes de infraestrutura.</li></ol></div>
 <h3 class="ko-mt">Lista de entrevistas</h3><p class="small ko-mut">Desmarque "Entrevistar" para tirar a unidade da lista sem apagar a linha.</p>
 ${koTabela('unid', [['ok', 'Entrevistar', '7em', 'chk'], ['u', 'Unidade', '22%'], ['por', 'Por que entrevistar'], ['crit', 'Critério', '6em'], ['ent', 'Entrevistadores', '20%', 'pessoas']], {add: 'Acrescentar unidade'})}
@@ -1473,7 +1473,7 @@ ${koTabela('unid', [['ok', 'Entrevistar', '7em', 'chk'], ['u', 'Unidade', '22%']
 }
 function koVFrentes() {
   const p = koPrazos(), dd = [p.quest && `questionário até ${dt(p.quest)}`, p.entrev && `entrevistas até ${dt(p.entrev)}`].filter(Boolean).join(' e ');
-  return `${koHdr(5, 'Frentes de trabalho e responsáveis', 'Os integrantes da equipe se dividem em sete frentes, cada uma com um responsável pela entrega e pelo prazo. A distribuição segue a lotação registrada no PDNTI 2024-2025: confirme se ela mudou. Responsável e participantes são escolhidos entre os integrantes da equipe designada.')}
+  return `${koHdr(5, 'Frentes de trabalho e responsáveis')}
 <p class="ko-pn ko-mt">${dd ? `Datas decididas no item 4: <b>${esc(dd)}</b>. Ajuste os prazos das frentes de levantamento e de consolidação a partir delas.` : '<span class="ko-warn">Os prazos do questionário e das entrevistas ainda não foram definidos no item 4.</span>'}</p>
 ${koTlFrentes()}${koTabela('frentes', [['f', 'Frente', '20%'], ['resp', 'Responsável e participantes', '22%', 'equipe'], ['ent', 'Entrega'], ['data', 'Data de entrega', '11em', 'data'], ['prazo', 'Observação do prazo', '9em'], ['ok', 'Confirmada', '6em', 'chk']], {add: 'Acrescentar frente', num: true})}
 ${koNota('frentes', 'Registro sobre as frentes')}${koDelib('d4')}`;
@@ -1486,12 +1486,12 @@ function koTlFrentes() {
   return F.some(f => f.data) ? koTimeline('2026-11-30', '2027-02-15', M, KO_BANDS) + '<p class="small ko-mut">Os números são os das frentes na tabela abaixo.</p>' : '';
 }
 function koVSgcti() {
-  return `${koHdr(6, 'Papel do SGCTI no Diagnóstico', 'O SGCTI entra em quatro pontos, sem perder a independência que o Plano de Trabalho exige. A Portaria nº 1456.2026 dá ao Subcomitê o apoio consultivo e operacional à Equipe e a manifestação técnica prévia.')}
+  return `${koHdr(6, 'Papel do SGCTI no Diagnóstico')}
 <div class="ko-g2 ko-gh">${ko().sgcti.map((r, i) => `<div class="ko-pn"><h3>${i + 1}. ${esc(r.t)}</h3><p>${esc(r.d)}</p><label class="f" for="ko-sg-${i}">Decisão</label><select id="ko-sg-${i}" data-kop="sgcti.${i}.st">${opt(KO_MST, r.st)}</select><textarea class="ko-nt ko-mt8" rows="2" aria-label="Observação" placeholder="Observação, datas ou nomes" data-kop="sgcti.${i}.nota">${esc(r.nota)}</textarea></div>`).join('')}</div>${koNota('sgcti', 'Registro sobre o SGCTI')}`;
 }
 function koVRiscos() {
   const w = ko().semanal;
-  return `${koHdr(7, 'Riscos, rotina de acompanhamento e encaminhamentos', 'O maior risco do Diagnóstico é a baixíssima adesão das unidades entre meados de dezembro e o fim de janeiro: recesso de 20/12 a 06/01, férias concentradas em janeiro e fechamento do exercício. Sem medidas, o inventário chega incompleto ao Planejamento, as PRTs ficam sub-representadas e a meta de participação de 80% das áreas consultadas não é atingida.')}
+  return `${koHdr(7, 'Riscos, rotina de acompanhamento e encaminhamentos')}
 <h3 class="ko-mt">Medidas</h3>${koTabela('medidas', [['m', 'Medida', '18%'], ['como', 'Como'], ['quem', 'Quem', '15%'], ['quando', 'Quando', '12%'], ['st', 'Decisão', '10em', KO_MST]], {add: 'Acrescentar medida'})}
 <p class="small ko-mut">A taxa de resposta é acompanhada toda semana, por frente, contra a meta de 80%. Abaixo de 50% na metade do prazo do questionário, a coordenação aciona o reforço da alta administração antes da data prevista.</p>
 <h3 class="ko-mt">Férias da equipe entre 15/12 e 31/01</h3>${koTabela('ferias', [['p', 'Integrante', '30%', 'txt'], ['ini', 'Início das férias', '12em', 'dataLivre'], ['fim', 'Fim das férias', '12em', 'dataLivre'], ['subst', 'Substituto na frente', '', 'subst']], {fixa: true})}
@@ -1531,13 +1531,13 @@ ${K.enc.some(e => String(e.o).trim()) ? '<p>Encaminhamentos:</p>' + t(['O que', 
 }
 function koVCrono() {
   const C = all('crono').sort(cronoOrd);
-  if (!lockPrep()) return `<h2>Reprogramação do cronograma</h2><p class="ko-lead">A reprogramação vale depois que o plano de trabalho é aprovado no G1.</p>`;
-  return `<h2>Reprogramação do cronograma</h2><p class="ko-lead">As decisões da reunião entram aqui. Revise as datas e grave; o plano aprovado continua guardado e aparece tracejado na linha do tempo.</p>
+  if (!lockPrep()) return `<h2>Reprogramação do cronograma</h2>`;
+  return `<h2>Reprogramação do cronograma</h2>
 ${S.rep ? '' : '<p><button class="ko-p" data-koa="levarCrono">Levar as decisões para o cronograma</button></p>'}<div class="ko-crono">${repCard(C)}${gantt(C)}</div>`;
 }
 function koVAta() {
   const K = ko(), n = KO_DELIB.filter(([k]) => ['ok', 'aj'].includes(K.delib[k].st)).length;
-  return `<h2>${n} de 5 deliberações aprovadas</h2><p class="ko-lead">A ata sai montada a partir do que foi registrado em cada slide. Copie e cole no documento que vai para o PGEA; o questionário final vai junto, como anexo.</p>
+  return `<h2>${n} de 5 deliberações aprovadas</h2>
 <div class="ko-sum">${KO_DELIB.map(([k], i) => `<div><b>${i + 1}</b><span class="ko-stamp ${K.delib[k].st}">${esc(KO_DST[K.delib[k].st])}</span></div>`).join('')}</div>
 <div class="ko-bar2">${S.dl ? '<button class="ko-p" data-koa="ataDocx">Baixar ata (DOCX)</button>' : ''}<button${S.dl ? '' : ' class="ko-p"'} data-koa="cpAta">Copiar ata (cola no Word)</button><button data-koa="cpQ">Copiar questionário final</button><button data-koa="cpTxt">Copiar ata como texto</button><button data-koa="levarCrono">Levar as decisões para o cronograma</button><button data-koa="reset">Recomeçar a reunião</button><button data-koa="limpar" data-s="tudo">Limpar tudo</button></div>
 <div id="ko-rsbox" hidden class="ko-pn ko-mt8"><p>Apagar presença, decisões e anotações da reunião e voltar o questionário às 15 perguntas da pauta? As perguntas alteradas ou acrescentadas serão substituídas. Dá para desfazer com o botão Desfazer.</p><div class="ko-bar2"><button class="ko-p" data-koa="rsOk">Recomeçar</button><button data-koa="rsNo">Cancelar</button></div></div>
