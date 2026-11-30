@@ -37,7 +37,7 @@ main{padding:24px max(16px,3vw) 72px;width:100%;max-width:1180px}
 .dot.hm{border-width:2px;border-color:var(--mut);width:14px;height:14px}
 .num{font-weight:800;color:var(--pri);margin-right:4px;font-variant-numeric:tabular-nums}
 .st small{display:block;color:var(--mut);font-size:12px}
-h1{font-size:clamp(28px,3.6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;color:var(--pri2);font-weight:800;text-wrap:balance}
+h1{font-size:clamp(28px,3.6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;color:var(--pri2);font-weight:800;text-wrap:pretty}
 h2{font-size:20px;line-height:1.25;margin:28px 0 10px}
 h3{font-size:16px;margin:18px 0 8px}
 .card h2{margin-top:0}
