@@ -909,6 +909,16 @@ const KOA = {
   colRm: async b => { koMark(); const K = ko(), A = K.cols.filter((x, i) => i !== +b.dataset.i); await updD('kickoff', {cols: A}); await koQuadro(A, K.tipos); },
   tipoRm: async b => { koMark(); const K = ko(), A = K.tipos.filter((x, i) => i !== +b.dataset.i); await updD('kickoff', {tipos: A}); await koQuadro(K.cols, A); },
   seed: async () => { koMark(); await koSemear(); toast('Perguntas da pauta carregadas'); },
+  ataDocx: () => save('ata-kickoff-diagnostico-pdtic-2027-2028.docx', htmlDocx(inst(koAtaHTML() + '<h3>Anexo: questionário de levantamento de necessidades de TIC</h3>' + koQFinalHTML()), docCab('Ata da reunião de kickoff do Diagnóstico'), false)),
+  limpar: async b => {
+    if (!b.dataset.ok) { b.dataset.ok = '1'; const t0 = b.textContent; b.textContent = 'Confirmar: limpar'; b.classList.add('ko-p'); setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = t0; b.classList.remove('ko-p'); } }, 4000); return; }
+    const k = b.dataset.s; koMark();
+    const D = {...(S.d.kickoff || {})}; delete D.upd; Object.assign(D, koLimpo(k.startsWith('bl') ? (k === 'blC' ? 'blC' : '') : k)); await putD('kickoff', D);
+    if (k === 'pzq' || k === 'tudo') await updD('questionario', {prazo: ''});
+    const Q = k === 'lev' || k === 'tudo' ? all('quest') : k.startsWith('bl') ? koQs().filter(q => koBloco(q) === k.slice(2)) : [];
+    for (const q of Q) await del('quest', q.id);
+    toast('Registros limpos. Use Desfazer para recuperar.');
+  },
   cpAta: () => koCopiar(koAtaHTML()), cpTxt: () => koCopiar(koAtaHTML(), true),
   cpQ: () => koCopiar('<h3>Questionário de levantamento de necessidades de TIC – PDTIC 2027-2028</h3>' + koQFinalHTML()),
   reset: () => { $('#ko-rsbox').hidden = false; }, rsNo: () => { $('#ko-rsbox').hidden = true; },

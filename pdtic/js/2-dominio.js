@@ -1458,8 +1458,8 @@ function koDef() {
       ['Cobrança escalonada', 'Lembrete ao ponto focal no 7º dia, contato telefônico no 12º e comunicação ao titular da unidade no 15º', 'Responsável pela frente, com apoio do SGCTI nas PRTs', 'Conforme o prazo definido no kickoff'],
       ['Necessidade presumida para quem não responder', 'Para a unidade sem resposta, registrar as pendências do PDNTI 2024-2025 e as demandas recorrentes conhecidas como "necessidade presumida, sujeita a validação"', 'Consolidação do inventário', 'Logo depois do fim do questionário'],
       ['Janela curta de validação em janeiro', 'Devolver a cada unidade sua lista consolidada com prazo de 5 dias; silêncio vale como concordância, registrado na ata', 'Coordenação', '07/01 a 13/01']], ([m, como, quem, quando]) => ({m, como, quem, quando, st: ''})),
-    ferias: koEquipe().map(p => ({p, per: '', subst: ''})),
-    semanal: {dia: 'Segunda-feira', hora: '', dur: '30 min', local: ''},
+    ferias: koEquipe().map(p => ({p, ini: '', fim: '', subst: ''})),
+    semanal: {dia: 'Quarta-feira', hora: '', dur: '30 min', local: ''},
     enc: [{o: '', q: '', ate: ''}]
   };
 }
@@ -1474,6 +1474,22 @@ function ko() {
   for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
   o.frentes = o.frentes.map(f => ({...f, resp: koCasaNome(f.resp), apoio: [...new Set(koNomes(f.apoio).map(koCasaNome))]}));
   return o;
+}
+const KO_DIAS = {'': 'Escolha', 'Segunda-feira': 'Segunda-feira', 'Terça-feira': 'Terça-feira', 'Quarta-feira': 'Quarta-feira', 'Quinta-feira': 'Quinta-feira', 'Sexta-feira': 'Sexta-feira'};
+const koFerias = f => f.ini || f.fim ? [f.ini, f.fim].filter(Boolean).map(dt).join(' a ') : String(f.per || '').trim();
+// o que cada slide limpa no registro da reunião (cfg/kickoff); as perguntas e o prazo do questionário o controle limpa à parte
+function koLimpo(k) {
+  const K = ko(), nt = c => ({notas: {...K.notas, [c]: ''}}), dl = d => ({delib: {...K.delib, [d]: {st: '', nota: ''}}});
+  const P = {
+    ab: {presenca: {}, convidados: '', ...nt('abertura')}, pz: {...nt('prazo'), ...dl('d1')}, mt: nt('metodo'),
+    env: {envio: '', geral: ''}, pzq: {prazos: {envio: '', entrev: '', nota: ''}, ...dl('d2')},
+    un: {unid: [], prts: K.prts.map(r => ({...r, sel: false, quais: ''})), ...dl('d3')}, fr: {frentes: [], ...nt('frentes'), ...dl('d4')},
+    sg: {sgcti: K.sgcti.map(r => ({...r, st: '', nota: ''})), ...nt('sgcti')},
+    ri: {medidas: [], ferias: koEquipe().map(p => ({p, ini: '', fim: '', subst: ''})), semanal: {dia: '', hora: '', dur: '', local: ''}, enc: [], ...nt('riscos'), ...dl('d5')},
+    lev: {cols: [], tipos: []}, blC: {cols: [], tipos: []}
+  };
+  if (k === 'tudo') return {...Object.values(P).reduce((a, b) => ({...a, ...b}), {}), notas: Object.fromEntries(Object.keys(K.notas).map(x => [x, ''])), delib: Object.fromEntries(Object.keys(K.delib).map(x => [x, {st: '', nota: ''}]))};
+  return P[k] || {};
 }
 const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: [], ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
 // patch para updD a partir de um caminho como "frentes.2.resp" ou "delib.d1.st"

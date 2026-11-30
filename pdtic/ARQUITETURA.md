@@ -193,7 +193,7 @@ coleção `quest` (2.6), com os campos `orig` (texto da pauta), `sit` (em discus
 nova), `nota` e `aplica`. Pergunta retirada continua na base, mas sai do questionário da unidade (`qAtivas`).
 Cada frente tem responsável e participantes escolhidos entre os integrantes da equipe (`frentes[].resp`, `frentes[].apoio` como lista; `koNomes` aceita o texto antigo) e data de entrega (`frentes[].data`), mostrada numa linha do tempo com o recesso e as férias e levada à ata. As colunas e os tipos do quadro de necessidades vão para a orientação da pergunta do quadro. O botão
 "Carregar as 15 perguntas da pauta" (`koSemear`) troca a base pelas perguntas da pauta (`KO_QBASE`, domínio).
-O Desfazer guarda retratos da reunião, do prazo e das perguntas; a ata e o questionário final saem por cópia.
+Cada slide tem "Limpar este slide" (dois cliques), que esvazia os registros dele (`koLimpo`, domínio); no levantamento e nos blocos, apaga as perguntas. Férias e encaminhamentos usam datas; substituto e responsável do encaminhamento saem da equipe designada. O Desfazer guarda retratos da reunião, do prazo e das perguntas; a ata sai em DOCX (`htmlDocx`), com o questionário final como anexo, ou por cópia.
 
 ## IA
 

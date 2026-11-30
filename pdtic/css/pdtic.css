@@ -364,3 +364,5 @@ body.ko-on main#view{padding:0;max-width:none;height:100dvh}
 .gt{position:relative}
 .gt i.gp{position:absolute;top:-3px;bottom:-3px;background:transparent;border:1.5px dashed var(--mut);border-radius:3px;opacity:.9}
 .gleg .g-gp::before{background:transparent;border:1.5px dashed var(--mut)}
+.ko-limpa{display:flex;justify-content:flex-end;margin-bottom:-8px}
+.ko-txt{display:block;padding-top:8px}
