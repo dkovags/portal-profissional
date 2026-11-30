@@ -1491,6 +1491,23 @@ function koLimpo(k) {
   if (k === 'tudo') return {...Object.values(P).reduce((a, b) => ({...a, ...b}), {}), notas: Object.fromEntries(Object.keys(K.notas).map(x => [x, ''])), delib: Object.fromEntries(Object.keys(K.delib).map(x => [x, {st: '', nota: ''}]))};
   return P[k] || {};
 }
+// decisões da reunião levadas à reprogramação do cronograma (1.7): só sugere; o coordenador revisa e grava
+const KO_DATA = '2026-11-30';
+function koSugestaoCrono() {
+  const K = ko(), p = koPrazos(), C = all('crono'), rows = Object.fromEntries(C.map(x => [x.id, {inicio: x.inicio || '', fim: x.fim || ''}])), exec = {}, M = [];
+  const tem = (x, re) => re.test(norm(x.etapa)), fr = re => (K.frentes.find(f => re.test(norm(f.f))) || {}).data || '';
+  const fim = (re, d, de) => { if (d) for (const x of C) if (tem(x, re) && rows[x.id].fim !== d) { rows[x.id].fim = d; M.push(`${x.etapa}: término em ${dt(d)} (${de})`); } };
+  for (const x of C) if (tem(x, /kickoff|alinhamento inicial/)) {
+    rows[x.id] = {inicio: KO_DATA, fim: KO_DATA}; M.push(`${x.etapa}: ${dt(KO_DATA)}`);
+    if (today() >= KO_DATA && x.situacao !== 'concluida') exec[x.id] = {situacao: 'concluida', inicioReal: KO_DATA, fimReal: KO_DATA};
+  }
+  fim(/resultados/, fr(/resultados/), 'frente 2');
+  fim(/swot|referencial/, fr(/referencial|swot/), 'frente 3');
+  fim(/organizacao da tic/, fr(/organizacao da tic/), 'frente 4');
+  fim(/levantar necessidades|entrevistas/, [p.quest, p.entrev, fr(/necessidades da pgt/), fr(/necessidades das prts/)].filter(Boolean).sort().pop(), 'questionário, entrevistas e frentes 5 e 6');
+  fim(/consolidar inventario|priorizacao de necessidades/, fr(/consolidacao do inventario/), 'frente 7');
+  return {rows, exec, motivo: `Deliberação da reunião de kickoff de ${dt(KO_DATA)}`, origem: M};
+}
 const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: [], ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
 // patch para updD a partir de um caminho como "frentes.2.resp" ou "delib.d1.st"
 function koPatch(path, v) {

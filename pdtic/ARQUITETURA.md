@@ -178,7 +178,9 @@ etapas que mudaram são gravadas, com `reprog: true` quando diferem do plano apr
 plano, com as suspensões) para as etapas antes do G3, e avisa términos em dia sem expediente. Cada reprogramação
 vai para `cfg/reprog.hist` (data, motivo, de e para por etapa). `cronoCalc` não recalcula etapas reprogramadas
 quando o dia 0, as suspensões ou os dias sem expediente mudam. A linha do tempo mostra o plano aprovado tracejado
-atrás da etapa reprogramada, e o relatório de andamento traz as duas datas e o último motivo. O servidor aceita
+atrás da etapa reprogramada, e o relatório de andamento traz as duas datas e o último motivo. O botão "Levar as decisões para o cronograma" (apresentação do kickoff) abre essa
+edição já preenchida por `koSugestaoCrono` (kickoff em 30/11, concluído; términos das etapas a partir das datas
+das frentes, do questionário e das entrevistas), para revisar e gravar. O servidor aceita
 `reprog` entre os campos livres do cronograma depois do G1 (`LinhaDeBase::CRONO_LIVRE`).
 
 ## Reunião de kickoff (modo apresentação)

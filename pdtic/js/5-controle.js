@@ -414,9 +414,10 @@ PACT.repUtil = () => { if (!S.rep) return; let n = 0; for (const r of Object.val
 PACT.repGravar = async () => {
   const E = S.rep, C = all('crono').sort(cronoOrd); if (!E) return; const V = repValidar(C, E.rows);
   if (V.erros.length) { toast(V.erros[0]); return; } if (!String(E.motivo || '').trim()) { toast('Informe o motivo da reprogramação'); return; }
-  const M = C.filter(x => repMudou(x, E.rows[x.id] || x)); if (!M.length) { toast('Nenhuma data mudou'); return; }
+  const M = C.filter(x => repMudou(x, E.rows[x.id] || x)); if (!M.length && !Object.keys(E.exec || {}).length) { toast('Nenhuma data mudou'); return; }
   for (const x of M) { const r = E.rows[x.id], a = cronoAprov(x); await upd('crono', x.id, {inicio: r.inicio || '', fim: r.fim || '', reprog: (r.inicio || '') !== (a.inicio || '') || (r.fim || '') !== (a.fim || '')}); }
   const ent = {em: new Date().toISOString(), motivo: E.motivo.trim(), mudancas: M.map(x => ({etapa: x.etapa || '', de: [x.inicio || '', x.fim || ''], para: [E.rows[x.id].inicio || '', E.rows[x.id].fim || '']}))};
+  for (const [id, e] of Object.entries(E.exec || {})) if (S.c.crono.has(id)) await upd('crono', id, e);
   await updD('reprog', {hist: [...((S.d.reprog || {}).hist || []), ent]});
   S.rep = null; toast(`Cronograma reprogramado: ${M.length} ${M.length === 1 ? 'etapa' : 'etapas'}`); render();
 };
@@ -918,6 +919,11 @@ const KOA = {
     const Q = k === 'lev' || k === 'tudo' ? all('quest') : k.startsWith('bl') ? koQs().filter(q => koBloco(q) === k.slice(2)) : [];
     for (const q of Q) await del('quest', q.id);
     toast('Registros limpos. Use Desfazer para recuperar.');
+  },
+  levarCrono: () => {
+    if (!lockPrep()) { toast('A reprogramação vale depois do G1; antes dele, ajuste os prazos na 1.7'); return; }
+    S.rep = koSugestaoCrono(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    location.hash = '#plano'; setTimeout(() => $('.rep-on')?.scrollIntoView({block: 'start'}), 400);
   },
   cpAta: () => koCopiar(koAtaHTML()), cpTxt: () => koCopiar(koAtaHTML(), true),
   cpQ: () => koCopiar('<h3>Questionário de levantamento de necessidades de TIC – PDTIC 2027-2028</h3>' + koQFinalHTML()),
