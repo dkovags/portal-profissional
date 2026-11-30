@@ -96,7 +96,7 @@ td input,td select,td textarea{min-height:38px;font-size:15px}
 .ms.pr .mc{background:var(--sf2)}
 .ms.g .mc{border-radius:12px;border-color:var(--pri2)}
 .ms:hover .mc{transform:scale(1.07)}
-.mt{font-weight:700;font-size:14px;line-height:1.2}
+.mt{font-weight:700;font-size:14px;line-height:1.2;min-height:2.4em;display:flex;align-items:flex-start;justify-content:center}
 .mi{font-size:12px;color:var(--mut)}
 .hb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:7px 0;font-size:14px}
 .hb i{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--pri) var(--w),var(--sf2) var(--w))}
@@ -371,3 +371,4 @@ body.ko-on main#view{padding:0;max-width:none;height:100dvh}
 .ko-dia{display:inline-flex;gap:6px;align-items:center;min-height:44px}
 .ko-crono .card{background:var(--k-bg)}
 #ko .ko-crono .card h2{font-size:22px;margin-bottom:8px}
+@media(max-width:600px){.mt{min-height:0;justify-content:flex-start}}

@@ -1392,10 +1392,10 @@ function defTxt(k) {
 // orig (texto da pauta), sit (situação na revisão), nota (discussão) e aplica (a quem se aplica).
 const KO_EQUIPE = ['Diego Kovags Moreira', 'Ivy Stefany Vieira Flores Toscano', 'Gabriela Seredinicki Mendes Braga', 'Flavio Aparecido Angelo', 'Arthur Nunes Santos', 'Breno de Souza Oliveira', 'Bruno Lopes Cotrim', 'Joelson de Souza Paulo', 'Valéria Cristina Vasques'];
 const KO_DELIB = [
-  ['d1', 'Aprovar o cronograma ajustado, com a minuta entregue ao SGCTI até 05/02/2027 (dia 110)'],
   ['d2', 'Aprovar o questionário apresentado e definir a data de envio e até quando ele ficará disponível às unidades'],
   ['d3', 'Aprovar a lista de entrevistas, distribuir os entrevistadores e definir até quando serão feitas as entrevistas'],
   ['d4', 'Confirmar os responsáveis por frente e os prazos das frentes, ajustados às datas do questionário e das entrevistas'],
+  ['d1', 'Aprovar o cronograma ajustado, com a minuta entregue ao SGCTI até 05/02/2027 (dia 110)'],
   ['d5', 'Fixar a reunião semanal de acompanhamento']];
 const KO_DST = {'': 'Pendente', ok: 'Aprovada', aj: 'Aprovada com ajustes', ad: 'Adiada'};
 const KO_MST = {'': 'Em discussão', ok: 'Adotar', aj: 'Adotar com ajuste', no: 'Descartar'};
@@ -1418,7 +1418,7 @@ const koAjudaQuadro = (cols, tipos) => `Colunas do quadro: ${cols.join('; ')}. T
 const koQBase = () => KO_QBASE.map(([b, texto, tipo, obrig, gera], i) => ({codigo: 'Q' + String(i + 1).padStart(2, '0'), bloco: koBlocoNome(b), texto, orig: texto, sit: '', nota: '', aplica: b === 'D' ? 'prt' : 'todas', tipo, opcoes: '', obrig: obrig ? 1 : '', gera, ordem: i + 1, ajuda: texto === KO_QUADRO ? koAjudaQuadro(KO_COLS, KO_TIPOSN) : ''}));
 // participantes guardados como lista de nomes; aceita o texto antigo ("Fulano e Beltrano")
 const koNomes = v => Array.isArray(v) ? v.filter(Boolean) : String(v || '').split(/\s*,\s*|\s+e\s+/).map(x => x.trim()).filter(Boolean);
-const koEquipe = () => { const E = all('equipe').map(e => String(e.nome || '').trim()).filter(Boolean); return E.length ? E : KO_EQUIPE; };
+const koEquipe = () => { const E = all('equipe').map(e => String(e.nome || '').trim()).filter(Boolean); return [...new Set(E.length ? E : KO_EQUIPE)].sort((a, b) => a.localeCompare(b, 'pt')); };
 function koDef() {
   const lin = (L, f) => L.map(f);
   return {
@@ -1474,6 +1474,7 @@ function ko() {
   for (const k of Object.keys(b)) if (d[k] !== undefined) o[k] = Array.isArray(b[k]) || typeof b[k] !== 'object' ? d[k] : {...b[k], ...d[k]};
   for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
   o.frentes = o.frentes.map(f => ({...f, resp: koCasaNome(f.resp), apoio: [...new Set(koNomes(f.apoio).map(koCasaNome))]}));
+  o.ferias = [...o.ferias].sort((a, b) => String(a.p).localeCompare(String(b.p), 'pt'));
   o.unid = o.unid.map(u => ({...u, ent: [...new Set(koNomes(u.ent).map(koCasaNome))]}));
   return o;
 }
