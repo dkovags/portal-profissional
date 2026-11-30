@@ -790,6 +790,13 @@ code{background:var(--cl);padding:1px 5px;border-radius:4px}
 <p><strong>Execução do cronograma.</strong> Abaixo da linha do tempo, o quadro <strong>Execução do cronograma</strong> registra o que de fato aconteceu em cada etapa: a <strong>Situação</strong> (Não iniciada, Em andamento, Concluída ou Suspensa), o <strong>Início real</strong>, o <strong>Término real</strong> e uma <strong>Observação</strong>. O quadro continua editável depois do G1, porque não altera o plano aprovado.</p>
 <p>O sistema calcula o atraso sozinho: a etapa não concluída cujo término previsto já passou aparece como <strong>Atrasada</strong>; a que deveria ter começado e ainda não foi marcada, como <strong>Início atrasado</strong>; a concluída depois do previsto, como <strong>Concluída com atraso</strong>. Na linha do tempo, as barras ganham a cor da situação e uma linha vertical marca o dia de hoje. O sistema nunca reprograma: mudar o início ou o término previstos é decisão do coordenador.</p>
 <p>O <strong>Relatório de andamento</strong> traz uma seção <strong>Cronograma da elaboração</strong>, com o previsto, o realizado e a situação de cada etapa.</p>
+<p><strong>Reprogramação do cronograma.</strong> Depois do G1, o plano aprovado são os prazos em dias, e as datas das etapas podem ser reprogramadas pelo coordenador. Na 1.7, clique em <strong>Reprogramar cronograma</strong>:</p>
+<ol>
+<li>Para cada etapa, a tabela mostra as datas do <strong>Plano aprovado</strong> e os campos <strong>Início</strong> e <strong>Término</strong>. Mude as datas que precisar; o botão <strong>Plano aprovado</strong> de cada linha desfaz a mudança daquela etapa.</li>
+<li>Use <strong>Passar términos para o próximo dia útil</strong> se algum término cair em dia sem expediente.</li>
+<li>Escreva o <strong>Motivo da reprogramação</strong> (por exemplo, a deliberação da reunião) e clique em <strong>Gravar reprogramação</strong>. Nada é gravado antes disso; <strong>Cancelar</strong> descarta tudo.</li>
+</ol>
+<p>O sistema não deixa gravar término antes do início nem término depois do prazo global (dia 120) nas etapas anteriores ao G3. Cada reprogramação fica no histórico, com data, motivo e as datas de antes e de depois. Na linha do tempo, o plano aprovado aparece tracejado atrás da etapa reprogramada, e o relatório de andamento traz as duas datas. Mudar o dia 0, as suspensões ou os dias sem expediente não desfaz a reprogramação.</p>
 <p>Você deve ver: em <strong>Dias úteis afetados</strong>, a lista dos feriados e emendas do período do cronograma.</p>
 <h3 id="133-ato-de-aprovacao-do-plano-de-trabalho-18">13.3 Ato de aprovação do plano de trabalho (1.8)</h3>
 <ol>
