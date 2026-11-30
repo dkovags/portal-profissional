@@ -206,7 +206,17 @@ function rrJSON() {
   return JSON.stringify({formato: 'pdticreator-rr', versao: 2, orgao: cfg().orgao || '', ciclo: cfg().ciclo || '', gerado: now(), licoes: (S.d.acomp || {}).licoes || '', itens: rrItems().map(a => { const r = avalRec('rr', a), e = exOf(a.id); return {codigo: a.codigo, descricao: a.descricao || '', responsavel: a.resp || '', status: r.status, execucao: Math.max(0, Math.min(100, +e.pct || 0)), justificativa: r.justificativa, pendencias: r.pendencias, motivos: r.motivos, resultados: r.resultados, decisao: r.decisao}; })}, null, 1);
 }
 
-const qRows = () => [['Código', 'Bloco', 'Pergunta', 'Orientação', 'Tipo', 'Opções', 'Obrigatória', 'Gera necessidade', 'Ordem'], ...quests().map(q => [q.codigo, q.bloco, q.texto, q.ajuda, QTIPO[q.tipo] || q.tipo, q.opcoes, q.obrig ? 'Sim' : 'Não', q.gera ? (TIPOS[q.gera] || 'Sim') : 'Não', q.ordem])];
+const qRows = () => [['Código', 'Bloco', 'Pergunta', 'Orientação', 'Tipo', 'Opções', 'Obrigatória', 'Gera necessidade', 'Ordem'], ...quests().filter(q => q.sit !== 'ret').map(q => [q.codigo, q.bloco, q.texto, q.ajuda, QTIPO[q.tipo] || q.tipo, q.opcoes, q.obrig ? 'Sim' : 'Não', q.gera ? (TIPOS[q.gera] || 'Sim') : 'Não', q.ordem])];
+// questionário formatado para enviar às unidades (DOCX): perguntas ativas por bloco, com orientação, prazo e formato de envio
+function questionarioHTML() {
+  const c = S.d.questionario || {}, Q = qAtivas(), B = [...new Set(Q.map(q => q.bloco || ''))], envio = (S.d.kickoff || {}).envio;
+  let h = `<h1>${esc(c.titulo || 'Questionário de levantamento de necessidades de TIC')}</h1>${c.intro ? `<p>${esc(c.intro)}</p>` : ''}${c.prazo ? `<p><b>Responder até ${esc(dt(c.prazo))}.</b></p>` : ''}`, n = 0;
+  for (const b of B) {
+    h += b ? `<h2>${esc(b)}</h2>` : '';
+    h += Q.filter(q => (q.bloco || '') === b).map(q => `<p><b>${++n}. ${esc(q.texto)}</b>${q.obrig ? ' (obrigatória)' : ''}${q.aplica === 'prt' ? ' <i>(somente PRTs)</i>' : q.aplica === 'pgt' ? ' <i>(somente PGT)</i>' : ''}</p>${q.ajuda ? `<p><i>${esc(q.ajuda)}</i></p>` : ''}${q.opcoes ? `<p>Opções: ${esc(String(q.opcoes).split(/\n|;/).map(x => x.trim()).filter(Boolean).join(' · '))}</p>` : ''}<p>Resposta:</p><p>&nbsp;</p>`).join('');
+  }
+  return h + (envio ? `<p><b>Formato de envio:</b> ${esc(envio)}</p>` : '');
+}
 const rHead = () => ['Unidade', 'Respondente', 'E-mail', 'Data', ...qAtivas().map(q => `${q.codigo} - ${q.texto}`)];
 // --- XLSX lido no navegador, sem dependências: primeira planilha, com textos, números, datas (dd/mm/aaaa),
 // percentuais e valores lógicos; devolve linhas de texto, como o CSV
