@@ -1404,7 +1404,7 @@ const KO_AP = {todas: 'Todas as unidades', pgt: 'Somente PGT', prt: 'Somente PRT
 const KO_BLOCOS = [['A', 'Identificação da unidade', 'Todas as unidades'], ['B', 'Contexto e serviços atuais de TIC', 'Todas as unidades'], ['C', 'Necessidades para 2027-2028', 'Todas as unidades'], ['D', 'Infraestrutura local', 'Somente PRTs'], ['E', 'Validação', 'Todas as unidades']];
 const KO_COLS = ['Prioridade na unidade', 'Necessidade (título curto)', 'Problema ou oportunidade', 'Tipo', 'Objetivo do PETI 2026-2030 atendido', 'Gravidade (1 a 5)', 'Urgência (1 a 5)', 'Tendência (1 a 5)', 'Usuários afetados', 'Prazo desejado'];
 const KO_TIPOSN = ['sistema novo', 'evolução de sistema', 'infraestrutura e equipamentos', 'contratação de serviço ou licença', 'dados e inteligência', 'segurança e proteção de dados', 'capacitação', 'norma ou processo'];
-const KO_ENVIO = 'Formulário eletrônico com o quadro de necessidades como planilha anexa, ou resposta por ofício no PGEA.';
+const KO_ENVIO = 'Formulário eletrônico.';
 const KO_QUADRO = 'Preencha o quadro abaixo, uma linha por necessidade, em ordem de importância para a unidade (no máximo 10).';
 // [bloco, texto, tipo, obrigatória, gera necessidade]
 const KO_QBASE = [
@@ -1459,23 +1459,27 @@ function koDef() {
       ['Necessidade presumida para quem não responder', 'Para a unidade sem resposta, registrar as pendências do PDNTI 2024-2025 e as demandas recorrentes conhecidas como "necessidade presumida, sujeita a validação"', 'Consolidação do inventário', 'Logo depois do fim do questionário'],
       ['Janela curta de validação em janeiro', 'Devolver a cada unidade sua lista consolidada com prazo de 5 dias; silêncio vale como concordância, registrado na ata', 'Coordenação', '07/01 a 13/01']], ([m, como, quem, quando]) => ({m, como, quem, quando, st: ''})),
     ferias: koEquipe().map(p => ({p, ini: '', fim: '', subst: ''})),
-    semanal: {dia: 'Quarta-feira', hora: '', dur: '30 min', local: ''},
+    semanal: {dias: ['Quarta-feira'], hora: '', dur: '30 min', local: ''},
     enc: [{o: '', q: '', ate: ''}]
   };
 }
 // casa um nome da pauta com o integrante cadastrado na equipe (mesmo nome, ou mesmo primeiro e último nome)
 function koCasaNome(n) {
   const x = norm(n); if (!x) return n; const E = koEquipe(), pu = s => { const w = norm(s).split(/\s+/); return w[0] + ' ' + w[w.length - 1]; };
-  return E.find(e => norm(e) === x) || E.find(e => pu(e) === pu(n)) || n;
+  const um = !/\s/.test(x) ? E.filter(e => norm(e).split(/\s+/)[0] === x) : [];
+  return E.find(e => norm(e) === x) || E.find(e => pu(e) === pu(n)) || (um.length === 1 ? um[0] : n);
 }
 function ko() {
   const b = koDef(), d = S.d.kickoff || {}, o = {...b};
   for (const k of Object.keys(b)) if (d[k] !== undefined) o[k] = Array.isArray(b[k]) || typeof b[k] !== 'object' ? d[k] : {...b[k], ...d[k]};
   for (const k of Object.keys(b.delib)) o.delib[k] = {...b.delib[k], ...((d.delib || {})[k] || {})};
   o.frentes = o.frentes.map(f => ({...f, resp: koCasaNome(f.resp), apoio: [...new Set(koNomes(f.apoio).map(koCasaNome))]}));
+  o.unid = o.unid.map(u => ({...u, ent: [...new Set(koNomes(u.ent).map(koCasaNome))]}));
   return o;
 }
-const KO_DIAS = {'': 'Escolha', 'Segunda-feira': 'Segunda-feira', 'Terça-feira': 'Terça-feira', 'Quarta-feira': 'Quarta-feira', 'Quinta-feira': 'Quinta-feira', 'Sexta-feira': 'Sexta-feira'};
+const KO_DIAS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira'];
+const KO_OPCIONAIS = ['Felipe Andres Leon Garcia'];
+const koDiasSem = w => Array.isArray(w.dias) ? w.dias : w.dia ? [w.dia] : [];
 const koFerias = f => f.ini || f.fim ? [f.ini, f.fim].filter(Boolean).map(dt).join(' a ') : String(f.per || '').trim();
 // o que cada slide limpa no registro da reunião (cfg/kickoff); as perguntas e o prazo do questionário o controle limpa à parte
 function koLimpo(k) {
@@ -1485,7 +1489,7 @@ function koLimpo(k) {
     env: {envio: '', geral: ''}, pzq: {prazos: {envio: '', entrev: '', nota: ''}, ...dl('d2')},
     un: {unid: [], prts: K.prts.map(r => ({...r, sel: false, quais: ''})), ...dl('d3')}, fr: {frentes: [], ...nt('frentes'), ...dl('d4')},
     sg: {sgcti: K.sgcti.map(r => ({...r, st: '', nota: ''})), ...nt('sgcti')},
-    ri: {medidas: [], ferias: koEquipe().map(p => ({p, ini: '', fim: '', subst: ''})), semanal: {dia: '', hora: '', dur: '', local: ''}, enc: [], ...nt('riscos'), ...dl('d5')},
+    ri: {medidas: [], ferias: koEquipe().map(p => ({p, ini: '', fim: '', subst: ''})), semanal: {dias: [], hora: '', dur: '', local: ''}, enc: [], ...nt('riscos'), ...dl('d5')},
     lev: {cols: [], tipos: []}, blC: {cols: [], tipos: []}
   };
   if (k === 'tudo') return {...Object.values(P).reduce((a, b) => ({...a, ...b}), {}), notas: Object.fromEntries(Object.keys(K.notas).map(x => [x, ''])), delib: Object.fromEntries(Object.keys(K.delib).map(x => [x, {st: '', nota: ''}]))};
@@ -1508,7 +1512,7 @@ function koSugestaoCrono() {
   fim(/consolidar inventario|priorizacao de necessidades/, fr(/consolidacao do inventario/), 'frente 7');
   return {rows, exec, motivo: `Deliberação da reunião de kickoff de ${dt(KO_DATA)}`, origem: M};
 }
-const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: ''}), frentes: () => ({f: '', resp: '', apoio: [], ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
+const KO_ROW = {unid: () => ({ok: true, u: '', por: '', crit: '', ent: []}), frentes: () => ({f: '', resp: '', apoio: [], ent: '', data: '', prazo: '', ok: false}), medidas: () => ({m: '', como: '', quem: '', quando: '', st: ''}), enc: () => ({o: '', q: '', ate: ''})};
 // patch para updD a partir de um caminho como "frentes.2.resp" ou "delib.d1.st"
 function koPatch(path, v) {
   const [k, ...r] = path.split('.'), base = ko()[k];

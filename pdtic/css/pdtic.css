@@ -366,3 +366,8 @@ body.ko-on main#view{padding:0;max-width:none;height:100dvh}
 .gleg .g-gp::before{background:transparent;border:1.5px dashed var(--mut)}
 .ko-limpa{display:flex;justify-content:flex-end;margin-bottom:-8px}
 .ko-txt{display:block;padding-top:8px}
+.ko-dias{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;grid-column:1/-1}
+.ko-dias .f{width:100%;font-size:14px;color:var(--k-mut)}
+.ko-dia{display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.ko-crono .card{background:var(--k-bg)}
+#ko .ko-crono .card h2{font-size:22px;margin-bottom:8px}

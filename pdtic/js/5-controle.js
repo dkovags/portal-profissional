@@ -923,9 +923,10 @@ const KOA = {
   },
   levarCrono: () => {
     if (!lockPrep()) { toast('A reprogramação vale depois do G1; antes dele, ajuste os prazos na 1.7'); return; }
-    S.rep = koSugestaoCrono(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    location.hash = '#plano'; setTimeout(() => $('.rep-on')?.scrollIntoView({block: 'start'}), 400);
+    S.rep = koSugestaoCrono(); const i = KO_SLIDES.findIndex(x => x.k === 'cr'); render(); koGo(i); setTimeout(() => $('#ko-sl-' + i)?.scrollTo({top: 0}), 50);
   },
+  colsPauta: async () => { koMark(); const K = ko(); await updD('kickoff', {cols: [...KO_COLS]}); await koQuadro(KO_COLS, K.tipos.length ? K.tipos : KO_TIPOSN); },
+  tiposPauta: async () => { koMark(); const K = ko(); await updD('kickoff', {tipos: [...KO_TIPOSN]}); await koQuadro(K.cols.length ? K.cols : KO_COLS, KO_TIPOSN); },
   cpAta: () => koCopiar(koAtaHTML()), cpTxt: () => koCopiar(koAtaHTML(), true),
   cpQ: () => koCopiar('<h3>Questionário de levantamento de necessidades de TIC – PDTIC 2027-2028</h3>' + koQFinalHTML()),
   reset: () => { $('#ko-rsbox').hidden = false; }, rsNo: () => { $('#ko-rsbox').hidden = true; },
@@ -954,6 +955,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#ko')) return;
   const c = t.closest('[data-kqid]');
   if (c && t.dataset.kq) { koCampoQ(c.dataset.kqid, t.dataset.kq, t.value).catch(fail); return; }
+  if (t.dataset.kdia) { koMark(); const D = new Set(koDiasSem(ko().semanal)); t.checked ? D.add(t.dataset.kdia) : D.delete(t.dataset.kdia); updD('kickoff', {semanal: {dias: KO_DIAS.filter(d => D.has(d)), dia: ''}}).catch(fail); return; }
   if (t.dataset.kpl) { const L = koNomes(koLer(t.dataset.kpl)); if (!t.value) return; koMark(); if (t.dataset.j === 'novo') L.push(t.value); else L[+t.dataset.j] = t.value; updD('kickoff', koPatch(t.dataset.kpl, [...new Set(L)])).catch(fail); return; }
   if (t.dataset.kop && /^frentes\.\d+\.resp$/.test(t.dataset.kop)) { koMark(); const i = +t.dataset.kop.split('.')[1], F = ko().frentes.map(x => ({...x})); F[i].resp = t.value; F[i].apoio = koNomes(F[i].apoio).filter(n => n !== t.value); updD('kickoff', {frentes: F}).catch(fail); return; }
   if (t.dataset.kop) { koMark(); updD('kickoff', koPatch(t.dataset.kop, t.type === 'checkbox' ? t.checked : t.value)).catch(fail); return; }
