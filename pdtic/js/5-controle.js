@@ -403,6 +403,23 @@ PACT.arqExcluir = async b => { try { await arquivoExcluir(b.dataset.id); toast('
 PCH.ato1Pub = async (el, v) => { const pt = S.d.pt || {}; await updD('ato1', {publicacao: v}); if (v && !pt.marco0) { await updD('pt', {marco0: v}); const n = await cronoCalc(); toast(`Dia 0 do cronograma: ${dt(v)}${n ? ` · ${n} etapas recalculadas` : ''}`); } };
 PACT.ato1Dia0 = async () => { const v = (S.d.ato1 || {}).publicacao; if (!v) return; await updD('pt', {marco0: v}); const n = await cronoCalc(); toast(`Dia 0 do cronograma: ${dt(v)}${n ? ` · ${n} etapas recalculadas` : ''}`); };
 PACT.ato1Docx = () => save(`${fnm('minuta portaria aprovacao plano de trabalho ' + (cfg().ciclo || P().sigla))}.docx`, htmlDocx(inst(portariaAprovPTHTML()), docCab('Minuta de portaria · aprovação do Plano de Trabalho'), false));
+// reprogramação do cronograma (depois do G1): edita numa cópia (S.rep) e grava só as etapas que mudaram
+PACT.repAbrir = () => { S.rep = {motivo: '', rows: Object.fromEntries(all('crono').map(x => [x.id, {inicio: x.inicio || '', fim: x.fim || ''}]))}; render(); };
+PACT.repCancelar = () => { S.rep = null; render(); };
+PCH.repData = (el, v) => { const r = S.rep && S.rep.rows[el.dataset.id]; if (!r) return; r[el.dataset.k] = v; if (el.dataset.k === 'inicio' && v && r.fim && r.fim < v) r.fim = v; render(); };
+PCH.repMotivo = (el, v) => { if (S.rep) { S.rep.motivo = cut(v, 600); render(); } };
+PACT.repAprov = b => { const x = S.c.crono.get(b.dataset.id); if (S.rep && x) { S.rep.rows[b.dataset.id] = cronoAprov({...x, id: b.dataset.id}); render(); } };
+PACT.repTudoAprov = () => { if (!S.rep) return; for (const x of all('crono')) S.rep.rows[x.id] = cronoAprov(x); render(); };
+PACT.repUtil = () => { if (!S.rep) return; let n = 0; for (const r of Object.values(S.rep.rows)) if (r.fim && semExpediente(r.fim)) { r.fim = proxUtil(r.fim); n++; } toast(n ? `${n} ${n === 1 ? 'término passou' : 'términos passaram'} para o próximo dia útil` : 'Nenhum término em dia sem expediente'); render(); };
+PACT.repGravar = async () => {
+  const E = S.rep, C = all('crono').sort(cronoOrd); if (!E) return; const V = repValidar(C, E.rows);
+  if (V.erros.length) { toast(V.erros[0]); return; } if (!String(E.motivo || '').trim()) { toast('Informe o motivo da reprogramação'); return; }
+  const M = C.filter(x => repMudou(x, E.rows[x.id] || x)); if (!M.length) { toast('Nenhuma data mudou'); return; }
+  for (const x of M) { const r = E.rows[x.id], a = cronoAprov(x); await upd('crono', x.id, {inicio: r.inicio || '', fim: r.fim || '', reprog: (r.inicio || '') !== (a.inicio || '') || (r.fim || '') !== (a.fim || '')}); }
+  const ent = {em: new Date().toISOString(), motivo: E.motivo.trim(), mudancas: M.map(x => ({etapa: x.etapa || '', de: [x.inicio || '', x.fim || ''], para: [E.rows[x.id].inicio || '', E.rows[x.id].fim || '']}))};
+  await updD('reprog', {hist: [...((S.d.reprog || {}).hist || []), ent]});
+  S.rep = null; toast(`Cronograma reprogramado: ${M.length} ${M.length === 1 ? 'etapa' : 'etapas'}`); render();
+};
 PACT.cronoUtil = async () => {
   let n = 0;
   for (const {x, k} of cronoForaDoExpediente(all('crono'))) { const cur = S.c.crono.get(x.id) || x, p = {[k]: proxUtil(cur[k])}; if (k === 'inicio' && cur.fim && cur.fim < p.inicio) p.fim = proxUtil(p.inicio); await upd('crono', x.id, p); n++; }

@@ -384,9 +384,31 @@ const diaData = n => { const d = diaCorrido(n); return d ? proxUtil(d) : d; };
 function diasAte(m0, dt2, S2) { if (!m0 || !dt2) return null; const a = new Date(m0 + 'T12:00:00'), b = new Date(dt2 + 'T12:00:00'), sg = b < a ? -1 : 1; let c = 0, guard = 0; const d = new Date(a); while (d.toISOString().slice(0, 10) !== b.toISOString().slice(0, 10) && guard++ < 5000) { d.setDate(d.getDate() + sg); if (!suspenso(d, S2)) c++; } return sg * c; }
 // data do dia 0 para que o dia n caia na data-alvo
 function marcoPara(alvo, n, S2) { const d = new Date(alvo + 'T12:00:00'); let c = 0, guard = 0; while (c < n && guard++ < 5000) { if (!suspenso(d, S2)) c++; d.setDate(d.getDate() - 1); } return d.toISOString().slice(0, 10); }
+// Reprogramação do cronograma depois do G1: o plano aprovado são os prazos em dias (diaIni/diaFim);
+// o coordenador pode mudar as datas (inicio/fim) sem tocar nesses prazos. Etapa reprogramada (reprog)
+// não é recalculada quando o dia 0, as suspensões ou os dias sem expediente mudam.
+const cronoRel = v => v !== undefined && v !== null && v !== '' && !isNaN(+v);
+const cronoAprov = x => ({inicio: cronoRel(x.diaIni) ? diaCorrido(+x.diaIni) : x.inicio || '', fim: cronoRel(x.diaFim) ? diaData(+x.diaFim) : x.diaFim === '' ? '' : x.fim || ''});
+const prazoGlobal = () => +(S.d.pt || {}).prazoGlobal || 120;
+const cronoLimite = () => diaCorrido(prazoGlobal());
+const cronoNoPrazo = x => !['G3', 'pub'].includes(x.marco);
+// erros impedem gravar; avisos só alertam
+function repValidar(C, rows) {
+  const erros = [], avisos = [], lim = cronoLimite();
+  for (const x of C) {
+    const r = rows[x.id] || x, e = x.etapa || 'Etapa sem nome';
+    if (r.inicio && r.fim && r.fim < r.inicio) erros.push(`${e}: término antes do início`);
+    if (lim && cronoNoPrazo(x) && r.fim && r.fim > lim) erros.push(`${e}: término depois do dia ${prazoGlobal()} (${dt(lim)}), além do prazo global`);
+    if (r.fim && semExpediente(r.fim)) avisos.push(`${e}: término em dia sem expediente (${semExpediente(r.fim)})`);
+  }
+  return {erros, avisos};
+}
+const repMudou = (x, r) => (r.inicio || '') !== (x.inicio || '') || (r.fim || '') !== (x.fim || '');
+const repHist = () => ((S.d.reprog || {}).hist || []).slice().reverse();
 async function cronoCalc(id) {
   if (!(S.d.pt || {}).marco0) return 0; let n = 0;
   for (const x of id ? [S.c.crono.get(id) && {...S.c.crono.get(id), id}].filter(Boolean) : all('crono')) {
+    if (x.reprog && !id) continue;
     const rel = v => v !== undefined && v !== null && v !== '' && !isNaN(+v), p = {};
     if (rel(x.diaIni)) p.inicio = diaCorrido(+x.diaIni);
     if (rel(x.diaFim)) p.fim = diaData(+x.diaFim); else if (rel(x.diaIni) && x.diaFim === '') p.fim = '';

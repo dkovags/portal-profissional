@@ -169,6 +169,18 @@ início. São só alertas na tela: falta do marco G2 (V40; o G2 é opcional), et
 que termina depois do início da vigência (V42). A data do G1 aprovado por ato da autoridade é a da assinatura;
 o dia 0 é a publicação.
 
+## Reprogramação do cronograma
+
+Depois do G1, o plano aprovado são os prazos em dias (`diaIni`/`diaFim`); as datas (`inicio`/`fim`) podem ser
+reprogramadas pelo coordenador na 1.7 ("Reprogramar cronograma"). A edição acontece numa cópia (`S.rep`) e só as
+etapas que mudaram são gravadas, com `reprog: true` quando diferem do plano aprovado (`cronoAprov`, domínio).
+`repValidar` impede término antes do início e término depois do prazo global (dia `prazoGlobal`, contado como o
+plano, com as suspensões) para as etapas antes do G3, e avisa términos em dia sem expediente. Cada reprogramação
+vai para `cfg/reprog.hist` (data, motivo, de e para por etapa). `cronoCalc` não recalcula etapas reprogramadas
+quando o dia 0, as suspensões ou os dias sem expediente mudam. A linha do tempo mostra o plano aprovado tracejado
+atrás da etapa reprogramada, e o relatório de andamento traz as duas datas e o último motivo. O servidor aceita
+`reprog` entre os campos livres do cronograma depois do G1 (`LinhaDeBase::CRONO_LIVRE`).
+
 ## Reunião de kickoff (modo apresentação)
 
 `#reuniao` (Apoio › Reunião de kickoff) abre a pauta do kickoff do Diagnóstico em tela cheia, sem cabeçalho,

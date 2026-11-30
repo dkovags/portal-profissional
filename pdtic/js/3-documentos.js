@@ -1012,8 +1012,8 @@ function andamentoHTML(d, semCapa) {
   const c = d.crono, nc = c ? 1 : 0;
   if (c) {
     const at = c.R.filter(r => r.k === 'at');
-    h += `<h2>2. Cronograma da elaboração</h2><p>${c.ok} de ${c.tot} etapas concluídas, ${c.an} em andamento${c.su ? `, ${c.su} suspensas` : ''} e ${at.length} ${at.length === 1 ? 'atrasada' : 'atrasadas'} em relação ao cronograma aprovado. A reprogramação, quando houver, é decisão do coordenador.</p>`;
-    h += tbl(['Etapa', 'Previsto', 'Realizado', 'Situação', 'Observação'], c.R.map(r => [r.etapa, r.inicio ? dt(r.inicio) + (r.fim && r.fim !== r.inicio ? ' a ' + dt(r.fim) : '') : 'a definir', r.inicioReal || r.fimReal ? (r.inicioReal ? dt(r.inicioReal) : '?') + (r.fimReal ? ' a ' + dt(r.fimReal) : '') : '–', r.sit, r.obs])).replace('<table', '<table data-w="30,17,17,14,22"');
+    h += `<h2>2. Cronograma da elaboração</h2><p>${c.ok} de ${c.tot} etapas concluídas, ${c.an} em andamento${c.su ? `, ${c.su} suspensas` : ''} e ${at.length} ${at.length === 1 ? 'atrasada' : 'atrasadas'} em relação ao cronograma aprovado. A reprogramação, quando houver, é decisão do coordenador.</p>${c.rep ? `<p>Cronograma reprogramado pelo coordenador em ${dt(String(c.rep.em).slice(0, 10))}: ${esc(c.rep.motivo)}. A coluna Previsto traz as datas reprogramadas e, entre parênteses, as do plano aprovado.</p>` : ''}`;
+    h += tbl(['Etapa', 'Previsto', 'Realizado', 'Situação', 'Observação'], c.R.map(r => [r.etapa, (r.inicio ? dt(r.inicio) + (r.fim && r.fim !== r.inicio ? ' a ' + dt(r.fim) : '') : 'a definir') + (r.aprov && r.aprov.inicio ? ` (aprovado: ${dt(r.aprov.inicio)}${r.aprov.fim && r.aprov.fim !== r.aprov.inicio ? ' a ' + dt(r.aprov.fim) : ''})` : ''), r.inicioReal || r.fimReal ? (r.inicioReal ? dt(r.inicioReal) : '?') + (r.fimReal ? ' a ' + dt(r.fimReal) : '') : '–', r.sit, r.obs])).replace('<table', '<table data-w="30,17,17,14,22"');
   }
   d.fases.forEach((f, i) => {
     const k = andConta(f), n = i + 2 + nc, feitas = f.etapas.filter(e => e.sit === 'ok'), pend = f.etapas.filter(e => e.sit !== 'ok');
