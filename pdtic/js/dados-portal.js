@@ -2,10 +2,11 @@
 // Login Google (Neon Auth) e acesso aos dados pela API PHP do portal (kovags.com/api/pdtic), que confere o login,
 // aplica as regras de negócio (papéis, linhas de base dos gates) e grava no Neon com as regras de acesso do banco
 // (RLS) e a trilha de auditoria. Entrega à aplicação a interface window.claude.use('db' | 'user' | 'downloads' | 'obs' | 'arquivos').
-// Transição: enquanto a API PHP não estiver publicada, usa a Data API do Neon diretamente.
+// A API PHP é o único caminho até o banco: o navegador não fala mais com a Data API do Neon.
 // Sem este adaptador, a aplicação roda em modo local.
 const API_URL = window.PDTIC_API || 'https://kovags.com/api/pdtic/';
 const AUTH_URL = 'https://ep-icy-art-b66fx9io.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth';
+// o SDK do Neon exige o endereço da Data API ao criar o cliente, mas o adaptador só usa o login (client.auth)
 const DATA_URL = 'https://ep-icy-art-b66fx9io.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1';
 const SDK = 'https://esm.sh/@neon/neon-js@0.10.2';
 const H = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -19,7 +20,7 @@ try {
 } catch (e) { console.error(e); show('<p class="err">Não foi possível carregar o sistema. Verifique a conexão e recarregue a página.</p>'); throw e; }
 const back = location.origin + location.pathname;
 
-// Transportes: os dois respondem {data} ou {error: {code, status, message, amigavel}}.
+// Transporte: responde {data} ou {error: {code, status, message, amigavel}}.
 async function jwt() { const s = await client.auth.getSession(); return s && s.data && s.data.session && s.data.session.token; }
 const viaApi = {
   nome: 'api',
@@ -35,8 +36,7 @@ const viaApi = {
     if (!r.ok || !d || d.ok === false) return {error: {code: d && d.erro || 'http' + r.status, status: r.status, message: d && d.mensagem || 'Erro ' + r.status, amigavel: !!(d && d.mensagem)}};
     return {data: d};
   },
-  // a primeira chamada decide o transporte: espera pouco, para não segurar a entrada quando a API está com problema
-  async eu() { const r = await this.chamar('eu', null, null, 6000); return r.error ? r : {data: r.data.eu}; },
+  async eu() { const r = await this.chamar('eu'); return r.error ? r : {data: r.data.eu}; },
   async changes(desde) { const r = await this.chamar('mudancas', null, {desde}); return r.error ? r : {data: r.data.docs}; },
   async gravar(op, path, data) { const r = await this.chamar('gravar', {op, path, ...(data === undefined ? {} : {data})}); return r.error ? r : {data: r.data.doc}; },
   async seq(k, min) { const r = await this.chamar('sequencia', {k, min}); return r.error ? r : {data: r.data.base}; },
@@ -51,34 +51,7 @@ const viaApi = {
   async eventosLimpar(dias) { const r = await this.chamar('eventos', {acao: 'limpar', dias}); return r.error ? r : {data: r.data.apagados}; },
   async auditoria(f) { const r = await this.chamar('auditoria', null, {desde: f.desde, ate: f.ate, email: f.email && f.email.trim(), col: f.col, acao: f.acao, path: f.path, antesDe: f.antesDe, limite: f.limite}); return r.error ? r : {data: r.data.registros}; }
 };
-const viaDataApi = {
-  nome: 'data-api',
-  eu: () => client.rpc('pdtic_eu'),
-  changes: desde => client.rpc('pdtic_changes', {p_desde: desde}),
-  gravar: (op, path, d) => op === 'set' ? client.rpc('pdtic_set', {p_path: path, p_data: d}) : op === 'update' ? client.rpc('pdtic_update', {p_path: path, p_patch: d}) : client.rpc('pdtic_delete', {p_path: path}),
-  seq: (k, min) => client.rpc('pdtic_seq', {p_k: k, p_min: min}),
-  usuarios: () => client.from('usuarios').select('email,nome,papel,unidade,ativo').order('email'),
-  salvarUsuario: u => client.from('usuarios').upsert({...u, atualizado: new Date().toISOString()}, {onConflict: 'email'}),
-  removerUsuario: email => client.from('usuarios').delete().eq('email', email),
-  eventosRegistrar: L => client.from('eventos').insert(L.map(e => ({tipo: e.tipo, tela: e.tela, mensagem: e.mensagem, detalhe: e.detalhe, versao: e.versao, sessao: e.sessao}))),
-  eventos(f) { let q = client.from('eventos').select('id,em,email,papel,tipo,tela,mensagem,detalhe,versao,sessao').order('id', {ascending: false}).limit(Math.min(+f.limite || 2000, 5000)); if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString()); if (f.tipo) q = q.eq('tipo', f.tipo); return q; },
-  eventosLimpar: dias => client.rpc('pdtic_eventos_limpar', {p_dias: dias}),
-  arqGravar: (id, parte, conteudo) => client.from('arquivos').upsert({id, parte, conteudo}, {onConflict: 'id,parte'}),
-  async arqLer(id, parte) { const r = await client.from('arquivos').select('conteudo').eq('id', id).eq('parte', parte).maybeSingle(); return r.error ? r : r.data ? {data: r.data.conteudo} : {error: {message: 'Parte do arquivo não encontrada'}}; },
-  arqRemover: id => client.from('arquivos').delete().eq('id', id),
-  auditoria(f) {
-    let q = client.from('auditoria').select('id,em,email,papel,col,path,acao,versao,campos,antes,depois').order('id', {ascending: false}).limit(Math.min(+f.limite || 200, 1000));
-    if (f.desde) q = q.gte('em', new Date(f.desde + 'T00:00:00').toISOString());
-    if (f.ate) q = q.lte('em', new Date(f.ate + 'T23:59:59.999').toISOString());
-    if (f.email) q = q.ilike('email', '%' + f.email.trim() + '%');
-    if (f.col) q = q.eq('col', f.col);
-    if (f.acao) q = q.eq('acao', f.acao);
-    if (f.path) q = q.eq('path', f.path);
-    if (f.antesDe) q = q.lt('id', f.antesDe);
-    return q;
-  }
-};
-let via = viaApi;
+const via = viaApi;
 async function entrar(provider = 'google') { show(`<p>Abrindo o login ${provider === 'microsoft' ? 'da conta institucional (Microsoft)' : 'do Google'}…</p>`); try { await client.auth.signIn.social({provider, callbackURL: back}); } catch (e) { console.error(e); login('Não foi possível iniciar o login.'); } }
 async function sair() { try { await client.auth.signOut(); } catch (e) { } location.replace(back); }
 function login(msg) {
@@ -89,14 +62,7 @@ function login(msg) {
 const sess = await client.auth.getSession().catch(e => ({error: e}));
 if (!sess || !sess.data || !sess.data.session) { login(new URLSearchParams(location.search).get('error') ? 'O login não foi concluído. Tente de novo.' : ''); }
 else {
-  let r; try { r = await viaApi.eu(); } catch (e) { r = {error: e}; }
-  // transição: API PHP ainda não publicada (sem resposta ou 404) ou com falha do servidor (5xx) → Data API
-  if (r.error && (r.error.rede || r.error.status === 404 || r.error.code === 'http404' || r.error.status >= 500) && !window.PDTIC_SO_API) {
-    console.warn('API PHP indisponível; usando a Data API', r.error);
-    via = viaDataApi; try { r = await via.eu(); } catch (e) { r = {error: e}; }
-  }
-  // conta sem papel: no transporte direto, pede ao banco o acesso automático do ponto focal (a API PHP já faz isso)
-  if (via === viaDataApi && r && r.data && !r.data.papel && r.data.email) { try { const a = await client.rpc('pdtic_autorizar_pela_unidade'); if (a && a.data) r = await via.eu(); } catch (e) { console.warn(e); } }
+  let r; try { r = await via.eu(); } catch (e) { r = {error: e}; }
   const eu = r && r.data;
   if (r.error) {
     const det = [r.error.code, r.error.status, r.error.message].filter(Boolean).join(' · ');

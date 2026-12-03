@@ -26,6 +26,7 @@ controle → telas → documentos → domínio     public/api/pdtic/*.php  (entr
 | `usuarios.php` | lista, autoriza e remove usuários (administrador) |
 | `auditoria.php` | consulta a trilha de auditoria (administrador e auditor) |
 | `eventos.php` | registra erros, recusas, uso e desempenho; consulta (administrador e auditor) e limpeza (administrador) |
+| `arquivos.php` | grava, lê e remove arquivos anexados, em partes |
 
 Regras de negócio no servidor (`src/Pdtic/Negocio`):
 
@@ -57,7 +58,7 @@ css/pdtic.css         estilos da interface, tela de login e marca do portal kova
 
 js/0-config.js        configuração da implantação: bibliotecas externas (planilhas, PDF), marca do portal,
                       ponte entre o adaptador de dados e a aplicação
-js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à API PHP; na transição, Data API).
+js/dados-portal.js    DADOS: adaptador do portal (login Neon Auth e chamadas à API PHP, único caminho até o banco).
                       Entrega window.claude.use('db' | 'user' | 'downloads')
 
 js/1-nucleo.js        1 NÚCLEO: utilitários, estado (S), coleções e documentos, observabilidade (obs), persistência
